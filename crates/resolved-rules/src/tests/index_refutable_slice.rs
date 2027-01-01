@@ -19,10 +19,7 @@ fn facts(site: &Site, uses: Vec<IndexRefutableSliceUse>, needs_ref: bool) -> Fac
     [Fact {
         ask: site.question(),
         provenance: Provenance::Source,
-        answer: Answer::IndexRefutableSlice(Some(IndexRefutableSliceEvidence {
-            needs_ref,
-            uses,
-        })),
+        answer: Answer::IndexRefutableSlice(Some(IndexRefutableSliceEvidence { needs_ref, uses })),
     }]
     .into_iter()
     .collect()
@@ -56,14 +53,24 @@ fn requires_worker_evidence_and_enforces_the_configured_index_limit() {
         true,
     );
     assert!(site.check(&outside, 2).is_none());
+    let oversized = facts(
+        site,
+        vec![IndexRefutableSliceUse {
+            index: 4096,
+            range: Span { start: 0, end: 0 },
+        }],
+        false,
+    );
+    assert!(site.check(&oversized, u64::MAX).is_none());
 }
 
 #[test]
-fn edits_or_pattern_bindings_and_all_constant_uses_as_one_group() {
+fn edits_or_pattern_bindings_and_all_constant_uses_as_one_group() -> Result<(), &'static str> {
     let source = "enum E { A([u8; 3]), B([u8; 3]) } fn f(value: E) { if let E::A(slice) | E::B(slice) = value { println!(\"{} {}\", slice[2], slice[0]); } }";
-    let Some(site) = sites(source).into_iter().next() else {
-        return;
-    };
+    let site = sites(source)
+        .into_iter()
+        .next()
+        .ok_or("missing or-pattern binding")?;
     let group = facts(
         &site,
         vec![
@@ -78,12 +85,12 @@ fn edits_or_pattern_bindings_and_all_constant_uses_as_one_group() {
         ],
         false,
     );
-    let Some((_, edits)) = site.check(&group, 3) else {
-        return;
-    };
+    let (_, edits) = site.check(&group, 3).ok_or("missing edits")?;
     assert_eq!(edits.len(), 4);
-    assert_eq!(edits[0].replacement, "[slice_0, _, slice_2, ..]");
-    assert_eq!(edits[1].replacement, "[slice_0, _, slice_2, ..]");
+    for edit in edits.iter().take(2) {
+        assert_eq!(edit.replacement, "[slice_0, _, slice_2, ..]");
+    }
+    Ok(())
 }
 
 #[test]

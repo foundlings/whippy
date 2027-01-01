@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 759 partial, 0 unsupported and 73 untracked.
+Of 832 driver lints, 0 are exact, 761 partial, 0 unsupported and 71 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -236,7 +236,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::incompatible_msrv` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::inconsistent_digit_grouping` | warn | clippy::default, clippy::style | partial |
 | `clippy::inconsistent_struct_constructor` | allow | clippy::pedantic | partial |
-| `clippy::index_refutable_slice` | allow | clippy::pedantic | untracked |
+| `clippy::index_refutable_slice` | allow | clippy::pedantic | partial |
 | `clippy::indexing_slicing` | allow | clippy::restriction | partial |
 | `clippy::ineffective_bit_mask` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::ineffective_open_options` | warn | clippy::default, clippy::suspicious | partial |
@@ -761,7 +761,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unnecessary_owned_empty_strings` | warn | clippy::default, clippy::style | partial |
 | `clippy::unnecessary_rest_pattern` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_result_map_or_else` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::unnecessary_safety_comment` | allow | clippy::restriction | untracked |
+| `clippy::unnecessary_safety_comment` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_safety_doc` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_self_imports` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_semicolon` | allow | clippy::pedantic | untracked |

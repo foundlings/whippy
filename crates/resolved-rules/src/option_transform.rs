@@ -372,6 +372,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ResultAssertion
                 | Want::TryErr
                 | Want::AdtTypeParameterNames
+                | Want::IndexRefutableSlice
                 | Want::FloatComparison
                 | Want::FloatConstValue
                 | Want::Definition

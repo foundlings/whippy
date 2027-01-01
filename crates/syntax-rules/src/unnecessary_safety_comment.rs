@@ -17,93 +17,90 @@ pub struct SafetyCommentSite {
 impl SafetyCommentSite {
     #[must_use]
     pub fn lower(node: &SyntaxNode, source: &str) -> Option<Self> {
-        if node.kind() == SyntaxKind::MACRO_CALL
-            || node.descendants().any(|child| child.kind() == SyntaxKind::MACRO_CALL)
-        {
-            return None;
-        }
         let message = match node.kind() {
             SyntaxKind::CONST => "constant has unnecessary safety comment",
             SyntaxKind::STATIC => "static has unnecessary safety comment",
             SyntaxKind::STRUCT => "struct has unnecessary safety comment",
             SyntaxKind::ENUM => "enum has unnecessary safety comment",
             SyntaxKind::MODULE => "module has unnecessary safety comment",
-            SyntaxKind::FN => "function has unnecessary safety comment",
-            SyntaxKind::TRAIT => "trait has unnecessary safety comment",
-            SyntaxKind::TYPE_ALIAS => "type alias has unnecessary safety comment",
-            SyntaxKind::UNION => "union has unnecessary safety comment",
-            SyntaxKind::IMPL => {
-                let text = node.text().to_string();
-                if !text.contains(" for ") || text.contains("unsafe impl") {
-                    return None;
-                }
-                "impl has unnecessary safety comment"
-            }
-            SyntaxKind::LET_STMT | SyntaxKind::EXPR_STMT => {
+            SyntaxKind::IMPL => "impl has unnecessary safety comment",
+            SyntaxKind::LET_STMT if ast::LetStmt::cast(node.clone())?.initializer().is_some() => {
                 "statement has unnecessary safety comment"
-            }
-            _ if ra_ap_syntax::ast::Expr::can_cast(node.kind())
-                && node.parent().is_some_and(|parent| parent.kind() == SyntaxKind::STMT_LIST) =>
+            },
+            SyntaxKind::EXPR_STMT => "statement has unnecessary safety comment",
+            kind if ast::Expr::can_cast(kind)
+                && node
+                    .parent()
+                    .is_some_and(|parent| parent.kind() == SyntaxKind::STMT_LIST) =>
             {
                 "expression has unnecessary safety comment"
-            }
+            },
             _ => return None,
         };
-        if node.kind() == SyntaxKind::CONST || node.kind() == SyntaxKind::STATIC {
-            let initializer_is_unsafe_block = node.descendants().any(|child| {
-                child.kind() == SyntaxKind::UNSAFE_EXPR
-                    && child.parent().is_some_and(|parent| parent.kind() == SyntaxKind::BLOCK_EXPR)
-            });
-            if initializer_is_unsafe_block {
-                return None;
+        // Outer comments can belong to the item in the syntax tree. Rustc's
+        // primary range starts after those comments and outer attributes.
+        let expression = ast::ExprStmt::cast(node.clone()).and_then(|stmt| stmt.expr());
+        let first = expression
+            .as_ref()
+            .map_or(node, AstNode::syntax)
+            .children_with_tokens()
+            .find(|part| !part.kind().is_trivia() && part.kind() != SyntaxKind::ATTR)?;
+        let anchor = node
+            .children_with_tokens()
+            .find(|part| !part.kind().is_trivia())?;
+        let token = match anchor {
+            ra_ap_syntax::NodeOrToken::Node(child) => child.first_token()?,
+            ra_ap_syntax::NodeOrToken::Token(token) => token,
+        };
+        let mut previous = token.prev_token();
+        let mut found = false;
+        while let Some(token) = previous {
+            if !token.kind().is_trivia() {
+                break;
             }
+            if token.kind() == SyntaxKind::COMMENT
+                && token.text().to_ascii_uppercase().contains("SAFETY:")
+            {
+                let prefix = source.get(..usize::from(token.text_range().start()))?;
+                if prefix.rsplit('\n').next()?.trim().is_empty() && !token.text().starts_with("//!")
+                {
+                    found = true;
+                    break;
+                }
+            }
+            previous = token.prev_token();
         }
-        let contains_unsafe = node.descendants().any(|child| child.kind() == SyntaxKind::UNSAFE_EXPR);
-        let inside_unsafe = node.ancestors().any(|parent| parent.kind() == SyntaxKind::UNSAFE_EXPR);
-        if contains_unsafe || inside_unsafe {
+        if !found {
             return None;
         }
-        if std::iter::once(node.clone()).chain(node.ancestors()).any(|ancestor| {
-            ancestor.children().filter_map(ast::Attr::cast).any(|attribute| {
-                attribute.syntax().text().to_string().contains("allow(clippy::unnecessary_safety_comment)")
-            })
+        if let Some(item) = ast::Impl::cast(node.clone())
+            && (item.unsafe_token().is_some() || item.trait_().is_none())
+        {
+            return None;
+        }
+        if node.descendants().any(|child| {
+            ast::MacroCall::can_cast(child.kind())
+                || ast::BlockExpr::cast(child).is_some_and(|block| block.unsafe_token().is_some())
         }) {
             return None;
         }
-        let start: usize = node.text_range().start().into();
-        let prefix = source.get(..start)?;
-        let preceding = prefix.lines().rev().take_while(|line| {
-            let trimmed = line.trim();
-            trimmed.is_empty()
-                || trimmed.starts_with("//")
-                || trimmed.starts_with("/*")
-                || trimmed.starts_with("*")
-                || trimmed.ends_with("*/")
-                || trimmed.starts_with("#[")
-        });
-        let has_safety = preceding.into_iter().any(|line| {
-            let comment = line.trim_start();
-            comment.to_ascii_uppercase().contains("SAFETY:")
-        });
-        if !has_safety {
-            return None;
-        }
         Some(Self {
-            range: node.text_range(),
+            range: ra_ap_syntax::TextRange::new(
+                first.text_range().start(),
+                node.text_range().end(),
+            ),
             message,
         })
     }
 }
-
 #[must_use]
-pub fn check(site: SafetyCommentSite) -> Option<Candidate> {
-    Some(Candidate {
+pub fn check(site: SafetyCommentSite) -> Candidate {
+    Candidate {
         lint: &LINT,
         range: site.range,
         message: site.message,
-    })
+    }
 }
-
 #[cfg(test)]
 #[path = "tests/unnecessary_safety_comment.rs"]
 mod tests;

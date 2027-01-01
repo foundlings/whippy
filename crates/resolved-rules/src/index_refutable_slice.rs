@@ -2,7 +2,7 @@
 use crate::{SourceEdit, ask};
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Facts, IndexRefutableSliceEvidence, Want};
+use whippy_evidence::{Answer, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -85,7 +85,9 @@ impl Site {
             return None;
         };
         let max_index = evidence.uses.iter().map(|use_| use_.index).max()?;
-        if evidence.uses.iter().any(|use_| use_.index >= max_suggested_slice) {
+        // A project may set an arbitrarily large limit. Bound generated edits
+        // even when the source contains a huge literal index.
+        if max_index >= max_suggested_slice.min(4096) {
             return None;
         }
         let used = evidence
@@ -130,7 +132,9 @@ impl Site {
 fn name_range(binding: &ast::IdentPat) -> TextRange {
     binding
         .name()
-        .map_or(binding.syntax().text_range(), |name| name.syntax().text_range())
+        .map_or(binding.syntax().text_range(), |name| {
+            name.syntax().text_range()
+        })
 }
 
 #[cfg(test)]

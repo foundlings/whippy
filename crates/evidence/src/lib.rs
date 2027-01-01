@@ -220,6 +220,7 @@ pub enum Want {
     CStringLength,
     /// Whether a written path resolves to the primitive f32 or f64 NaN associated constant.
     PrimitiveNanConstant,
+    IndexRefutableSlice,
     FloatComparison,
     /// Classify a written floating constant or literal without following computed expressions.
     FloatConstValue,
@@ -1124,6 +1125,7 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    IndexRefutableSlice(Option<IndexRefutableSliceEvidence>),
     FloatComparison(FloatComparison),
     FloatConstValue(FloatConstValue),
     ReceiverAdjustment(Option<ReceiverAdjustment>),
@@ -1281,6 +1283,18 @@ pub enum FloatComparison {
     Scalar,
     Array,
     Excluded,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IndexRefutableSliceEvidence {
+    pub needs_ref: bool,
+    pub uses: Vec<IndexRefutableSliceUse>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IndexRefutableSliceUse {
+    pub index: u64,
+    pub range: Span,
 }
 
 /// Internally tagged replies are buffered, which has no 128-bit integers.
@@ -1547,6 +1561,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
@@ -1602,6 +1617,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
@@ -1657,6 +1673,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
@@ -1724,6 +1741,7 @@ impl Facts {
                 | Answer::Listed(_)
                 | Answer::SharedIf(_)
                 | Answer::Holds(_)
+                | Answer::IndexRefutableSlice(_)
                 | Answer::FloatComparison(_)
                 | Answer::FloatConstValue(_)
                 | Answer::ReceiverAdjustment(_)
@@ -1781,6 +1799,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
@@ -1839,6 +1858,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
@@ -1894,6 +1914,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::IndexRefutableSlice(_)
             | Answer::FloatComparison(_)
             | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)

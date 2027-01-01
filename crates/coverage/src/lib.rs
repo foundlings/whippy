@@ -1577,6 +1577,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::index_refutable_slice",
+        status: Status::Partial {
+            gap: "Written if-let slice bindings with shared borrows and formatting arguments. Patterns longer than 4096 elements, general constant expressions, complex macros and generated bindings remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_safety_comment",
+        status: Status::Partial {
+            gap: "Written safety comments on safe items, statements and tail expressions. Generated code and nondefault comment placement settings remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_cmp_const",
         status: Status::Partial {
             gap: "Scalar equality and inequality with named literal float constants. Arrays, assertion macros and computed constants remain incomplete",

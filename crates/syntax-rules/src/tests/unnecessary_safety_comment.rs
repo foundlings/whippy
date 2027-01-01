@@ -1,12 +1,5 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing
-)]
-
 use super::{SafetyCommentSite, check};
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn reports_safe_items_and_statements_with_preceding_safety_comments()
@@ -29,6 +22,8 @@ fn inspect() -> u32 {
     if number > 24 {}
     // SAFETY: this is safe
     24
+}
+fn attributed() -> i32 {
     // SAFETY: return does not need an unsafe justification
     #[must_use]
     return 33;
@@ -54,20 +49,63 @@ fn allowed() {
         .syntax()
         .descendants()
         .filter_map(|node| SafetyCommentSite::lower(&node, source))
-        .filter_map(check)
+        .map(check)
         .collect::<Vec<_>>();
-    assert_eq!(findings.len(), 9);
+    // Lint levels are applied during emission, after syntax collection.
+    assert_eq!(findings.len(), 10);
     let messages = findings
         .iter()
         .map(|finding| finding.message)
         .collect::<Vec<_>>();
-    assert_eq!(messages.iter().filter(|message| **message == "constant has unnecessary safety comment").count(), 1);
-    assert_eq!(messages.iter().filter(|message| **message == "static has unnecessary safety comment").count(), 1);
-    assert_eq!(messages.iter().filter(|message| **message == "struct has unnecessary safety comment").count(), 1);
-    assert_eq!(messages.iter().filter(|message| **message == "enum has unnecessary safety comment").count(), 1);
-    assert_eq!(messages.iter().filter(|message| **message == "module has unnecessary safety comment").count(), 1);
-    assert_eq!(messages.iter().filter(|message| **message == "statement has unnecessary safety comment").count(), 3);
-    assert_eq!(messages.iter().filter(|message| **message == "expression has unnecessary safety comment").count(), 1);
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "constant has unnecessary safety comment")
+            .count(),
+        1
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "static has unnecessary safety comment")
+            .count(),
+        1
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "struct has unnecessary safety comment")
+            .count(),
+        1
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "enum has unnecessary safety comment")
+            .count(),
+        1
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "module has unnecessary safety comment")
+            .count(),
+        1
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "statement has unnecessary safety comment")
+            .count(),
+        4
+    );
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| **message == "expression has unnecessary safety comment")
+            .count(),
+        1
+    );
     let item = findings
         .iter()
         .find(|finding| finding.message == "constant has unnecessary safety comment")

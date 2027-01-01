@@ -190,7 +190,10 @@ fn indexed_collection<'db>(
     }
 }
 
-fn written_or_formatted(sema: &Sema<'_>, token: SyntaxToken) -> Option<Vec<SyntaxToken>> {
+pub(crate) fn written_or_formatted(
+    sema: &Sema<'_>,
+    token: SyntaxToken,
+) -> Option<Vec<SyntaxToken>> {
     if !token
         .parent_ancestors()
         .any(|node| ast::TokenTree::can_cast(node.kind()))
