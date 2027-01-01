@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Tuple conversions, impl blocks and test cfg
+
+PRs #1165 through #1167 recovered 15 repeated inherent impls and 13
+tuple and array conversions. Run `python3 scripts/scan_ui.py --verify`
+with release binaries to verify 9,051 matches, 1,387 misses and zero
+extras, wrong levels or failed inputs. All preceding matches survived.
+
+The test partition fixture reports two sites without test cfg and five
+with it. The replay approximates explicit test cfg using a test target.
+Only this file changed target among the 943 ordinary indexed inputs.
+The conversion worker distinguishes direct Copy projections from
+single-use destructured bindings, which can move non-Copy values.
+Cross-file impl identity, compound cfg and generated expressions remain
+outside this comparison.
+
 ### Midpoint edits and literal format arguments
 
 PRs #1160 and #1161 cover written primitive midpoint arithmetic and
