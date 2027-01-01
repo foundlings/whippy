@@ -13,22 +13,90 @@ LINT = "clippy::expl_impl_clone_on_copy"
 # pointer field, and a generic type whose Clone bound makes the implementation
 # eligible. The exclusions exercise the implementation's semantic guards.
 CONTROLS = '''#![warn(clippy::expl_impl_clone_on_copy)]
+
+
+
+
+
+
+
+
+
+
 #[derive(Copy)] struct Plain;
 impl Clone for Plain {
     fn clone(&self) -> Self { Plain }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #[derive(Copy)] struct Borrowed<'a>(&'a u8);
 impl<'a> Clone for Borrowed<'a> {
     fn clone(&self) -> Self { Self(self.0) }
 }
+
+
+
+
+
+
+
+
+
 #[derive(Copy)] struct Array([u8; 65]);
 impl Clone for Array {
     fn clone(&self) -> Self { Self(self.0) }
 }
+
+
+
+
+
+
+
+
+
 #[derive(Copy)] struct Callback(fn() -> !);
 impl Clone for Callback {
     fn clone(&self) -> Self { Self(self.0) }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #[derive(Copy)] struct Generic<T>(T);
 impl<T: Clone> Clone for Generic<T> {
     fn clone(&self) -> Self { Self(self.0.clone()) }
@@ -79,7 +147,7 @@ impl Clone for Quiet {
 
 
 def main():
-    expected = (3, 7, 11, 15, 19)
+    expected = (13, 39, 52, 65, 87)
     changed = CONTROLS.replace(
         "impl Clone for Plain {",
         "#[allow(clippy::expl_impl_clone_on_copy)] impl Clone for Plain {",
