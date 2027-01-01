@@ -54,12 +54,17 @@ impl Site {
         }
     }
 
+    pub fn power_of_two_edit(&self) -> Option<crate::SourceEdit> {
+        match self { Self::ManualIsPowerOfTwo(site) => Some(site.edit()), _ => None }
+    }
+
     /// Whether package and configuration MSRV settings permit this operator lint.
     #[must_use]
     pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
         match self {
             Self::ManualDivCeil(site) => site.supports_msrv(configured, manifest),
             Self::ManualMidpoint(site) => site.supports_msrv(configured, manifest),
+            Self::ManualIsPowerOfTwo(site) => site.supports_msrv(configured, manifest),
             _ => true,
         }
     }

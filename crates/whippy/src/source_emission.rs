@@ -696,6 +696,11 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if candidate.lint.name == whippy_resolved_rules::manual_is_power_of_two::LINT.name
+                        && item.includes(candidate.range)
+                        && let Some(edit) = site.power_of_two_edit()
+                    {
+                        emit(root, item, &candidate, Site::SourceEdit(candidate.message, &edit.replacement), diagnostics, &mut emitted);
                     } else {
                         semantic.push(candidate);
                     }
