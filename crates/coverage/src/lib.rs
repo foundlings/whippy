@@ -3137,6 +3137,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::verbose_file_reads",
+        status: Status::Partial {
+            gap: "Direct path receivers for File reads. Expansions and indirect expressions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::use_debug",
+        status: Status::Partial {
+            gap: "Written debug placeholders in print and write macros. Computed templates and wrappers remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

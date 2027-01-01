@@ -52,6 +52,7 @@ pub struct File {
     pub option_mappers: Vec<whippy_resolved_rules::flat_map_option::Site>,
     pub joined_strings: Vec<whippy_resolved_rules::unnecessary_join::Site>,
     pub rooted_pushes: Vec<whippy_resolved_rules::path_buf_push_overwrite::Site>,
+    pub direct_file_reads: Vec<whippy_resolved_rules::verbose_file_reads::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -420,6 +421,7 @@ impl Extract for File {
         let mut option_mappers = Vec::new();
         let mut joined_strings = Vec::new();
         let mut rooted_pushes = Vec::new();
+        let mut direct_file_reads = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1057,6 +1059,7 @@ impl Extract for File {
                     option_mappers.extend(whippy_resolved_rules::flat_map_option::Site::lower(node));
                     joined_strings.extend(whippy_resolved_rules::unnecessary_join::Site::lower(node));
                     rooted_pushes.extend(whippy_resolved_rules::path_buf_push_overwrite::Site::lower(node));
+                    direct_file_reads.extend(whippy_resolved_rules::verbose_file_reads::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2127,6 +2130,7 @@ impl Extract for File {
             option_mappers,
             joined_strings,
             rooted_pushes,
+            direct_file_reads,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

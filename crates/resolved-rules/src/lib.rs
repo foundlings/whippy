@@ -229,6 +229,7 @@ pub mod format_collect;
 pub mod flat_map_option;
 pub mod unnecessary_join;
 pub mod path_buf_push_overwrite;
+pub mod verbose_file_reads;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

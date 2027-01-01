@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Debug formatting and file reads
+
+PRs #1452 and #1453 add five indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,826 matches, 612 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 782 partial lints, 50 untracked and zero exact.
+
+- `python3 scripts/check-use-debug.py` checks placeholder spans and formatting contexts.
+- `python3 scripts/check-verbose-file-reads.py` checks direct reads and unrelated receivers.
+
+Generated invocations, computed templates and indirect file expressions remain outside the verified coverage.
+
 ### Option mapping, empty joins and rooted paths
 
 PRs #1447, #1448 and #1449 add five indexed matches.

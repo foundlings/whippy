@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 780 partial, 0 unsupported and 52 untracked.
+Of 832 driver lints, 0 are exact, 782 partial, 0 unsupported and 50 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -798,7 +798,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unwrap_or_default` | warn | clippy::default, clippy::style | partial |
 | `clippy::unwrap_used` | allow | clippy::restriction | partial |
 | `clippy::upper_case_acronyms` | warn | clippy::default, clippy::style | partial |
-| `clippy::use_debug` | allow | clippy::restriction | untracked |
+| `clippy::use_debug` | allow | clippy::restriction | partial |
 | `clippy::use_self` | allow | clippy::nursery | partial |
 | `clippy::used_underscore_binding` | allow | clippy::pedantic | partial |
 | `clippy::used_underscore_items` | allow | clippy::pedantic | partial |
@@ -816,7 +816,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::vec_init_then_push` | warn | clippy::default, clippy::perf | partial |
 | `clippy::vec_resize_to_zero` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::verbose_bit_mask` | allow | clippy::pedantic | partial |
-| `clippy::verbose_file_reads` | allow | clippy::restriction | untracked |
+| `clippy::verbose_file_reads` | allow | clippy::restriction | partial |
 | `clippy::volatile_composites` | allow | clippy::nursery | partial |
 | `clippy::waker_clone_wake` | warn | clippy::default, clippy::perf | partial |
 | `clippy::while_float` | allow | clippy::nursery | partial |

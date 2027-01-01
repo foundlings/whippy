@@ -142,6 +142,10 @@ fn io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
     }
 }
 
+pub(crate) fn is_read_method(db: &RootDatabase, function: Function) -> bool {
+    associated_trait(db, function).and_then(|item| io_trait(db, item)) == Some(IoTrait::Read)
+}
+
 fn async_io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
     let krate = trait_.module(db).krate(db);
     if krate.is_builtin(db) || krate.origin(db).is_local() {
