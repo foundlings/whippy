@@ -65,6 +65,12 @@ pub fn answer(
         (PointerCheck::PointerConstnessCast, ast::Expr::CastExpr(cast)) => {
             pointer_constness_cast(sema, &cast)?
         },
+        (PointerCheck::NullPointerConstnessCast, ast::Expr::CastExpr(cast)) => {
+            null_pointer_constness_cast(sema, &cast)?
+        },
+        (PointerCheck::NullPointerConstnessCast, ast::Expr::MethodCallExpr(call)) => {
+            null_pointer_constness_method(sema, &call)?
+        },
         (PointerCheck::RedundantCast, ast::Expr::CastExpr(cast)) => {
             crate::redundant_raw_pointer_cast::check(sema, cast)?
         },
@@ -840,6 +846,7 @@ fn transmute(
         | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerConstnessCast
+        | PointerCheck::NullPointerConstnessCast
         | PointerCheck::StandardAsPtrCastMut
         | PointerCheck::PointerDerivedSwap => false,
     };
@@ -1061,4 +1068,77 @@ fn byte_count(sema: &Semantic<'_>, expression: ast::Expr) -> Result<bool, Reason
     }
     Ok(size_factor(sema, count, Position::Numerator, &mut 256)?
         .is_some_and(|sized| !sized.contains_unknown() && sized == pointee))
+}
+
+fn null_pointer_constructor<'db>(
+    sema: &Semantic<'db>,
+    expression: ast::Expr,
+) -> Result<Option<(String, Type<'db>)>, Reason> {
+    let Some(ast::Expr::CallExpr(call)) = crate::pointers::ungroup(expression) else {
+        return Ok(None);
+    };
+    let Some(path) = builtin(sema, &call) else {
+        return Ok(None);
+    };
+    if !matches!(path.as_str(), "ptr::null" | "ptr::null_mut") {
+        return Ok(None);
+    }
+    let pointer = ty(sema, &ast::Expr::CallExpr(call))?;
+    Ok(Some((path, pointer)))
+}
+
+fn null_pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
+    let Some((constructor, input)) =
+        null_pointer_constructor(sema, cast.expr().ok_or(Reason::NoNode)?)?
+    else {
+        return Ok(false);
+    };
+    let output = ty(sema, &ast::Expr::CastExpr(cast.clone()))?;
+    let (Some((input_pointee, input_mutability)), Some((output_pointee, output_mutability))) =
+        (input.as_raw_ptr(), output.as_raw_ptr())
+    else {
+        return Ok(false);
+    };
+    let expected = if constructor == "ptr::null" {
+        Mutability::Shared
+    } else {
+        Mutability::Mut
+    };
+    Ok(input_mutability == expected
+        && input_pointee == output_pointee
+        && input_mutability != output_mutability)
+}
+
+fn null_pointer_constness_method(
+    sema: &Semantic<'_>,
+    call: &ast::MethodCallExpr,
+) -> Result<bool, Reason> {
+    let name = call.name_ref().ok_or(Reason::NoNode)?;
+    let method_name = name.text();
+    let expected = match method_name {
+        "cast_mut" => ("ptr::null", Mutability::Shared),
+        "cast_const" => ("ptr::null_mut", Mutability::Mut),
+        _ => return Ok(false),
+    };
+    let Some((constructor, input)) =
+        null_pointer_constructor(sema, call.receiver().ok_or(Reason::NoNode)?)?
+    else {
+        return Ok(false);
+    };
+    if constructor != expected.0 {
+        return Ok(false);
+    }
+    let method = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    if !method.module(sema.db).krate(sema.db).is_builtin(sema.db) {
+        return Ok(false);
+    }
+    let output = ty(sema, &ast::Expr::MethodCallExpr(call.clone()))?;
+    let (Some((input_pointee, input_mutability)), Some((output_pointee, output_mutability))) =
+        (input.as_raw_ptr(), output.as_raw_ptr())
+    else {
+        return Ok(false);
+    };
+    Ok(input_mutability == expected.1
+        && input_pointee == output_pointee
+        && input_mutability != output_mutability)
 }

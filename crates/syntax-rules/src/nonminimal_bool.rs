@@ -219,3 +219,21 @@ fn same_operand(left: &Expr, right: &Expr) -> bool {
 #[cfg(test)]
 #[path = "tests/nonminimal_bool.rs"]
 mod tests;
+
+/// The comparison proof must still establish a common primitive integer type.
+pub fn cast_edit(node: &SyntaxNode) -> Option<String> {
+    let Expr::BinExpr(binary) = negated(&Expr::cast(node.clone())?)? else {
+        return None;
+    };
+    let (_, left, right) = comparison(&Expr::BinExpr(binary.clone()))?;
+    if !matches!(left, Expr::CastExpr(_)) {
+        return None;
+    }
+    let left = left.syntax();
+    let right = right.syntax();
+    match binary.op_token()?.text() {
+        ">=" => Some(format!("(({left}) < {right})")),
+        "<=" => Some(format!("({left} > {right})")),
+        _ => None,
+    }
+}

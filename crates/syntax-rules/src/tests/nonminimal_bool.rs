@@ -80,7 +80,10 @@ fn negated_integer_cast_comparisons_require_matching_integer_types() -> Result<(
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
     for site in &sites[..3] {
-        assert_eq!(site.asks().map(|ask| ask.want).collect::<Vec<_>>(), [Want::Type, Want::Boolean, Want::Type]);
+        assert_eq!(
+            site.asks().map(|ask| ask.want).collect::<Vec<_>>(),
+            [Want::Type, Want::Boolean, Want::Type]
+        );
         assert!(site.check(&Facts::default()).is_none());
         let facts = site
             .asks()

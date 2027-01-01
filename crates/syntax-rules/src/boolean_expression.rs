@@ -32,7 +32,9 @@ impl Operand {
         {
             return Some(Self::Path(span));
         }
-        if matches!(expression, Expr::CastExpr(_)) {
+        if let Expr::CastExpr(cast) = expression
+            && matches!(ungroup(cast.expr()?)?, Expr::PathExpr(_) | Expr::Literal(_))
+        {
             return Some(Self::Cast(span));
         }
         None

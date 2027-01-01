@@ -162,6 +162,7 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
+    pub expression_edits: std::collections::HashMap<(&'static str, TextRange), String>,
     pub none_edits: std::collections::HashMap<TextRange, String>,
     pub option_projections: std::collections::HashMap<
         TextRange,
@@ -436,6 +437,8 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
+        let mut fallback_edits = Vec::new();
+        let mut expression_edits = std::collections::HashMap::new();
         let mut none_edits = std::collections::HashMap::new();
         let mut option_projections = std::collections::HashMap::new();
         let mut expect_messages = Vec::new();
@@ -692,6 +695,9 @@ impl Extract for File {
                             if let Some(site) =
                                 whippy_resolved_rules::or_fun_call::Site::lower(&call)
                             {
+                                if let Some(edit) = whippy_resolved_rules::or_fun_call::nested_edit(&call) {
+                                    fallback_edits.push(((whippy_resolved_rules::or_fun_call::LINT.name,site.range),edit));
+                                }
                                 or_fun_calls.push(site);
                             }
                             expect_messages.extend(whippy_resolved_rules::expect_fun_call::lower(&call));
@@ -875,6 +881,9 @@ impl Extract for File {
                         if site.asks().next().is_none() {
                             candidates.extend(site.check(&whippy_evidence::Facts::default()));
                         } else {
+                            if site.lint().name == whippy_syntax_rules::nonminimal_bool::LINT.name && let Some(edit) = whippy_syntax_rules::nonminimal_bool::cast_edit(node) {
+                                expression_edits.insert((site.lint().name,site.range()),edit);
+                            }
                             booleans.push(site);
                         }
                     }
@@ -896,6 +905,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::confusing_method_to_numeric_cast::check(node));
                     let cast = whippy_resolved_rules::cast_lossless::Cast::lower_in(node, &mut cast_scopes);
                     eager_edits.extend(whippy_resolved_rules::eager_transmute::lazy_edit(node));
+                    let previous_pointers = pointers.len();
                     crate::pointers::collect(
                         node,
                         cast.as_ref(),
@@ -904,6 +914,11 @@ impl Extract for File {
                         &mut reference_cast_edits,
                         &mut candidates,
                     );
+                    for site in pointers.iter().skip(previous_pointers) {
+                        if site.lint.name == whippy_resolved_rules::ptr_cast_constness::LINT.name && let Some(edit) = whippy_resolved_rules::ptr_cast_constness::null_edit(node) {
+                            expression_edits.insert((site.lint.name,site.range),edit);
+                        }
+                    }
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_method_rules::unused_self::check(node));
                         printed_pointers.extend(whippy_syntax_rules::printed_pointer::Site::lower(node));
@@ -1920,6 +1935,7 @@ impl Extract for File {
         mutable_bindings.finish(&mut candidates);
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
+        expression_edits.extend(fallback_edits);
         Self {
             redundant_clones,
             wrapped_bool_guards,
@@ -2064,6 +2080,7 @@ impl Extract for File {
             map_fallbacks,
             macro_map_fallbacks,
             extractions,
+            expression_edits,
             none_edits,
             option_projections,
             expect_messages,

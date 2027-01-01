@@ -2720,7 +2720,13 @@ fn emit<'a>(
         Site::SuggestionGroups(groups, maybe_incorrect) => Some((*groups, *maybe_incorrect)),
         _ => None,
     };
+    let expression_edit = file
+        .expression_edits
+        .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
+        Site::Source(_) if expression_edit.is_some() => {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryReviewEdit(..)
@@ -2761,10 +2767,11 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(range, _) => *range,
         _ => candidate.range,
     };
-    let placeholder = matches!(
-        &site,
-        Site::PlaceholderEdit(_) | Site::PlaceholderEditAt(..)
-    );
+    let placeholder = candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
+        || matches!(
+            &site,
+            Site::PlaceholderEdit(_) | Site::PlaceholderEditAt(..)
+        );
     let unspecified = matches!(
         &site,
         Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..)
@@ -2952,6 +2959,7 @@ fn emit<'a>(
             QuestionEdit::Review(text) | QuestionEdit::Machine(text) => text,
         })
         .or(replacement)
+        .or_else(|| expression_edit.map(String::as_str))
         .or_else(|| {
             (candidate.lint.name == whippy_resolved_rules::partialeq_to_none::LINT.name)
                 .then(|| file.none_edits.get(&candidate.range))
