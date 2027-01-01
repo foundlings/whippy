@@ -401,6 +401,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::impl_trait_in_params",
+        status: Status::Partial {
+            gap: "Direct anonymous parameters in public free functions and inherent methods. Nested generic bindings and configurable trait API policy remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::iter_on_empty_collections",
         status: Status::Partial {
             gap: "Selected empty array and Option iterator calls including written assertion arguments. General type unification and generated calls remain incomplete",
@@ -1208,6 +1214,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::str_to_string",
         status: Status::Partial {
             gap: "Direct string slice conversions and selected inferred function items. Complex coercions and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::string_lit_as_bytes",
+        status: Status::Partial {
+            gap: "Short written ASCII literals and selected owned conversions. Macro inputs and indirect match contexts remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_xor_used_as_pow",
+        status: Status::Partial {
+            gap: "Written integer operands with decimal right literals. Local macro expansions remain incomplete",
         },
     },
     Lint {

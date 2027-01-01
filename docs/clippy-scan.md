@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 680 names are registered in this build
-and 69 are untracked. Untracked names account for 366
+749 distinct Clippy names. 683 names are registered in this build
+and 66 are untracked. Untracked names account for 346
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,539 | 0 | 899 | 0 | 0 |
+| 9,554 | 0 | 884 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 166 |
-| `untracked` | 109 |
+| `untracked` | 105 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -280,7 +280,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::if_then_some_else_none` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::ifs_same_cond` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::ignore_without_reason` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::impl_trait_in_params` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::impl_trait_in_params` | yes | 4 | 0 | 2 | 0 | 0 |
 | `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_hasher` | no | 0 | 0 | 12 | 0 | 0 |
 | `clippy::implicit_return` | yes | 21 | 0 | 3 | 0 | 0 |
@@ -688,7 +688,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::string_add_assign` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::string_extend_chars` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::string_from_utf8_as_bytes` | yes | 1 | 0 | 1 | 0 | 0 |
-| `clippy::string_lit_as_bytes` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::string_lit_as_bytes` | yes | 5 | 0 | 2 | 0 | 0 |
 | `clippy::string_lit_chars_any` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::string_slice` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::struct_excessive_bools` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -705,7 +705,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::suspicious_splitn` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_to_owned` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_unary_op_formatting` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::suspicious_xor_used_as_pow` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::suspicious_xor_used_as_pow` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::swap_ptr_to_ref` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::tabs_in_doc_comments` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::temporary_assignment` | yes | 4 | 0 | 0 | 0 | 0 |

@@ -2192,6 +2192,15 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::MaybeIncorrectEdits(edits)) => {
                         Site::MaybeIncorrectChanges(edits)
                     },
+                    Some(CandidateDetail::PlaceholderEdit(edit)) => {
+                        if candidate.lint.name
+                            == whippy_syntax_rules::impl_trait_in_params::LINT.name
+                            && file.in_test_scope(candidate.range)
+                        {
+                            return None;
+                        }
+                        Site::PlaceholderEditAt(edit.range, &edit.replacement)
+                    },
                     Some(CandidateDetail::PrimaryMessage(message)) => Site::PrimaryMessage(message),
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
@@ -2374,6 +2383,7 @@ enum Site<'a> {
     ReviewEdit(&'a str, &'a str),
     PrimaryReviewEdit(&'a str, &'a str),
     PlaceholderEdit(&'a str),
+    PlaceholderEditAt(TextRange, &'a str),
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
@@ -2436,6 +2446,7 @@ fn emit<'a>(
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PlaceholderEdit(_)
+        | Site::PlaceholderEditAt(..)
         | Site::PrimaryMessage(_)
         | Site::PrimaryRange
         | Site::Crate
@@ -2455,6 +2466,7 @@ fn emit<'a>(
         Site::PrimaryReviewEdit(..)
         | Site::PrimaryMessage(_)
         | Site::PlaceholderEdit(_)
+        | Site::PlaceholderEditAt(..)
         | Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
             Some(std::slice::from_ref(&candidate.range))
@@ -2485,10 +2497,14 @@ fn emit<'a>(
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
         Site::Removal(Removal::Machine(range) | Removal::Review(range))
+        | Site::PlaceholderEditAt(range, _)
         | Site::UnspecifiedEditAt(range, _) => *range,
         _ => candidate.range,
     };
-    let placeholder = matches!(&site, Site::PlaceholderEdit(_));
+    let placeholder = matches!(
+        &site,
+        Site::PlaceholderEdit(_) | Site::PlaceholderEditAt(..)
+    );
     let unspecified = matches!(
         &site,
         Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..)
@@ -2503,6 +2519,7 @@ fn emit<'a>(
         | Site::SourceEdit(message, text)
         | Site::ReviewEdit(message, text) => (Some(*text), Some(*message)),
         Site::PlaceholderEdit(text)
+        | Site::PlaceholderEditAt(_, text)
         | Site::UnspecifiedEdit(text)
         | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
         Site::PrimaryMessage(message)
@@ -2537,6 +2554,7 @@ fn emit<'a>(
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PlaceholderEdit(_)
+        | Site::PlaceholderEditAt(..)
         | Site::PrimaryMessage(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),

@@ -44,6 +44,9 @@
 - [x] #1303, PR #1306, Qew `0478wf21n`. Report written try expressions.
 - [x] #1304, PR #1307, Qew `0478wf9cb`. Check default representation of unions with scalar and array fields.
 - [x] #1305, PR #1308, Qew `0478wff9u`. Check untyped wildcard lets using initializer types.
+- [x] #1309, PR #1312, Qew `0478x2q0x`. Suggest powers for literal XOR with a decimal exponent.
+- [x] #1310, PR #1313, Qew `0478x2w2g`. Suggest byte literals for short ASCII conversions.
+- [x] #1311, PR #1314, Qew `0478x338i`. Suggest generic parameters for direct public impl Trait inputs.
 
 ## Result branches and floating-point expressions
 
