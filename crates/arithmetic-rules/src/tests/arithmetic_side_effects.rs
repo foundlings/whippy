@@ -68,6 +68,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ComparisonChain
                         | Want::FullDrain
                         | Want::UnusedPeekable
+                        | Want::SameNameMethod
+                        | Want::SingleIterator
                         | Want::EmptyIterator
                         | Want::StrToString
                         | Want::UnwrapInResult

@@ -19,7 +19,11 @@ fn method_range(function: &ast::Fn) -> TextRange {
             .syntax()
             .children_with_tokens()
             .take_while(|child| child.text_range().end() <= body_start)
-            .filter(|child| child.as_token().is_none_or(|token| !token.kind().is_trivia()))
+            .filter(|child| {
+                child
+                    .as_token()
+                    .is_none_or(|token| !token.kind().is_trivia())
+            })
             .map(|child| child.text_range().end())
             .last()
             .unwrap_or(body_start);

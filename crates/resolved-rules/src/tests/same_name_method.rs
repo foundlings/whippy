@@ -45,3 +45,16 @@ fn preserves_public_method_visibility_in_the_primary_range() {
             .starts_with("pub fn same")
     }));
 }
+
+#[test]
+fn starts_after_leading_comments_and_attributes() {
+    let source = SourceFile::parse(
+        "impl T { fn previous() {} // prior\n #[inline] pub fn run(&self)  {} }",
+        Edition::Edition2024,
+    ).tree();
+    let ranges: Vec<_> = source.syntax().descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .map(|site| source.syntax().text().slice(site.range).to_string())
+        .collect();
+    assert_eq!(ranges, ["fn previous()", "pub fn run(&self)"]);
+}

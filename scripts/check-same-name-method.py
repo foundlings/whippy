@@ -29,13 +29,17 @@ impl TraitOnly { fn unrelated(&self) {} }
 struct Allowed;
 impl First for Allowed { fn shared(&self) {} }
 impl Allowed { #[allow(clippy::same_name_method)] fn shared(&self) {} }
+struct Prior;
+impl First for Prior { fn shared(&self) {} }
+impl Second for Prior {}
+impl Prior { fn shared(&self) {} }
 fn main() {}
 """
 
 
 def main():
     changed = SOURCE.replace("fn shared(&self) {} // primary", "fn different(&self) {} // primary", 1)
-    reversal(LINT, SOURCE, (7, 7, 8, 13), changed, (8, 13), applicability=None)
+    reversal(LINT, SOURCE, (7, 7, 8, 13, 26), changed, (8, 13, 26), applicability=None)
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)

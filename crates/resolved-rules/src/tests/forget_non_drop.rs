@@ -58,6 +58,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ComparisonChain
                 | Want::FullDrain
                 | Want::UnusedPeekable
+                | Want::SameNameMethod
+                | Want::SingleIterator
                 | Want::EmptyIterator
                 | Want::StrToString
                 | Want::UnwrapInResult

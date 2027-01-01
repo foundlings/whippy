@@ -11,6 +11,7 @@ pub(crate) fn collect(
     implementation: &ast::Impl,
     output: &mut Vec<Site>,
     borrowed: &mut Vec<whippy_resolved_rules::iter_without_into_iter::Site>,
+    conflicts: &mut Vec<whippy_resolved_rules::same_name_method::Site>,
 ) {
     if implementation.trait_().is_none() {
         if let Some(items) = implementation.assoc_item_list() {
@@ -20,6 +21,9 @@ pub(crate) fn collect(
                 | ast::AssocItem::MacroCall(_)
                 | ast::AssocItem::TypeAlias(_) => None,
             }) {
+                conflicts.extend(whippy_resolved_rules::same_name_method::Site::lower(
+                    method.syntax(),
+                ));
                 borrowed.extend(whippy_resolved_rules::iter_without_into_iter::Site::lower(
                     implementation,
                     &method,

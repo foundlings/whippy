@@ -349,6 +349,8 @@ pub enum Want {
     ComparisonChain,
     FullDrain,
     UnusedPeekable,
+    SameNameMethod,
+    SingleIterator,
     EmptyIterator,
     StrToString,
     UnwrapInResult,
@@ -1142,6 +1144,8 @@ pub enum Answer {
     Spans(Vec<Span>),
     /// Number of operations resolved inside one written unsafe block.
     UnsafeOperations(usize),
+    /// Number of implemented traits declaring this inherent method name.
+    TraitMethodConflicts(usize),
     DebugAssertionMutations(DebugAssertionMutations),
     /// Bytes, largest first.
     Sizes(Vec<u64>),
@@ -1542,6 +1546,7 @@ impl Facts {
             | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
@@ -1595,6 +1600,7 @@ impl Facts {
             | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
@@ -1648,6 +1654,7 @@ impl Facts {
             | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
@@ -1677,6 +1684,7 @@ impl Facts {
             Some(Answer::Offsets(found)) => found,
             Some(
                 Answer::Spans(_)
+                | Answer::TraitMethodConflicts(_)
                 | Answer::UnsafeOperations(_)
                 | Answer::DebugAssertionMutations(_)
                 | Answer::Wildcard(_)
@@ -1768,6 +1776,7 @@ impl Facts {
             | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::MapOr(_)
@@ -1824,6 +1833,7 @@ impl Facts {
             | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
@@ -1895,6 +1905,7 @@ impl Facts {
             | Answer::BoundedRangeIndex { .. }
             | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
+            | Answer::TraitMethodConflicts(_)
             | Answer::UnsafeOperations(_)
             | Answer::Unavailable(_) => None,
         }

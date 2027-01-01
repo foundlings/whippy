@@ -364,6 +364,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ComparisonChain
                 | Want::FullDrain
                 | Want::UnusedPeekable
+                | Want::SameNameMethod
+                | Want::SingleIterator
                 | Want::EmptyIterator
                 | Want::StrToString
                 | Want::UnwrapInResult
