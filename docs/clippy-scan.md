@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 639 names are registered in this build
-and 110 are untracked. Untracked names account for 735
+749 distinct Clippy names. 640 names are registered in this build
+and 109 are untracked. Untracked names account for 715
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,120 | 0 | 1,318 | 0 | 0 |
+| 9,135 | 0 | 1,303 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 156 |
+| `untracked` | 155 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -164,7 +164,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::collapsible_if` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::collapsible_match` | yes | 29 | 0 | 1 | 0 | 0 |
 | `clippy::collapsible_str_replace` | yes | 14 | 0 | 0 | 0 | 0 |
-| `clippy::collection_is_never_read` | no | 0 | 0 | 20 | 0 | 0 |
+| `clippy::collection_is_never_read` | yes | 13 | 0 | 7 | 0 | 0 |
 | `clippy::comparison_chain` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::comparison_to_empty` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::confusing_method_to_numeric_cast` | yes | 8 | 0 | 0 | 0 | 0 |
@@ -442,7 +442,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::match_ref_pats` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::match_result_ok` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::match_same_arms` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::match_single_binding` | yes | 46 | 0 | 4 | 0 | 0 |
+| `clippy::match_single_binding` | yes | 48 | 0 | 2 | 0 | 0 |
 | `clippy::match_str_case_mismatch` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::match_wild_err_arm` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::match_wildcard_for_single_variants` | yes | 10 | 0 | 0 | 0 | 0 |
