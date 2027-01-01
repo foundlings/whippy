@@ -380,6 +380,7 @@ pub mod exhaustive_items;
 pub mod exhaustive_structs;
 pub mod exhaustive_enums;
 pub mod missing_inline_in_public_items;
+pub mod empty_drop;
 pub mod let_underscore_untyped;
 pub mod panic_in_result_fn;
 pub mod explicit_deref_methods;

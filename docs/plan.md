@@ -53,6 +53,9 @@
 - [x] #1321, PR #1324, Qew `0478yht09`. Check mixed field visibility.
 - [x] #1322, PR #1325, Qew `0478yi106`. Check exported exhaustive enums and structs.
 - [x] #1323, PR #1326, Qew `0478yi8f8`. Check missing inline attributes on exported callables.
+- [x] #1327, PR #1330, Qew `0478zcbcx`. Report each grouped unsafe alias.
+- [x] #1328, PR #1331, Qew `0478zch02`. Suggest predicates on borrowed Options.
+- [x] #1329, PR #1332, Qew `0478zcqg3`. Detect empty standard destructors.
 
 ## Result branches and floating-point expressions
 

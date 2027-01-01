@@ -108,6 +108,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::partial_pub_fields::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name
+                    || name == whippy_resolved_rules::partialeq_to_none::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name
                     || name == whippy_invocation_rules::unreachable::LINT.name
@@ -1181,6 +1182,22 @@ pub(crate) fn append<'a>(
                                 &mut emitted,
                             );
                         }
+                    }
+                }
+            }
+            for site in &file.empty_drop_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::empty_drop::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::MaybeIncorrectChanges(&[site.edit()]),
+                            diagnostics,
+                            &mut emitted,
+                        );
                     }
                 }
             }
@@ -2786,6 +2803,12 @@ fn emit<'a>(
             QuestionEdit::Review(text) | QuestionEdit::Machine(text) => text,
         })
         .or(replacement)
+        .or_else(|| {
+            (candidate.lint.name == whippy_resolved_rules::partialeq_to_none::LINT.name)
+                .then(|| file.none_edits.get(&candidate.range))
+                .flatten()
+                .map(String::as_str)
+        })
         .or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {
         source_range(file, edit_range, &site.path)

@@ -34,6 +34,7 @@ pub(crate) enum Proof {
     Unadjusted(Ask, Container),
     Standard(Ask, StandardItem),
     Variant(Ask, StandardVariant),
+    BorrowedOption(Ask),
     OptionType(Ask),
     SameOptionTypes(Ask),
     StringValue(Ask),
@@ -97,6 +98,10 @@ impl Proof {
         )
     }
 
+    pub(crate) fn borrowed_option(node: &impl AstNode) -> Self {
+        Self::BorrowedOption(ask(node.syntax().text_range(), Want::Type))
+    }
+
     pub(crate) fn option_type(node: &impl AstNode) -> Self {
         Self::OptionType(ask(node.syntax().text_range(), Want::Type))
     }
@@ -148,6 +153,7 @@ impl Proof {
             | Self::Unadjusted(ask, _)
             | Self::Standard(ask, _)
             | Self::Variant(ask, _)
+            | Self::BorrowedOption(ask)
             | Self::OptionType(ask)
             | Self::SameOptionTypes(ask)
             | Self::StringValue(ask)
@@ -179,6 +185,15 @@ impl Proof {
             ),
             Self::Standard(ask, item) => facts.holds(ask.span, Want::StandardItem(item)),
             Self::Variant(ask, variant) => facts.holds(ask.span, Want::StandardVariant(variant)),
+            Self::BorrowedOption(ask) => {
+                let Some(mut ty) = facts.type_of(ask.span) else {
+                    return false;
+                };
+                while let Type::Reference(inner) = ty {
+                    ty = inner;
+                }
+                matches!(ty, Type::Adt { origin: Origin::Builtin, path, .. } if path == "option::Option")
+            },
             Self::OptionType(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "option::Option"

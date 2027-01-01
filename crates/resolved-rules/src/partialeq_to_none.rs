@@ -12,36 +12,63 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-#[must_use]
-pub fn lower(node: &SyntaxNode) -> Option<Site> {
-    let binary = ast::BinExpr::cast(node.clone())?;
-    if !matches!(binary.op_kind()?, BinaryOp::CmpOp(CmpOp::Eq { .. })) {
-        return None;
+fn none_path(mut expr: ast::Expr) -> Option<ast::PathExpr> {
+    loop {
+        match crate::extraction::ungroup(expr)? {
+            ast::Expr::RefExpr(reference) => expr = reference.expr()?,
+            ast::Expr::PathExpr(path) => {
+                return (path.path()?.as_single_name_ref()?.text() == "None").then_some(path);
+            },
+            _ => return None,
+        }
     }
+}
+
+#[must_use]
+pub fn lower(node: &SyntaxNode) -> Option<(Site, Option<String>)> {
+    let binary = ast::BinExpr::cast(node.clone())?;
+    let BinaryOp::CmpOp(CmpOp::Eq { negated }) = binary.op_kind()? else {
+        return None;
+    };
     let left = binary.lhs()?;
     let right = binary.rhs()?;
-    let none_path = |expression: &ast::Expr| {
-        let ast::Expr::PathExpr(path) = expression else {
-            return None;
-        };
-        path.path()
-            .and_then(|path| path.as_single_name_ref())
-            .is_some_and(|name| name.text() == "None")
-            .then_some(path.clone())
-    };
-    let (option, none) = match (none_path(&left), none_path(&right)) {
-        (Some(none), None) => (right, none),
-        (None, Some(none)) => (left, none),
+    let (option, none, literal) = match (none_path(left.clone()), none_path(right.clone())) {
+        (Some(none), None) => (right, none, left),
+        (None, Some(none)) => (left, none, right),
         _ => return None,
     };
-    Some(Site::new(
-        node,
-        &LINT,
-        "binary comparison to literal `Option::None`",
-        [
-            Proof::option_type(&option),
-            Proof::standard(&none, StandardItem::OptionNone),
-        ],
+    let mut proofs = vec![
+        Proof::borrowed_option(&option),
+        Proof::standard(&none, StandardItem::OptionNone),
+    ];
+    let receiver = match &option {
+        ast::Expr::PrefixExpr(prefix)
+            if prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                && matches!(literal, ast::Expr::RefExpr(_)) =>
+        {
+            let inner = prefix.expr()?;
+            proofs.push(Proof::borrowed_option(&inner));
+            inner
+        },
+        _ => option,
+    };
+    let method = if negated { "is_some" } else { "is_none" };
+    let edit = matches!(
+        receiver,
+        ast::Expr::PathExpr(_)
+            | ast::Expr::CallExpr(_)
+            | ast::Expr::MethodCallExpr(_)
+            | ast::Expr::FieldExpr(_)
+    )
+    .then(|| format!("{}.{method}()", receiver.syntax().text()));
+    Some((
+        Site::new(
+            node,
+            &LINT,
+            "binary comparison to literal `Option::None`",
+            proofs,
+        ),
+        edit,
     ))
 }
 

@@ -162,6 +162,7 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
+    pub none_edits: std::collections::HashMap<TextRange, String>,
     pub option_projections: std::collections::HashMap<
         TextRange,
         whippy_resolved_rules::option_as_ref_deref::Projection,
@@ -195,6 +196,7 @@ pub struct File {
     pub exhaustive_items_sites: Vec<whippy_resolved_rules::exhaustive_items::Site>,
     pub missing_inline_in_public_items_sites:
         Vec<whippy_resolved_rules::missing_inline_in_public_items::Site>,
+    pub empty_drop_sites: Vec<whippy_resolved_rules::empty_drop::Site>,
     pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
@@ -427,6 +429,7 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
+        let mut none_edits = std::collections::HashMap::new();
         let mut option_projections = std::collections::HashMap::new();
         let mut expect_messages = Vec::new();
         let mut option_transforms = Vec::new();
@@ -455,6 +458,7 @@ impl Extract for File {
         let mut unused_result_ok_sites = Vec::new();
         let mut exhaustive_items_sites = Vec::new();
         let mut missing_inline_in_public_items_sites = Vec::new();
+        let mut empty_drop_sites = Vec::new();
         let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
         let mut deref_methods = Vec::new();
@@ -696,7 +700,10 @@ impl Extract for File {
                     if let Some(site) = whippy_resolved_rules::unnecessary_owned_empty_strings::lower(node) {
                         owned_views.push(site);
                     }
-                    if let Some(site) = whippy_resolved_rules::partialeq_to_none::lower(node) {
+                    if let Some((site, replacement)) = whippy_resolved_rules::partialeq_to_none::lower(node) {
+                        if let Some(edit) = replacement {
+                            none_edits.insert(site.range, edit);
+                        }
                         owned_views.push(site);
                     }
                 })
@@ -742,6 +749,9 @@ impl Extract for File {
                     }
                     if ast::Fn::can_cast(node.kind()) {
                         missing_inline_in_public_items_sites.extend(whippy_resolved_rules::missing_inline_in_public_items::Site::lower(node));
+                    }
+                    if ast::Impl::can_cast(node.kind()) {
+                        empty_drop_sites.extend(whippy_resolved_rules::empty_drop::Site::lower(node));
                     }
                     candidates.extend(whippy_syntax_rules::question_mark_used::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
@@ -1750,7 +1760,10 @@ impl Extract for File {
                         candidate_details.insert(candidates.len(), CandidateDetail::PrimaryMessage(message));
                         candidates.push(candidate);
                     }
-                    candidates.extend(whippy_syntax_rules::unsafe_removed_from_name::check(node));
+                    for (candidate, message) in whippy_syntax_rules::unsafe_removed_from_name::check(node) {
+                        candidate_details.insert(candidates.len(), CandidateDetail::PrimaryMessage(message));
+                        candidates.push(candidate);
+                    }
                     candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
                     if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
                         use whippy_syntax_rules::trailing_empty_array::Length;
@@ -2017,6 +2030,7 @@ impl Extract for File {
             map_fallbacks,
             macro_map_fallbacks,
             extractions,
+            none_edits,
             option_projections,
             expect_messages,
             option_transforms,
@@ -2044,6 +2058,7 @@ impl Extract for File {
             unused_result_ok_sites,
             exhaustive_items_sites,
             missing_inline_in_public_items_sites,
+            empty_drop_sites,
             let_underscore_untyped_sites,
             panic_in_result_fn_sites,
             deref_methods,
