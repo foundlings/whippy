@@ -28,15 +28,12 @@ impl Site {
         }
         let mut count = 1;
         let mut current = branch;
-        loop {
-            match current.else_branch()? {
-                ast::ElseBranch::IfExpr(next) => {
-                    count += 1;
-                    current = next;
-                },
-                ast::ElseBranch::Block(_) if count >= 2 => break,
-                ast::ElseBranch::Block(_) => return None,
-            }
+        while let Some(ast::ElseBranch::IfExpr(next)) = current.else_branch() {
+            count += 1;
+            current = next;
+        }
+        if count < 2 || (count == 2 && current.else_branch().is_none()) {
+            return None;
         }
         let first = ast::IfExpr::cast(node.clone())?;
         let ast::Expr::BinExpr(comparison) = first.condition()? else {

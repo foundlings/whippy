@@ -13,9 +13,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let mut current = root.clone();
     loop {
         conditions.push(current.condition().ok_or(Reason::NoNode)?);
-        match current.else_branch().ok_or(Reason::NoNode)? {
-            ast::ElseBranch::IfExpr(next) => current = next,
-            ast::ElseBranch::Block(_) => break,
+        match current.else_branch() {
+            Some(ast::ElseBranch::IfExpr(next)) => current = next,
+            Some(ast::ElseBranch::Block(_)) | None => break,
         }
     }
     if conditions.len() < 2 {
