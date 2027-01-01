@@ -268,6 +268,7 @@ pub mod verbose_bit_mask;
 pub mod indexing_slicing;
 pub mod out_of_bounds_indexing;
 pub mod integer_division;
+pub mod integer_division_remainder_used;
 pub mod int_plus_one;
 pub mod modulo_one;
 pub mod assert_is_empty;
