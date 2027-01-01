@@ -278,6 +278,7 @@ pub mod eq_op;
 pub mod extraction;
 pub mod unnecessary_literal_unwrap;
 pub mod panicking_unwrap;
+pub mod option_env_forward;
 pub mod option_env_unwrap;
 pub mod ok_expect;
 pub mod err_expect;

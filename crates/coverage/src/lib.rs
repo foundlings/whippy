@@ -3175,7 +3175,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_env_unwrap",
         status: Status::Partial {
-            gap: "Written unwrap and expect calls on a direct, unqualified standard option_env invocation. Generated and qualified calls, aliases, stored values and suggestions are unchecked",
+            gap: "Direct unqualified option_env calls followed by unwrap or expect and single expressions forwarded by local declarative macros. Procedural expansions, nested forwarding and help text remain incomplete",
         },
     },
     Lint {

@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Direct and forwarded environment lookups
+
+PRs #1381 and #1382 cover five original option_env cases with exact primary spans and messages.
+`python3 scripts/scan_ui.py --verify` checks 9,665 matches, 773 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 751 partial lints, 81 untracked and zero exact.
+
+- `python3 scripts/check-env-direct.py` checks direct calls at warning and error levels.
+- `python3 scripts/check-env-wrapper.py` compares expressions forwarded or discarded by a declarative macro.
+
+Four indexed procedural macro cases remain missed. The replay reports one additional unexpanded record and one additional unanswered record in their batch. Whippy does not execute procedural macros.
+
 ### Explicit allocators and indexed addition
 
 PRs #1377 and #1378 add four default-enabled matches.

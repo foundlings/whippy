@@ -215,8 +215,10 @@ pub(crate) fn append<'a>(
             }
             for site in &file.extractions {
                 let ask = site.question();
-                if matches!(ask.want, Want::PanickingMacroUnwrap(_))
-                    && item.includes(site.range)
+                if matches!(
+                    ask.want,
+                    Want::PanickingMacroUnwrap(_) | Want::BuiltinOptionEnv
+                ) && item.includes(site.range)
                     && item.enabled(site.range, site.lint)
                     && matches!(
                         facts.answer(ask.span, ask.want),
@@ -2805,6 +2807,11 @@ fn emit<'a>(
         .expression_edits
         .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
+        Site::Source(_)
+            if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::UnspecifiedEdit(_)
             if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name =>
         {

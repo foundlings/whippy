@@ -8,6 +8,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Deny,
 };
 
+pub(crate) const MESSAGE: &str =
+    "this will panic at run-time if the environment variable doesn't exist at compile-time";
+
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if !matches!(call.name_ref()?.text(), "unwrap" | "expect") {
@@ -17,15 +20,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     };
     let path = receiver.macro_call()?.path()?;
-    (path.as_single_name_ref()?.text() == "option_env").then(|| {
-        Site::new(
-            call,
-            call.syntax(),
-            &LINT,
-            Want::BuiltinOptionEnv,
-            "the environment variable was optional at compile time and may be missing",
-        )
-    })
+    (path.as_single_name_ref()?.text() == "option_env")
+        .then(|| Site::new(call, call.syntax(), &LINT, Want::BuiltinOptionEnv, MESSAGE))
 }
 
 #[cfg(test)]
