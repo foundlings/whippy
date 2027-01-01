@@ -123,7 +123,22 @@ fn lowers_local_result_alias_returns() -> Result<(), &'static str> {
         .descendants()
         .find_map(|node| Site::lower(&node))
         .ok_or("missing aliased result site")?;
-    assert!(site.check(&Facts::default()).is_none());
+    let facts = site
+        .questions()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                whippy_evidence::Want::BuiltinTypePath => {
+                    Answer::Listed(Some("result::Result".into()))
+                }
+                whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
+                whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
+                _ => Answer::Unavailable(Reason::Unresolved),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(site.check(&facts).is_some());
     Ok(())
 }
 
@@ -139,6 +154,24 @@ fn lowers_explicit_ok_closure_result_arguments() -> Result<(), &'static str> {
         .descendants()
         .find_map(|node| Site::lower(&node))
         .ok_or("missing explicit Ok result site")?;
-    assert!(site.check(&Facts::default()).is_none());
+    let facts = site
+        .questions()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                whippy_evidence::Want::BuiltinTypePath => {
+                    Answer::Listed(Some("result::Result".into()))
+                }
+                whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
+                whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
+                whippy_evidence::Want::StandardItem(whippy_evidence::StandardItem::ResultOk) => {
+                    Answer::Holds(true)
+                }
+                _ => Answer::Unavailable(Reason::Unresolved),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(site.check(&facts).is_some());
     Ok(())
 }

@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasGenericArgs},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Answer, Ask, Facts, StandardItem, Want};
 
 pub const DEFAULT_THRESHOLD: u64 = 128;
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -18,6 +18,8 @@ pub struct Site {
     result: Path,
     threshold: Ask,
     layout: Ask,
+    ok_variant: Option<Ask>,
+    closure: bool,
 }
 
 impl Site {
@@ -37,37 +39,73 @@ impl Site {
             if closure.async_token().is_some() || closure.gen_token().is_some() {
                 return None;
             }
-            closure.ret_type()?.ty()?
+            if let Some(return_type) = closure.ret_type().and_then(|ret| ret.ty()) {
+                return Self::from_written_type(return_type, true);
+            }
+            let ast::Expr::CallExpr(call) = closure.body()? else {
+                return None;
+            };
+            let ast::Expr::PathExpr(path_expr) = call.expr()? else {
+                return None;
+            };
+            let path = path_expr.path()?;
+            let segment = path.segment()?;
+            if segment.name_ref()?.text() != "Ok" {
+                return None;
+            }
+            let mut args = segment.generic_arg_list()?.generic_args();
+            let _ = args.next()?;
+            let ast::GenericArg::TypeArg(error) = args.next()? else {
+                return None;
+            };
+            if args.next().is_some() {
+                return None;
+            }
+            let error = error.ty()?;
+            let error_range = error.syntax().text_range();
+            return Some(Self {
+                range: closure.syntax().text_range(),
+                result: Path::lower_path(&path, Standard::Result)?,
+                threshold: crate::ask(error_range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD)),
+                layout: crate::ask(error_range, Want::WrittenTypeSmallerThan(u64::MAX)),
+                ok_variant: Some(crate::ask(
+                    call.syntax().text_range(),
+                    Want::StandardItem(StandardItem::ResultOk),
+                )),
+                closure: true,
+            });
         } else {
             return None;
         };
+        Self::from_written_type(written_type, false)
+    }
+
+    fn from_written_type(written_type: ast::Type, closure: bool) -> Option<Self> {
+        let range = written_type.syntax().text_range();
         let written = unparen(written_type)?;
         let ast::Type::PathType(path_type) = written else {
             return None;
         };
-        let result = Path::lower(&ast::Type::PathType(path_type.clone()), Standard::Result)?;
-        let mut args = path_type
-            .path()?
-            .segment()?
-            .generic_arg_list()?
-            .generic_args();
-        let _ = args.next()?;
-        let ast::GenericArg::TypeArg(error) = args.next()? else {
-            return None;
-        };
-        let error_range = error.ty()?.syntax().text_range();
+        let (result_path, error) = result_and_error(&path_type)?;
+        let result = Path::lower_path(&result_path, Standard::Result)?;
+        let error_range = error.syntax().text_range();
         let threshold = crate::ask(error_range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD));
         let layout = crate::ask(error_range, Want::WrittenTypeSmallerThan(u64::MAX));
         Some(Self {
-            range: path_type.syntax().text_range(),
+            range,
             result,
             threshold,
             layout,
+            ok_variant: None,
+            closure,
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.result.question(), self.threshold, self.layout].into_iter()
+        [Some(self.result.question()), Some(self.threshold), Some(self.layout)]
+            .into_iter()
+            .flatten()
+            .chain(self.ok_variant)
     }
 
     #[must_use]
@@ -79,12 +117,56 @@ impl Site {
             facts.answer(self.layout.span, self.layout.want),
             Some(Answer::Holds(true))
         );
-        (self.result.resolves(facts) && measured_large).then_some(Candidate {
+        let standard_ok = self.ok_variant.is_none_or(|ask| {
+            facts.answer(ask.span, ask.want) == Some(&Answer::Holds(true))
+        });
+        (self.result.resolves(facts) && measured_large && standard_ok).then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "the error type returned from this function is large",
+            message: if self.closure {
+                "the `Err`-variant returned from this closure is very large"
+            } else {
+                "the `Err`-variant returned from this function is very large"
+            },
         })
     }
+}
+
+fn result_and_error(path_type: &ast::PathType) -> Option<(ast::Path, ast::Type)> {
+    let path = path_type.path()?;
+    let segment = path.segment()?;
+    if segment.name_ref()?.text() == "Result" {
+        let mut args = segment.generic_arg_list()?.generic_args();
+        let _ = args.next()?;
+        let ast::GenericArg::TypeArg(error) = args.next()? else {
+            return None;
+        };
+        return Some((path, error.ty()?));
+    }
+    let name = segment.name_ref()?.text();
+    let root = path_type.syntax().ancestors().last()?;
+    let alias = root
+        .descendants()
+        .filter_map(ast::TypeAlias::cast)
+        .find(|alias| alias.name().is_some_and(|id| id.text() == name))?;
+    let parameters = alias.generic_param_list()?.generic_params().collect::<Vec<_>>();
+    if parameters.len() != 1 || !matches!(parameters.first(), Some(ast::GenericParam::TypeParam(_))) {
+        return None;
+    }
+    let ast::Type::PathType(target_type) = unparen(alias.ty()?)? else {
+        return None;
+    };
+    let target = target_type.path()?;
+    let target_segment = target.segment()?;
+    if target_segment.name_ref()?.text() != "Result" {
+        return None;
+    }
+    let mut args = target_segment.generic_arg_list()?.generic_args();
+    let _ = args.next()?;
+    let ast::GenericArg::TypeArg(error) = args.next()? else {
+        return None;
+    };
+    Some((target, error.ty()?))
 }
 
 #[cfg(test)]
