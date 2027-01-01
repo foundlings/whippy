@@ -117,3 +117,21 @@ fn ignores_complete_or_uncertain_wait_uses() {
         );
     }
 }
+
+#[test]
+fn returning_or_transferring_a_spawn_is_not_discarding_it() {
+    let source = r#"
+        fn spawn() -> std::process::Child {
+            return std::process::Command::new("x").spawn().unwrap();
+        }
+        fn pass() {
+            take(std::process::Command::new("x").spawn().unwrap());
+        }
+    "#;
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    for node in tree.syntax().descendants() {
+        if let Some(site) = super::super::zombie_processes::lower(&node) {
+            assert!(site.asks.definition.is_none());
+        }
+    }
+}

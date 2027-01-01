@@ -30,5 +30,8 @@ fn discarded_error_retains_both_candidates_until_resolution() {
         .map(|site| site.target().1.name)
         .collect();
     names.sort_unstable();
-    assert_eq!(names, ["clippy::io_other_error", "clippy::zombie_processes"]);
+    assert_eq!(
+        names,
+        ["clippy::io_other_error", "clippy::zombie_processes"]
+    );
 }
