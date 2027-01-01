@@ -77,7 +77,7 @@ impl Site {
             return None;
         }
         let fallback = crate::extraction::ungroup(fallback)?;
-        if !matches!(&fallback, ast::Expr::CallExpr(_))
+        if !eligible_fallback(&fallback)
             || fallback
                 .syntax()
                 .descendants()
@@ -139,6 +139,32 @@ impl Site {
                 Method::GetOrInsert => "function call inside of `get_or_insert`",
             },
         })
+    }
+}
+
+fn eligible_fallback(expression: &ast::Expr) -> bool {
+    match expression {
+        ast::Expr::CallExpr(_) => true,
+        ast::Expr::BlockExpr(block) => {
+            block.async_token().is_none()
+                && block.const_token().is_none()
+                && block.syntax().descendants().any(|child| {
+                    ast::CallExpr::can_cast(child.kind())
+                        || ast::MethodCallExpr::can_cast(child.kind())
+                })
+                && !block
+                    .syntax()
+                    .descendants()
+                    .any(|child| ast::ClosureExpr::can_cast(child.kind()))
+        },
+        ast::Expr::BinExpr(binary) => {
+            binary.op_kind() == Some(ast::BinaryOp::ArithOp(ast::ArithOp::Add))
+                && binary.syntax().descendants().any(|child| {
+                    ast::CallExpr::can_cast(child.kind())
+                        || ast::MethodCallExpr::can_cast(child.kind())
+                })
+        },
+        _ => false,
     }
 }
 

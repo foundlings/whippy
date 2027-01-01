@@ -26,6 +26,7 @@ fn lowers_the_reviewed_direct_fallback_shapes() {
             Some(String::from("a")).or(Some(String::from("b")));
             map_or.map_or(make(), |_| 0);
             map_or.map_or(make(), |value| value);
+            map_or.map_or(make() + 2, |value| value);
             result_map_or.map_or(make(), |_| 0);
             result_map_or.map_or(make(), |value| value);
             slot.get_or_insert(make());
@@ -42,12 +43,38 @@ fn lowers_the_reviewed_direct_fallback_shapes() {
         .filter_map(ast::MethodCallExpr::cast)
         .filter_map(|call| super::Site::lower(&call))
         .collect::<Vec<_>>();
-    assert_eq!(sites.len(), 14);
+    assert_eq!(sites.len(), 15);
     assert!(sites.iter().all(|site| {
         site.questions()
             .into_iter()
             .any(|ask| ask.want == Want::EagerFallback)
     }));
+}
+
+#[test]
+fn lowers_ordinary_blocks_and_additions_but_not_deferred_fallbacks() {
+    let source = SourceFile::parse(
+        r#"
+        fn make() -> i32 { 3 }
+        fn cases(option: Option<i32>) {
+            option.unwrap_or({ make() });
+            option.unwrap_or(make() + 2);
+            option.unwrap_or({ let value = make(); value + 2 });
+            option.unwrap_or_else(|| make() + 2);
+            option.map_or(make() + 2, |value| value);
+            option.map_or_else(|| make() + 2, |value| value);
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let calls = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::Site::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(calls.len(), 4);
 }
 
 #[test]
