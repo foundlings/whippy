@@ -10,31 +10,33 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
-    let import = ast::Use::cast(node.clone())?;
-    let tree = import.use_tree()?;
-    if tree.use_tree_list().is_some() {
-        return None;
+pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
+    if !ast::Use::can_cast(node.kind()) {
+        return Vec::new();
     }
-    let rename = tree.rename()?;
-    let alias = rename.name()?.ident_token()?;
-    if alias.text() == "_" {
-        return None;
-    }
-    let source_name = tree.path()?.segment()?.name_ref()?.ident_token()?;
-    let source_name = crate::identifier(&source_name);
-    let alias_name = crate::identifier(&alias);
-    if (source_name.contains("Unsafe") || source_name.contains("unsafe"))
-        && !alias_name.contains("Unsafe")
-        && !alias_name.contains("unsafe")
-    {
-        return Some(Candidate {
-            lint: &LINT,
-            range: crate::item_span(node)?,
-            message: "unsafe removed from imported item name",
-        });
-    }
-    None
+    let Some(range) = crate::item_span(node) else {
+        return Vec::new();
+    };
+    node.descendants()
+        .filter_map(ast::UseTree::cast)
+        .filter_map(|tree| {
+            let alias = tree.rename()?.name()?.ident_token()?;
+            if alias.text() == "_" {
+                return None;
+            }
+            let source_name = tree.path()?.segment()?.name_ref()?.ident_token()?;
+            let source_name = crate::identifier(&source_name);
+            let alias_name = crate::identifier(&alias);
+            ((source_name.contains("Unsafe") || source_name.contains("unsafe"))
+                && !alias_name.contains("Unsafe")
+                && !alias_name.contains("unsafe"))
+            .then_some(Candidate {
+                lint: &LINT,
+                range,
+                message: "unsafe removed from imported item name",
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
