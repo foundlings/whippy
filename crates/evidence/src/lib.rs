@@ -800,6 +800,7 @@ pub enum PointerCheck {
     RedundantCast,
     /// Whether a written raw pointer cast changes only constness with identical pointees.
     PointerConstnessCast,
+    NullPointerConstnessCast,
     RawPointerOperand,
     WrittenReferenceCast,
     ImplicitRawBorrow,

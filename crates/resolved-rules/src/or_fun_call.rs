@@ -17,6 +17,7 @@ pub struct Site {
     call: TextRange,
     fallback: TextRange,
     method: Method,
+    nested: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -77,7 +78,9 @@ impl Site {
             return None;
         }
         let fallback = crate::extraction::ungroup(fallback)?;
-        if !matches!(&fallback, ast::Expr::CallExpr(_))
+        if (!matches!(fallback, ast::Expr::CallExpr(_))
+            && !matches!(method, Method::UnwrapOr | Method::MapOr))
+            || !eligible_fallback(&fallback)
             || fallback
                 .syntax()
                 .descendants()
@@ -93,6 +96,7 @@ impl Site {
             call: call.syntax().text_range(),
             fallback: fallback.syntax().text_range(),
             method,
+            nested: !matches!(fallback, ast::Expr::CallExpr(_)),
         })
     }
 
@@ -127,21 +131,75 @@ impl Site {
         else {
             return None;
         };
-        (name == self.method.name() && self.method.supports(path)).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: match self.method {
-                Method::UnwrapOr => "function call inside of `unwrap_or`",
-                Method::MapOr => "function call inside of `map_or`",
-                Method::OkOr => "function call inside of `ok_or`",
-                Method::Or => "function call inside of `or`",
-                Method::And => "function call inside of `and`",
-                Method::GetOrInsert => "function call inside of `get_or_insert`",
-            },
-        })
+        (name == self.method.name()
+            && self.method.supports(path)
+            && (!self.nested || path == "option::Option"))
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: match self.method {
+                    Method::UnwrapOr => "function call inside of `unwrap_or`",
+                    Method::MapOr => "function call inside of `map_or`",
+                    Method::OkOr => "function call inside of `ok_or`",
+                    Method::Or => "function call inside of `or`",
+                    Method::And => "function call inside of `and`",
+                    Method::GetOrInsert => "function call inside of `get_or_insert`",
+                },
+            })
+    }
+}
+
+fn eligible_fallback(expression: &ast::Expr) -> bool {
+    match expression {
+        ast::Expr::CallExpr(_) => true,
+        ast::Expr::BlockExpr(block) => {
+            block.modifier().is_none()
+                && block.const_token().is_none()
+                && block.syntax().descendants().any(|child| {
+                    ast::CallExpr::can_cast(child.kind())
+                        || ast::MethodCallExpr::can_cast(child.kind())
+                })
+                && !block
+                    .syntax()
+                    .descendants()
+                    .any(|child| ast::ClosureExpr::can_cast(child.kind()))
+        },
+        ast::Expr::BinExpr(binary) => {
+            binary.op_kind() == Some(ast::BinaryOp::ArithOp(ast::ArithOp::Add))
+                && binary.syntax().descendants().any(|child| {
+                    ast::CallExpr::can_cast(child.kind())
+                        || ast::MethodCallExpr::can_cast(child.kind())
+                })
+        },
+        _ => false,
     }
 }
 
 #[cfg(test)]
 #[path = "tests/or_fun_call.rs"]
 mod tests;
+
+/// Only offer the Option closure shape after resolving the standard method.
+pub fn nested_edit(call: &ast::MethodCallExpr) -> Option<String> {
+    let mut args = call.arg_list()?.args();
+    let first = args.next()?;
+    if !matches!(first, ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_)) {
+        return None;
+    }
+    let lazy = if let ast::Expr::BlockExpr(block) = &first
+        && let Some(body) = block.stmt_list()
+        && body.statements().next().is_none()
+        && let Some(ast::Expr::CallExpr(inner)) = body.tail_expr()
+        && inner.arg_list()?.args().next().is_none()
+        && let Some(ast::Expr::PathExpr(path)) = inner.expr()
+    {
+        path.syntax().to_string()
+    } else {
+        format!("|| {}", first.syntax())
+    };
+    match call.name_ref()?.text() {
+        "unwrap_or" => Some(format!("unwrap_or_else({lazy})")),
+        "map_or" => Some(format!("map_or_else({lazy}, {})", args.next()?.syntax())),
+        _ => None,
+    }
+}

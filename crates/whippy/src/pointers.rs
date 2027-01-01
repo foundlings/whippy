@@ -58,6 +58,7 @@ pub(crate) fn collect(
     } else if ast::RefExpr::can_cast(kind) {
         sites.extend(whippy_resolved_rules::borrow_as_ptr::implicit(node));
     } else if ast::MethodCallExpr::can_cast(kind) {
+        sites.extend(ptr_cast_constness::lower_null_method(node));
         if let Some((site, edit)) = ptr_offset_by_literal::lower(node)
             && msrv::supports_at(node, (1, 26))
         {

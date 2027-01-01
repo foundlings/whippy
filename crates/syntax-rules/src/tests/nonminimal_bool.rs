@@ -63,3 +63,70 @@ fn predicate_questions_preserve_version_precedence_and_reject_unknown_answers() 
     assert_eq!(allowed(Some("1.81"), Some((1, 82))), [false, true, true]);
     assert_eq!(allowed(Some("bad"), None), [false, true, true]);
 }
+
+#[test]
+fn negated_integer_cast_comparisons_require_matching_integer_types() -> Result<(), &'static str> {
+    use whippy_evidence::{Answer, Fact, Facts, Provenance, Type, Want};
+
+    let tree = SourceFile::parse(
+        "fn f(a: u32, b: u64, c: f64) { let _ = !(a as u64 >= b); let _ = !((a as u64) >= b); let _ = !(a as u64 <= b); let _ = !(a as f64 >= c); }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 4);
+    for site in &sites[..3] {
+        assert_eq!(
+            site.asks().map(|ask| ask.want).collect::<Vec<_>>(),
+            [Want::Type, Want::Boolean, Want::Type]
+        );
+        assert!(site.check(&Facts::default()).is_none());
+        let facts = site
+            .asks()
+            .map(|ask| Fact {
+                ask,
+                answer: match ask.want {
+                    Want::Type => Answer::Type(Type::Integer("u64".into())),
+                    Want::Boolean => Answer::Holds(true),
+                    _ => Answer::Holds(false),
+                },
+                provenance: Provenance::Source,
+            })
+            .collect::<Facts>();
+        assert!(site.check(&facts).is_some());
+        let mismatched = site
+            .asks()
+            .enumerate()
+            .map(|(index, ask)| Fact {
+                ask,
+                answer: match (index, ask.want) {
+                    (0, Want::Type) => Answer::Type(Type::Integer("u64".into())),
+                    (1, Want::Boolean) => Answer::Holds(true),
+                    (2, Want::Type) => Answer::Type(Type::Integer("u32".into())),
+                    _ => Answer::Holds(false),
+                },
+                provenance: Provenance::Source,
+            })
+            .collect::<Facts>();
+        assert!(site.check(&mismatched).is_none());
+    }
+    let float = sites.get(3).ok_or("missing float-cast comparison")?;
+    let float_facts = float
+        .asks()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                Want::Type => Answer::Type(Type::Float("f64".into())),
+                Want::Boolean => Answer::Holds(true),
+                _ => Answer::Holds(false),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect::<Facts>();
+    assert!(float.check(&float_facts).is_none());
+    Ok(())
+}

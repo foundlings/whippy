@@ -3109,7 +3109,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonminimal_bool",
         status: Status::Partial {
-            gap: "Written primitive negations, identities, selected De Morgan chains and repeated terms. Resolved standard predicates support direct invertible closures and simple assertion conditions. General minimization, other expansions, overloaded operators and fixes are unchecked",
+            gap: "Written primitive negations, integer cast comparisons, identities, selected De Morgan chains and repeated terms. Resolved standard predicates support direct invertible closures and simple assertion conditions. General minimization, expansions and overloaded operators remain incomplete",
         },
     },
     Lint {
@@ -3217,7 +3217,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::or_fun_call",
         status: Status::Partial {
-            gap: "Direct calls in selected standard Option and Result fallback positions, including map_or, ok_or, or, and, get_or_insert and unwrap_or. Checks resolved non-const calls and Vec::with_capacity. General constant evaluation, unknown targets, entry APIs, indexing, outer method chains, macros and fixes remain unchecked",
+            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums. General constant evaluation, entry APIs, indexing, outer method chains, macros and other nested expressions remain incomplete",
         },
     },
     Lint {
@@ -3421,7 +3421,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ptr_cast_constness",
         status: Status::Partial {
-            gap: "Explicit raw pointer as casts with changed mutability, identical resolved pointees and effective MSRV 1.65 or newer. Pointees containing lifetimes are rejected because semantic type equality erases regions. Null helpers, method forms, inferred pointer targets, macro expansions and fixes remain unchecked",
+            gap: "Explicit raw pointer casts with changed mutability, identical resolved pointees and MSRV checks. Selected standard null constructors support direct mutability edits for casts and methods. Macro expansions, inferred pointees and lifetime-bearing types remain incomplete",
         },
     },
     Lint {
