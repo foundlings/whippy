@@ -4297,7 +4297,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::volatile_composites",
         status: Status::Partial {
-            gap: "Standard pointer and NonNull methods and direct std or core ptr calls on concrete repr(C) records with at least two integer fields. Other layouts, aliases of functions and expansions remain unchecked",
+            gap: "Standard pointer and NonNull methods and direct std or core ptr calls on concrete repr(C) records with at least two integer fields and local nongeneric multi-variant enums with payloads or no explicit representation. Other layouts, aliases of functions and expansions remain unchecked",
         },
     },
     Lint {

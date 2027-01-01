@@ -111,7 +111,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
                 .scope(source.syntax())
                 .ok_or(Reason::Unresolved)?
                 .krate();
-            if enumeration.module(sema.db).krate() != owner {
+            if enumeration.module(sema.db).krate(sema.db) != owner {
                 return Ok(Answer::Holds(false));
             }
             let written = sema.source(enumeration).ok_or(Reason::Unresolved)?.value;

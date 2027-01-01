@@ -175,6 +175,7 @@ nice -n 15 python3 scripts/check-collect-option-edits.py
 nice -n 15 python3 scripts/check-cast-const-edits.py
 nice -n 15 python3 scripts/check-filter-lifetime.py
 nice -n 15 python3 scripts/check-volatile-composites.py
+nice -n 15 python3 scripts/check-volatile-enums.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
 nice -n 15 python3 scripts/check-len-zero.py
@@ -329,6 +330,7 @@ nice -n 15 python3 scripts/check-excessive-bool-parameters.py
 nice -n 15 python3 scripts/check-template-fields.py
 nice -n 15 python3 scripts/check-profiles.py
 nice -n 15 python3 scripts/check-levels.py
+nice -n 15 python3 scripts/check-default-selectors.py
 nice -n 15 python3 scripts/check-profile-casts.py
 nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
@@ -358,6 +360,7 @@ nice -n 15 python3 scripts/check-must-flow.py
 nice -n 15 python3 scripts/check-ptr-constness.py
 nice -n 15 python3 scripts/check-ptr-offset-by-literal.py
 nice -n 15 python3 scripts/check-slice-vec.py
+nice -n 15 python3 scripts/check-cloned-selector.py
 nice -n 15 python3 scripts/check-inspect-map.py
 nice -n 15 python3 scripts/check-map-ident.py
 nice -n 15 python3 scripts/check-chunk-const.py
