@@ -21,6 +21,45 @@ pub fn of(
     if operation.op_kind() != Some(ast::BinaryOp::ArithOp(ast::ArithOp::Add)) {
         return Err(Reason::NoNode);
     }
+    let left = operation.lhs().ok_or(Reason::NoNode)?;
+    let right = operation.rhs().ok_or(Reason::NoNode)?;
+    if let (ast::Expr::IndexExpr(target_index), ast::Expr::IndexExpr(left_index), ast::Expr::IndexExpr(right_index)) =
+        (&target, &left, &right)
+    {
+        let target_base = target_index.base().ok_or(Reason::NoNode)?;
+        let left_base = left_index.base().ok_or(Reason::NoNode)?;
+        let right_base = right_index.base().ok_or(Reason::NoNode)?;
+        let (ast::Expr::PathExpr(target_path), ast::Expr::PathExpr(left_path), ast::Expr::PathExpr(right_path)) =
+            (&target_base, &left_base, &right_base) else { return Ok(Answer::Holds(false)); };
+        let target_path = target_path.path().ok_or(Reason::NoNode)?;
+        let left_path = left_path.path().ok_or(Reason::NoNode)?;
+        let right_path = right_path.path().ok_or(Reason::NoNode)?;
+        let Some(PathResolution::Local(vector)) = sema.resolve_path(&target_path) else {
+            return Err(Reason::Unresolved);
+        };
+        if sema.resolve_path(&left_path) != Some(PathResolution::Local(vector))
+            || sema.resolve_path(&right_path) != Some(PathResolution::Local(vector))
+        {
+            return Ok(Answer::Holds(false));
+        }
+        let target_subscript = target_index.index().ok_or(Reason::NoNode)?;
+        let left_subscript = left_index.index().ok_or(Reason::NoNode)?;
+        let right_subscript = right_index.index().ok_or(Reason::NoNode)?;
+        if target_subscript.syntax().text() != left_subscript.syntax().text()
+            || target_subscript.syntax().text() == right_subscript.syntax().text()
+        {
+            return Ok(Answer::Holds(false));
+        }
+        let vector_type = sema.type_of_expr(&target_base).ok_or(Reason::UnknownType)?.original;
+        if !crate::collection_use::standard(sema, &vector_type, &["vec::Vec"]) {
+            return Ok(Answer::Holds(false));
+        }
+        let element_type = vector_type.type_arguments().next().ok_or(Reason::UnknownType)?;
+        let target_type = sema.type_of_expr(&target).ok_or(Reason::UnknownType)?.original;
+        let rhs_type = sema.type_of_expr(&right).ok_or(Reason::UnknownType)?.original;
+        let result_type = sema.type_of_expr(&ast::Expr::BinExpr(operation.clone())).ok_or(Reason::UnknownType)?.original;
+        return Ok(Answer::Holds(element_type.is_int_or_uint() && target_type == element_type && rhs_type == element_type && result_type == element_type));
+    }
     let ast::Expr::PathExpr(target_path) = &target else {
         return Err(Reason::NoNode);
     };
@@ -28,7 +67,6 @@ pub fn of(
     let Some(PathResolution::Local(target_local)) = sema.resolve_path(&target_path) else {
         return Err(Reason::Unresolved);
     };
-    let left = operation.lhs().ok_or(Reason::NoNode)?;
     let ast::Expr::PathExpr(left_path) = left else {
         return Err(Reason::NoNode);
     };
