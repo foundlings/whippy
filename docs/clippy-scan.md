@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 733 names are registered in this build
-and 16 are untracked. Untracked names account for 111
+749 distinct Clippy names. 735 names are registered in this build
+and 14 are untracked. Untracked names account for 102
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,831 | 0 | 607 | 0 | 0 |
+| 9,840 | 0 | 598 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 53 |
+| `untracked` | 51 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -158,7 +158,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::cloned_ref_to_slice_refs` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::cmp_null` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::cmp_owned` | yes | 21 | 0 | 1 | 0 | 0 |
-| `clippy::coerce_container_to_any` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::coerce_container_to_any` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::cognitive_complexity` | yes | 24 | 0 | 1 | 0 | 0 |
 | `clippy::collapsible_else_if` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::collapsible_if` | yes | 12 | 0 | 0 | 0 | 0 |
@@ -472,7 +472,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mistyped_literal_suffixes` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::mixed_attributes_style` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mixed_case_hex_literals` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::mixed_read_write_in_expression` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::mixed_read_write_in_expression` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::module_inception` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::module_name_repetitions` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::modulo_arithmetic` | yes | 44 | 0 | 6 | 0 | 0 |

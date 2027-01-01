@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Any coercions and mixed reads and writes
+
+PRs #1460 and #1461 add nine indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,840 matches, 598 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 786 partial lints, 46 untracked and zero exact.
+
+- `python3 scripts/check-coerce-container-to-any.py` checks dereference edits and mutability.
+- `python3 scripts/check-mixed-read-write-in-expression.py` checks sibling reads and local identity.
+
+Generated code and general control flow remain outside the verified coverage.
+
 ### Raw constructors and Option mapping
 
 PRs #1456 and #1457 add five indexed matches.
