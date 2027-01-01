@@ -25,6 +25,9 @@ fn check(a: &mut String) {
     let _ = &Deref::deref(&"text");
     let mut owned = String::new();
     let _ = DerefMut::deref_mut(&mut owned);
+    let w = Wrapper(String::new());
+    let _ = Wrapper::deref(&w);
+    let _ = <Wrapper as Deref>::deref(&w);
 }
 fn main() {}
 """
