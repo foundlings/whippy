@@ -22,7 +22,15 @@ SOURCE = """#![warn(clippy::doc_lazy_continuation)]
 /// 1. Ordered item.
 /// Ordered continuation.
 /// 2. Another ordered item.
-///   Correctly indented ordered continuation.
+///    Correctly indented ordered continuation.
+///
+/// - Partially indented item.
+///  One space before this continuation.
+/// Two lines in the same item.
+///
+/// 2. Partially indented ordered item.
+///   Two spaces before this continuation.
+/// A fully unindented ordered continuation.
 ///
 /// ~~~text
 /// - Fenced list.
@@ -44,7 +52,15 @@ Ordinary block prose.
 1. Ordered block item.
 Ordered block continuation.
 2. Another ordered block item.
-  Correctly indented ordered block continuation.
+   Correctly indented ordered block continuation.
+
+- Partially indented block item.
+ One space before this continuation.
+Two lines in the same item.
+
+2. Partially indented ordered block item.
+  Two spaces before this continuation.
+A fully unindented ordered block continuation.
 
 ~~~text
 - Fenced list.
@@ -55,7 +71,7 @@ pub fn block_docs() {}
 
 fn main() {}
 """
-MARKERS = {"First", "Second", "Third", "Ordered"}
+MARKERS = {"First", "Second", "Third", "Ordered", "One", "Two", "A"}
 
 
 def pinned(directory, source, level):
@@ -65,11 +81,12 @@ def pinned(directory, source, level):
     if level != "allow":
         for index, line in enumerate(source.splitlines(), 1):
             content = line.removeprefix("/// ").removeprefix(" * ")
-            marker, _, _ = content.partition(" ")
-            if marker in MARKERS:
+            marker, _, _ = content.lstrip(" ").partition(" ")
+            if marker in MARKERS and not (marker == "First" and content.startswith("  ")):
                 expected[Finding(LINT, "main.rs", index, len(line)-len(content)+1, severity)] += 1
     result = driver(directory, source, {LINT}, suggestions=expected_edits)
     require("pinned documentation starts and levels", expected, locations(result))
+    require("one pinned indentation insertion per warning", expected.total(), expected_edits.total())
     return result, expected_edits
 
 
@@ -78,7 +95,6 @@ def report_edits(report):
     for row in report["diagnostics"]:
         if row["code"] != LINT:
             continue
-        from nagz_differential import Finding
         site = Finding(row["code"], row["path"], row["line"], row["column"], row["severity"])
         found.update((site, group) for group in scan_groups(row, lambda path: path))
     return found
@@ -105,6 +121,19 @@ def main():
             if report_edits(old) != initial_edits or report_edits(new) != final_edits:
                 raise ValueError("served edit states did not preserve exact suggestions")
             edits(inspected, (SOURCE, old), (changed, new), clippy=clippy)
+        lines = SOURCE.splitlines(keepends=True)
+        for _, group in initial_edits:
+            (_, start, end, replacement, applicability), = group
+            assert start == end and applicability == "MaybeIncorrect"
+            line, column = start
+            original = lines[line - 1]
+            lines[line - 1] = original[:column - 1] + replacement + original[column - 1:]
+        applied = "".join(lines)
+        require("applying the matched edits clears pinned warnings", Counter(),
+                driver(directory, applied, {LINT}))
+        for clippy in (False, True):
+            report = check(inspected, applied, {LINT}, Counter(), clippy=clippy)
+            require("applying the matched edits clears Whippy edits", Counter(), report_edits(report))
     print("Line and block continuation controls and served reversals matched")
 
 

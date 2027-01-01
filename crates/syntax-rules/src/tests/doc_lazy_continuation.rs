@@ -125,3 +125,44 @@ fn returns_exact_ordered_and_unordered_indentation_insertions() -> Result<(), Bo
     }
     Ok(())
 }
+
+#[test]
+fn inserts_after_existing_partial_indentation() -> Result<(), Box<dyn std::error::Error>> {
+    let source = "#![warn(clippy::doc_lazy_continuation)]\n/// - An unordered item.\n///  One space before this continuation.\n/// Two lines in the same item.\n///\n/// 2. An ordered item.\n///   Two spaces before this continuation.\n/// A fully unindented continuation.\npub fn doc() {}\n\n/**\n- An unordered item.\n One space before this continuation.\nTwo lines in the same item.\n\n2. An ordered item.\n  Two spaces before this continuation.\nA fully unindented continuation.\n*/\npub fn block() {}\n";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let Some(document) = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| crate::documentation::Document::lower(&node))
+    else {
+        return Err("written docs missing".into());
+    };
+    let mut candidates = Vec::new();
+    let edits = super::check(
+        &crate::doc_markup::Markup::lower(&document),
+        &mut candidates,
+    );
+    let expected = [
+        (3, 6, " "),
+        (4, 5, "  "),
+        (7, 7, " "),
+        (8, 5, "   "),
+        (13, 2, " "),
+        (14, 1, "  "),
+        (17, 3, " "),
+        (18, 1, "   "),
+    ];
+    let mut actual = Vec::new();
+    for edit in &edits {
+        let offset = usize::from(edit.insertion.start());
+        let Some(before) = source.get(..offset) else {
+            return Err("insertion offset missing".into());
+        };
+        let line = before.bytes().filter(|byte| *byte == b'\n').count() + 1;
+        let column = before.rsplit('\n').next().map_or(1, |text| text.len() + 1);
+        actual.push((line, column, edit.replacement.as_str()));
+    }
+    assert_eq!(actual, expected);
+    Ok(())
+}
