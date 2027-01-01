@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 633 names are registered in this build
-and 116 are untracked. Untracked names account for 831
+749 distinct Clippy names. 635 names are registered in this build
+and 114 are untracked. Untracked names account for 776
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,065 | 0 | 1,373 | 0 | 0 |
+| 9,082 | 0 | 1,356 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 163 |
+| `untracked` | 160 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -459,7 +459,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::misnamed_getters` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::misrefactored_assign_op` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::missing_asserts_for_indexing` | no | 0 | 0 | 15 | 0 | 0 |
-| `clippy::missing_const_for_fn` | no | 0 | 0 | 33 | 0 | 0 |
+| `clippy::missing_const_for_fn` | yes | 5 | 0 | 28 | 0 | 0 |
 | `clippy::missing_const_for_thread_local` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::missing_errors_doc` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::missing_fields_in_debug` | no | 0 | 0 | 3 | 0 | 0 |
@@ -521,7 +521,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_raw_strings` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::needless_return` | yes | 64 | 0 | 0 | 0 | 0 |
 | `clippy::needless_splitn` | yes | 12 | 0 | 2 | 0 | 0 |
-| `clippy::needless_type_cast` | no | 0 | 0 | 22 | 0 | 0 |
+| `clippy::needless_type_cast` | yes | 12 | 0 | 10 | 0 | 0 |
 | `clippy::needless_update` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::neg_cmp_op_on_partial_ord` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::neg_multiply` | yes | 17 | 0 | 0 | 0 | 0 |

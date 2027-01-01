@@ -336,6 +336,8 @@ pub enum Want {
     MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
+    /// Common primitive integer cast target of every resolved local use, or Holds(false).
+    IntegerCastTarget,
     /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
     ClippyClosureOutputs,
     AssertionDivisions,

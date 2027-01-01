@@ -1,5 +1,10 @@
 # Plan
 
+## Integer annotations and const functions
+
+- [x] #1178, PR #1180, Qew `0478a0s51`. Check every resolved integer use before changing a local annotation.
+- [x] #1179, PR #1181, Qew `0478a0z01`. Insert const for selected free functions and honor Rust version settings.
+
 ## Iterator arguments and Option branches
 
 - [x] #1174, PR #1176, Qew `04788xw62`. Resolve standard IntoIterator parameters and remove direct collect suffixes.

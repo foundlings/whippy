@@ -457,6 +457,28 @@ pub(crate) fn append<'a>(
             .rust_version
             .as_ref()
             .map(|version| (version.major, version.minor));
+        for site in &file.const_functions {
+            if item.includes(site.range)
+                && item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::missing_const_for_fn::LINT,
+                )
+                && let Some(edit) = site.edit(item.package.settings.msrv.as_deref(), manifest_msrv)
+            {
+                emit(
+                    root,
+                    item,
+                    &site.candidate(),
+                    Site::ChangesWithPrimarySpans {
+                        spans: std::slice::from_ref(&site.range),
+                        edits: std::slice::from_ref(&edit),
+                        message: site.candidate().message,
+                    },
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for site in &file.derivable_defaults {
             if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
                 && item.includes(site.candidate.range)
@@ -584,6 +606,23 @@ pub(crate) fn append<'a>(
                     emit(root, item, &candidate, location, diagnostics, &mut emitted);
                 } else {
                     semantic.push(candidate);
+                }
+            }
+            for site in &file.integer_casts {
+                if let Some((candidate, edit)) = site.check(facts) {
+                    let message = site.message(&edit.replacement);
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: &message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
                 }
             }
             for site in file.operators.iter().filter(|site| {

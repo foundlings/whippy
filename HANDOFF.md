@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Integer annotations and const functions
+
+PRs #1180 and #1181 recover 12 integer cast sites and five const function
+sites. The release replay preserved all 9,065 previous matches.
+Run `python3 scripts/scan_ui.py --verify` to reproduce 9,082 matches,
+1,356 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` verifies 685 partial driver
+lints, 147 untracked and zero exact.
+
+`python3 scripts/check-cast-const-edits.py` compares five cast and six
+const suggestions with pinned Clippy, then applies and reverses edits.
+Whippy deliberately suppresses the driver's suggestion to annotate
+300 as u8. Pointer-sized targets must fit even on 16-bit targets.
+General initializers and complex generic bounds remain gaps, including
+a const-eligible empty function with a Copy bound.
+
 ### Direct iterator arguments and Option branches
 
 PRs #1176 and #1177 recover four direct collect arguments and three

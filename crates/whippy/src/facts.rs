@@ -77,6 +77,7 @@ pub struct File {
     pub ip_constants: Vec<whippy_resolved_rules::ip_constant::Site>,
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
+    pub const_functions: Vec<whippy_resolved_rules::missing_const_for_fn::Site>,
     pub drop_non_drops: Vec<whippy_resolved_rules::drop_non_drop::Site>,
     pub drop_bounds: Vec<whippy_resolved_rules::drop_bounds::Site>,
     pub dyn_drops: Vec<whippy_resolved_rules::dyn_drop::Site>,
@@ -137,6 +138,7 @@ pub struct File {
         Vec<whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding>,
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
+    pub integer_casts: Vec<whippy_resolved_rules::needless_type_cast::Site>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub delayed_clones: Vec<whippy_resolved_rules::iter_overeager_cloned::Delayed>,
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
@@ -300,6 +302,7 @@ impl Extract for File {
         let mut ip_constants = Vec::new();
         let mut manual_hash_ones = Vec::new();
         let mut thread_local_initializers = Vec::new();
+        let mut const_functions = Vec::new();
         let mut drop_non_drops = Vec::new();
         let mut drop_bounds = Vec::new();
         let mut dyn_drops = Vec::new();
@@ -363,6 +366,7 @@ impl Extract for File {
         let mut method_forwarding = Vec::new();
         let mut forwarding = Vec::new();
         let mut borrows = Vec::new();
+        let mut integer_casts = Vec::new();
         let mut numeric_fallbacks = Vec::new();
         let mut delayed_clones = Vec::new();
         let mut iterator_maps = Vec::new();
@@ -869,6 +873,9 @@ impl Extract for File {
                     thread_local_initializers.extend(
                         whippy_resolved_rules::missing_const_for_thread_local::Site::lower(node),
                     );
+                    const_functions.extend(
+                        whippy_resolved_rules::missing_const_for_fn::Site::lower(node),
+                    );
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     if let Some(ty) = ast::Type::cast(node.clone()) {
                         complexity.observe_type(&ty);
@@ -914,6 +921,7 @@ impl Extract for File {
                     borrows.extend(
                         whippy_resolved_rules::needless_borrow::Borrow::lower(node),
                     );
+                    integer_casts.extend(whippy_resolved_rules::needless_type_cast::Site::lower(node));
                     numeric_fallbacks.extend(
                         whippy_resolved_rules::default_numeric_fallback::NumericFallback::lower(
                             node,
@@ -1671,6 +1679,7 @@ impl Extract for File {
             ip_constants,
             manual_hash_ones,
             thread_local_initializers,
+            const_functions,
             drop_non_drops,
             drop_bounds,
             dyn_drops,
@@ -1736,6 +1745,7 @@ impl Extract for File {
             method_forwarding,
             forwarding,
             borrows,
+            integer_casts,
             numeric_fallbacks,
             delayed_clones,
             iterator_maps,

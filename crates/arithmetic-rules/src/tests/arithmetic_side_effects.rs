@@ -121,6 +121,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::AssertionDivisions
                         | Want::DebugAssertionMutation
                         | Want::NumericFallback
+                        | Want::IntegerCastTarget
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
                         | Want::MacroMapFallback(_)

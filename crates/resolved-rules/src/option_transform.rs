@@ -398,6 +398,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ClippyForwardingClosure
                 | Want::MethodForwardingClosure
                 | Want::NumericFallback
+                | Want::IntegerCastTarget
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions
                 | Want::DebugAssertionMutation

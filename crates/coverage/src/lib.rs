@@ -2345,6 +2345,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_const_for_fn",
+        status: Status::Partial {
+            gap: "Selected literal and identity bodies in written free functions only. Calls, trait and inherent methods, complex bounds and macro expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::missing_const_for_thread_local",
         status: Status::Partial {
             gap: "Direct literal initializers in a standard thread_local macro call. Const blocks, nonliteral constant expressions, function calls, attributes, conditional initialization and macro expansion parity remain unchecked",
@@ -2690,6 +2696,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_splitn",
         status: Status::Partial {
             gap: "Literal standard str splitn or rsplitn limits followed directly by next or nth with a literal index. Other iterator consumption, indirect bindings, constant expressions, MSRV and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_type_cast",
+        status: Status::Partial {
+            gap: "Explicit integer locals initialized by unsuffixed literals with resolved casts to one target only. Pointer casts, general initializers and macro expansions remain unchecked",
         },
     },
     Lint {

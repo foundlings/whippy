@@ -1,0 +1,196 @@
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasName, HasTypeBounds, HasAttrs, HasGenericParams, HasVisibility},
+};
+use whippy_candidate::Candidate;
+use whippy_levels::{Level, Lint};
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::missing_const_for_fn",
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
+};
+
+pub struct Site {
+    pub range: TextRange,
+    pub insertion: TextRange,
+    written: crate::written_msrv::Msrv,
+    replacement: &'static str,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        let function = ast::Fn::cast(node.clone())?;
+        if !crate::written_msrv::supports_at(node, (1, 46))
+            || function.name()?.text() == "main"
+            || function.const_token().is_some()
+            || function.abi().is_some()
+            || function.async_token().is_some()
+            || function.body().is_none()
+            || has_excluded_ancestor(node)
+            || has_test_attribute(&function)
+            || has_procedural_macro_attribute(&function)
+            || !simple_generics(&function)
+        {
+            return None;
+        }
+        let inputs = function.param_list()?;
+        if inputs.syntax().descendants().any(|node| {
+            ast::ImplTraitType::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind())
+        }) {
+            return None;
+        }
+        let mut parameters = inputs.params();
+        let parameter = parameters.next();
+        if parameters.next().is_some() {
+            return None;
+        }
+        let body = function.body()?;
+        let statements = body.stmt_list()?;
+        let tail = statements.tail_expr();
+        match (statements.statements().next(), tail) {
+            (None, None) if parameter.is_none() => {},
+            (None, Some(ast::Expr::Literal(literal)))
+                if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
+            {
+                if parameter.is_some() {
+                    return None;
+                }
+            },
+            (Some(ast::Stmt::LetStmt(binding)), Some(ast::Expr::PathExpr(path))) => {
+                let initializer = binding.initializer()?;
+                let ast::Expr::Literal(literal) = initializer else {
+                    return None;
+                };
+                if !matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) {
+                    return None;
+                }
+                let binding_name = binding
+                    .pat()
+                    .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
+                    .name()?;
+                if path.path()?.qualifier().is_some() {
+                    return None;
+                }
+                let returned_name = path.path()?.segment()?.name_ref()?;
+                if binding_name.text() != returned_name.text() {
+                    return None;
+                }
+                if statements.statements().count() != 1 {
+                    return None;
+                }
+                if parameter.is_some() {
+                    return None;
+                }
+            },
+            (None, Some(ast::Expr::PathExpr(path))) if parameter.is_some() => {
+                let parameter_name = parameter?
+                    .pat()
+                    .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
+                    .name()?;
+                if path.path()?.qualifier().is_some() {
+                    return None;
+                }
+                let returned_name = path.path()?.segment()?.name_ref()?;
+                if parameter_name.text() != returned_name.text() {
+                    return None;
+                }
+            },
+            _ => return None,
+        };
+        let start = function
+            .unsafe_token()
+            .or_else(|| function.fn_token())?
+            .text_range()
+            .start();
+        let (insertion, replacement, start) = match function.visibility() {
+            Some(vis) => (
+                vis.syntax().text_range().end(),
+                " const",
+                vis.syntax().text_range().start(),
+            ),
+            None => (start, "const ", start),
+        };
+        Some(Self {
+            range: TextRange::new(start, node.text_range().end()),
+            insertion: TextRange::empty(insertion),
+            replacement,
+            written: crate::written_msrv::inherited(node)?,
+        })
+    }
+
+    #[must_use]
+    pub fn edit(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<crate::SourceEdit> {
+        if self.written == crate::written_msrv::Msrv::Unspecified {
+            let supported = match configured {
+                Some(text) => crate::written_msrv::parse(text)? >= (1, 46),
+                None => manifest.is_none_or(|version| version >= (1, 46)),
+            };
+            if !supported {
+                return None;
+            }
+        }
+        Some(crate::SourceEdit {
+            range: self.insertion,
+            replacement: self.replacement.to_owned(),
+        })
+    }
+
+    #[must_use]
+    pub fn candidate(&self) -> Candidate {
+        Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "this could be a `const fn`",
+        }
+    }
+}
+
+fn simple_generics(function: &ast::Fn) -> bool {
+    let Some(generics) = function.generic_param_list() else {
+        return true;
+    };
+    generics.generic_params().all(|parameter| match parameter {
+        ast::GenericParam::TypeParam(parameter) => {
+            parameter.type_bound_list().is_none() && parameter.default_type().is_none()
+        },
+        ast::GenericParam::LifetimeParam(_) => true,
+        ast::GenericParam::ConstParam(_) => false,
+    }) && function.where_clause().is_none()
+}
+
+fn has_test_attribute(function: &ast::Fn) -> bool {
+    function.attrs().any(|attribute| {
+        let text = attribute.syntax().text().to_string();
+        text.contains("test") || text.contains("bench")
+    })
+}
+
+fn has_procedural_macro_attribute(function: &ast::Fn) -> bool {
+    function
+        .attrs()
+        .any(|attribute| attribute.syntax().text().to_string().contains("proc_macro"))
+}
+
+fn has_excluded_ancestor(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    node.ancestors().any(|ancestor| {
+        ast::Trait::can_cast(ancestor.kind())
+            || ast::Impl::can_cast(ancestor.kind())
+            || ast::MacroRules::can_cast(ancestor.kind())
+            || ast::MacroCall::can_cast(ancestor.kind())
+            || ast::AnyHasAttrs::cast(ancestor.clone()).is_some_and(|owner| {
+                owner
+                    .attrs()
+                    .any(|attribute| attribute.syntax().text().to_string().contains("cfg(test)"))
+            })
+    })
+}
+
+#[cfg(test)]
+#[path = "tests/missing_const_for_fn.rs"]
+mod tests;

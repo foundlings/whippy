@@ -107,6 +107,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ClippyForwardingClosure
                 | Want::MethodForwardingClosure
                 | Want::NumericFallback
+                | Want::IntegerCastTarget
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions
                 | Want::DebugAssertionMutation
