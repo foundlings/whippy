@@ -71,6 +71,9 @@
 - [x] #1357, PR #1360, Qew `04793nb2v`. Compare decoded replacement literals.
 - [x] #1358, PR #1361, Qew `04793nhf4`. Check ASCII predicates with local aliases.
 - [x] #1359, PR #1362, Qew `04793npde`. Resolve local mapping closures.
+- [x] #1363, PR #1366, Qew `04794cmew`. Check raw pointers in standard Arc constructors.
+- [x] #1364, PR #1367, Qew `04794ctgu`. Simplify comparisons against a delimiter.
+- [x] #1365, PR #1368, Qew `04794d07h`. Simplify qualified unit defaults.
 
 ## Result branches and floating-point expressions
 

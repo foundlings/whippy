@@ -1,7 +1,7 @@
 use ra_ap_syntax::ast::HasArgList as _;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, Type, Want};
+use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, PointerCheck, Type, Want};
 use whippy_levels::{Level, Lint};
 use crate::synchronization_types::{ARC_NON_SEND_SYNC_TYPES, span};
 
@@ -14,6 +14,7 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     argument: TextRange,
+    raw_pointer_argument: bool,
 }
 
 impl Site {
@@ -27,11 +28,17 @@ impl Site {
         (path.ends_with("Arc::new") || path == "Arc::new").then_some(Self {
             range: call.syntax().text_range(),
             argument: argument.syntax().text_range(),
+            raw_pointer_argument: matches!(argument, ast::Expr::CastExpr(cast) if matches!(cast.ty(), Some(ast::Type::PtrType(_)))),
         })
     }
 
     #[must_use]
     pub fn asks(&self) -> [Ask; 2] {
+        let argument_want = if self.raw_pointer_argument {
+            Want::PointerCheck(PointerCheck::RawPointerOperand)
+        } else {
+            Want::Type
+        };
         [
             Ask {
                 span: span(self.range),
@@ -39,7 +46,7 @@ impl Site {
             },
             Ask {
                 span: span(self.argument),
-                want: Want::Type,
+                want: argument_want,
             },
         ]
     }
@@ -60,6 +67,18 @@ impl Site {
         if path != "sync::Arc" || name != "new" {
             return None;
         }
+        if self.raw_pointer_argument {
+            return facts
+                .holds(
+                    span(self.argument),
+                    Want::PointerCheck(PointerCheck::RawPointerOperand),
+                )
+                .then(|| Candidate {
+                    lint: &LINT,
+                    range: self.range,
+                    message: "usage of an `Arc` that is not `Send` and `Sync`",
+                });
+        }
         let argument = facts.type_of(span(self.argument))?;
         let Type::Adt {
             origin: Origin::Builtin,
@@ -74,7 +93,7 @@ impl Site {
         known_not_send_sync.then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "using `Arc` with a type that does not implement `Send` and `Sync`",
+            message: "usage of an `Arc` that is not `Send` and `Sync`",
         })
     }
 }

@@ -295,7 +295,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::arc_with_non_send_sync",
         status: Status::Partial {
-            gap: "Direct standard Arc::new calls with resolved concrete RefCell, MutexGuard or RwLock guard argument types. Trait solving is not reproduced; raw pointers, generic values, aliases and custom !Send or !Sync types remain unchecked",
+            gap: "Direct standard Arc::new with resolved concrete RefCell, MutexGuard or RwLock guard arguments and explicit raw pointer casts. General auto trait resolution, generic substitutions and expansions remain incomplete",
         },
     },
     Lint {
@@ -895,7 +895,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::default_constructed_unit_structs",
         status: Status::Partial {
-            gap: "Direct default calls on locally declared unit structs with a direct derive(Default), or the corresponding Self type, when no inherent default method is written. Standard identity, aliases, non-exhaustive types, PhantomData and generated calls are unchecked",
+            gap: "Selected defaults for locally declared derived unit structs, including simple bracketed type qualifiers and corresponding Self types. General name resolution, reexports and generated calls remain incomplete",
         },
     },
     Lint {
@@ -2359,7 +2359,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_pattern_char_comparison",
         status: Status::Partial {
-            gap: "Direct standard string pattern methods with written closures containing a character equality. Pattern arrays, matches patterns, predicate side effects, MSRV and generated closures are unchecked",
+            gap: "Direct standard string patterns with selected literal predicates and split or splitn equality against a named character. Complex expressions, general pattern arrays and generated closures remain incomplete",
         },
     },
     Lint {

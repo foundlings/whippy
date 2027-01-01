@@ -1,5 +1,7 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, Provenance, Type};
+use whippy_evidence::{
+    Answer, Definition, Fact, Facts, Origin, Owner, PointerCheck, Provenance, Type, Want,
+};
 
 #[test]
 fn requires_standard_arc_identity_and_a_concrete_known_non_send_type() {
@@ -72,4 +74,67 @@ fn requires_standard_arc_identity_and_a_concrete_known_non_send_type() {
             .iter()
             .all(|site| super::Site::check(site, &Facts::default()).is_none())
     );
+}
+
+#[test]
+fn asks_for_raw_pointer_evidence_only_for_explicit_pointer_cast_arguments() {
+    let parsed = SourceFile::parse(
+        "use std::sync::Arc; fn f() { let _ = Arc::new(&7 as *const i32); let _ = Arc::new(&mut 8 as *mut i32); let _ = Arc::new(&9); }",
+        Edition::Edition2021,
+    );
+    let sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 3);
+    let wants = sites
+        .iter()
+        .map(|site| {
+            site.asks()
+                .into_iter()
+                .map(|ask| ask.want)
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let pointer_wants = vec![
+        Want::Definition,
+        Want::PointerCheck(PointerCheck::RawPointerOperand),
+    ];
+    assert_eq!(
+        wants,
+        [
+            pointer_wants.clone(),
+            pointer_wants,
+            vec![Want::Definition, Want::Type],
+        ]
+    );
+    for site in sites.iter().take(2) {
+        let asks = site.asks();
+        let mut facts = Vec::new();
+        for ask in asks {
+            facts.push(Fact {
+                ask,
+                answer: if ask.want == Want::Definition {
+                    Answer::Definition(Definition::Method {
+                        owner: Owner::Inherent {
+                            origin: Origin::Builtin,
+                            path: "sync::Arc".into(),
+                        },
+                        name: "new".into(),
+                    })
+                } else {
+                    Answer::Holds(true)
+                },
+                provenance: Provenance::Source,
+            });
+        }
+        let facts: Facts = facts.into_iter().collect();
+        let candidate = super::Site::check(site, &facts);
+        assert!(candidate.is_some());
+        assert!(candidate.is_some_and(|candidate| {
+            candidate.message == "usage of an `Arc` that is not `Send` and `Sync`"
+        }));
+    }
 }

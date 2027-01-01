@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
-    AstNode, NodeOrToken, SyntaxNode,
-    ast::{self, HasAttrs, HasName},
+    AstNode, NodeOrToken, SyntaxNode, TextRange,
+    ast::{self, HasAttrs, HasName, HasArgList},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -124,6 +124,13 @@ fn has_inherent_default(root: &SyntaxNode, type_name: &str) -> bool {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let call = ast::CallExpr::cast(node.clone())?;
+    if qualified_removals(node).is_some() {
+        return Some(Candidate {
+            lint: &LINT,
+            range: node.text_range(),
+            message: "use of `default` to create a unit struct",
+        });
+    }
     let callee = call.expr()?;
     let names = match &callee {
         ast::Expr::PathExpr(path_expression) => path_names(&path_expression.path()?)?,
@@ -184,7 +191,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return Some(Candidate {
             lint: &LINT,
             range: call.syntax().text_range(),
-            message: "use of default to construct a unit struct",
+            message: "use of `default` to create a unit struct",
         });
     }
     if names.len() != 2 {
@@ -208,8 +215,53 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     Some(Candidate {
         lint: &LINT,
         range: call.syntax().text_range(),
-        message: "use of default to construct a unit struct",
+        message: "use of `default` to create a unit struct",
     })
+}
+
+/// Remove only the angle brackets and default suffix of a visible unit constructor.
+#[must_use]
+pub fn qualified_removals(node: &SyntaxNode) -> Option<[TextRange; 2]> {
+    let call = ast::CallExpr::cast(node.clone())?;
+    let ast::Expr::PathExpr(expr) = call.expr()? else {
+        return None;
+    };
+    let path = expr.path()?;
+    if path.segment()?.name_ref()?.text() != "default" || call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let anchor = path.qualifier()?.segment()?.type_anchor()?;
+    if anchor.as_token().is_some() {
+        return None;
+    }
+    let ty = anchor.syntax().children().find_map(ast::PathType::cast)?;
+    let name = ty.path()?.as_single_name_ref()?;
+    let name = name.text().to_string();
+    let scope = node.ancestors().find(|scope| {
+        scope
+            .children()
+            .filter_map(ast::Struct::cast)
+            .any(|item| item.name().is_some_and(|n| n.text() == name.as_str()))
+    })?;
+    let root = node.ancestors().last()?;
+    if !unit_names(&scope).iter().any(|n| n == &name)
+        || root
+            .descendants()
+            .filter_map(ast::Struct::cast)
+            .filter(|item| item.name().is_some_and(|n| n.text() == name.as_str()))
+            .count()
+            != 1
+        || has_inherent_default(&root, &name)
+    {
+        return None;
+    }
+    Some([
+        anchor.l_angle_token()?.text_range(),
+        TextRange::new(
+            anchor.r_angle_token()?.text_range().start(),
+            node.text_range().end(),
+        ),
+    ])
 }
 
 #[cfg(test)]

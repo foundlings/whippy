@@ -35,7 +35,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             return Some(Site::new(
                 &LINT,
                 range(&pattern),
-                "manual char comparison in pattern",
+                "this manual char comparison can be written more succinctly",
                 [
                     fact(call, StringFact::StringOrStrMethod),
                     fact(&receiver, StringFact::StringLike),
@@ -43,6 +43,37 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             ));
         }
         return None;
+    }
+    if matches!(call.name_ref()?.text(), "split" | "splitn")
+        && let ast::Expr::BinExpr(binary) = &body
+        && matches!(
+            binary.op_kind()?,
+            ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated: false })
+        )
+        && let (ast::Expr::PathExpr(left), ast::Expr::PathExpr(right)) =
+            (binary.lhs()?, binary.rhs()?)
+    {
+        let lhs = left.path()?.as_single_name_ref()?;
+        let rhs = right.path()?.as_single_name_ref()?;
+        let (binding, name) = match (lhs.text() == parameter, rhs.text() == parameter) {
+            (true, false) => (right, rhs),
+            (false, true) => (left, lhs),
+            _ => return None,
+        };
+        let span = range(&pattern);
+        return Some(
+            Site::new(
+                &LINT,
+                span,
+                "this manual char comparison can be written more succinctly",
+                [
+                    fact(call, StringFact::StringOrStrMethod),
+                    fact(&receiver, StringFact::StringLike),
+                    fact(&binding, StringFact::Character),
+                ],
+            )
+            .with_machine_edit(span, name.text().to_string()),
+        );
     }
     let text = body.syntax().text().to_string().replace(' ', "");
     let left = format!("{parameter}==");
@@ -59,7 +90,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     Some(Site::new(
         &LINT,
         range(&pattern),
-        "manual char comparison in pattern",
+        "this manual char comparison can be written more succinctly",
         [
             fact(call, StringFact::StringOrStrMethod),
             fact(&receiver, StringFact::StringLike),
