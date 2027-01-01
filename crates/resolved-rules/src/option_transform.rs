@@ -423,6 +423,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::HasherConstructor(_)
                 | Want::ImplicitHasher
                 | Want::MissingDebugFields
+                | Want::TightenGuard
+                | Want::TransmuteLayout
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 790 partial, 0 unsupported and 42 untracked.
+Of 832 driver lints, 0 are exact, 792 partial, 0 unsupported and 40 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -644,7 +644,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::should_implement_trait` | warn | clippy::default, clippy::style | partial |
 | `clippy::should_panic_without_expect` | allow | clippy::pedantic | partial |
 | `clippy::significant_drop_in_scrutinee` | allow | clippy::nursery | partial |
-| `clippy::significant_drop_tightening` | allow | clippy::nursery | untracked |
+| `clippy::significant_drop_tightening` | allow | clippy::nursery | partial |
 | `clippy::similar_names` | allow | clippy::pedantic | partial |
 | `clippy::single_call_fn` | allow | clippy::restriction | untracked |
 | `clippy::single_char_add_str` | warn | clippy::default, clippy::style | partial |
@@ -713,7 +713,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::transmute_null_to_fn` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::transmute_ptr_to_ptr` | allow | clippy::pedantic | partial |
 | `clippy::transmute_ptr_to_ref` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::transmute_undefined_repr` | allow | clippy::nursery | untracked |
+| `clippy::transmute_undefined_repr` | allow | clippy::nursery | partial |
 | `clippy::transmutes_expressible_as_ptr_casts` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::transmuting_null` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::trim_split_whitespace` | warn | clippy::default, clippy::style | partial |

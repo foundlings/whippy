@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 739 names are registered in this build
-and 10 are untracked. Untracked names account for 52
+749 distinct Clippy names. 741 names are registered in this build
+and 8 are untracked. Untracked names account for 33
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,862 | 0 | 576 | 0 | 0 |
+| 9,872 | 0 | 566 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 161 |
 | `unexpanded` | 72 |
-| `untracked` | 45 |
+| `untracked` | 43 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -663,7 +663,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::short_circuit_statement` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::should_panic_without_expect` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::significant_drop_in_scrutinee` | yes | 13 | 0 | 18 | 0 | 0 |
-| `clippy::significant_drop_tightening` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::significant_drop_tightening` | yes | 4 | 0 | 3 | 0 | 0 |
 | `clippy::similar_names` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::single_call_fn` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::single_char_add_str` | yes | 21 | 0 | 0 | 0 | 0 |
@@ -726,7 +726,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::transmute_null_to_fn` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_ptr_to_ptr` | yes | 30 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_ptr_to_ref` | yes | 41 | 0 | 0 | 0 | 0 |
-| `clippy::transmute_undefined_repr` | no | 0 | 0 | 12 | 0 | 0 |
+| `clippy::transmute_undefined_repr` | yes | 6 | 0 | 6 | 0 | 0 |
 | `clippy::transmutes_expressible_as_ptr_casts` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::transmuting_null` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::trim_split_whitespace` | yes | 8 | 0 | 0 | 0 | 0 |

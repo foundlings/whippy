@@ -331,6 +331,10 @@ pub enum Want {
     HasherConstructor(Span),
     /// Whether a written Debug builder omits fields.
     MissingDebugFields,
+    /// Whether a mutex guard has an earlier safe last use.
+    TightenGuard,
+    /// Which side of a transmute has unordered fields.
+    TransmuteLayout,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
@@ -1153,7 +1157,16 @@ pub enum AnyBorrow {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+pub enum UndefinedLayout {
+    From(String),
+    Into(String),
+    Both { from: String, to: String },
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
 pub enum Answer {
+    UndefinedLayout(Option<UndefinedLayout>),
     AnyBorrow(Option<AnyBorrow>),
     RecordFields(RecordFields),
     StringReference(Option<StringReference>),
@@ -1618,6 +1631,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
@@ -1675,6 +1689,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
@@ -1732,6 +1747,7 @@ impl Facts {
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
@@ -1801,6 +1817,7 @@ impl Facts {
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
+                | Answer::UndefinedLayout(_)
                 | Answer::AnyBorrow(_)
                 | Answer::Listed(_)
                 | Answer::SharedIf(_)
@@ -1860,6 +1877,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
@@ -1907,7 +1925,7 @@ impl Facts {
     pub fn listed_for(&self, question: Ask) -> Option<&str> {
         match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
-            Answer::AnyBorrow(_) => None,
+            Answer::UndefinedLayout(_) | Answer::AnyBorrow(_) => None,
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
@@ -1977,6 +1995,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
