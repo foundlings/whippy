@@ -1,4 +1,4 @@
-//! Resolve volatile operations and prove a concrete C record with multiple integer fields.
+//! Resolve volatile operations and prove a concrete volatile-incompatible composite.
 use crate::{
     answer::node,
     definition::builtin_path,
@@ -78,32 +78,59 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     if ty.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    let Some(Adt::Struct(record)) = ty.as_adt() else {
-        return Ok(Answer::Holds(false));
-    };
-    if !record.repr(sema.db).is_some_and(|repr| repr.c())
-        || sema
-            .source(record)
-            .ok_or(Reason::Unresolved)?
-            .value
-            .generic_param_list()
-            .is_some()
-    {
-        return Ok(Answer::Holds(false));
-    }
-    let mut integers = 0;
-    for (_, field) in ty.fields(sema.db) {
-        if field.contains_unknown() {
-            return Err(Reason::UnknownType);
+    match ty.as_adt() {
+        Some(Adt::Struct(record)) => {
+            if !record.repr(sema.db).is_some_and(|repr| repr.c())
+                || sema
+                    .source(record)
+                    .ok_or(Reason::Unresolved)?
+                    .value
+                    .generic_param_list()
+                    .is_some()
+            {
+                return Ok(Answer::Holds(false));
+            }
+            let mut integers = 0;
+            for (_, field) in ty.fields(sema.db) {
+                if field.contains_unknown() {
+                    return Err(Reason::UnknownType);
+                }
+                if field.is_int_or_uint() {
+                    integers += 1;
+                }
+            }
+            if integers < 2 {
+                return Ok(Answer::Holds(false));
+            }
+            Ok(Answer::VolatileRecord(
+                record.name(sema.db).as_str().to_owned(),
+            ))
         }
-        if field.is_int_or_uint() {
-            integers += 1;
+        Some(Adt::Enum(enumeration)) => {
+            let written = sema.source(enumeration).ok_or(Reason::Unresolved)?.value;
+            if written.generic_param_list().is_some() {
+                return Ok(Answer::Holds(false));
+            }
+            let variants = enumeration.variants(sema.db);
+            if variants.len() < 2 {
+                return Ok(Answer::Holds(false));
+            }
+            let has_payload = variants
+                .iter()
+                .any(|variant| !variant.fields(sema.db).is_empty());
+            let repr = enumeration.repr(sema.db);
+            let incompatible = if has_payload {
+                !repr.is_some_and(|repr| repr.transparent())
+            } else {
+                repr.is_none()
+            };
+            if !incompatible {
+                return Ok(Answer::Holds(false));
+            }
+            Ok(Answer::VolatileRecord(
+                enumeration.name(sema.db).as_str().to_owned(),
+            ))
         }
+        Some(Adt::Union(_)) | None => Ok(Answer::Holds(false)),
     }
-    if integers < 2 {
-        return Ok(Answer::Holds(false));
-    }
-    Ok(Answer::VolatileRecord(
-        record.name(sema.db).as_str().to_owned(),
-    ))
 }
