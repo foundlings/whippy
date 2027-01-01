@@ -21,6 +21,11 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let comparison = ast::BinExpr::cast(node.clone())?;
+        let operator = match comparison.op_kind()? {
+            ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated: false }) => '<',
+            ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated: true }) => '>',
+            _ => return None,
+        };
         if comparison
             .syntax()
             .ancestors()
@@ -37,11 +42,6 @@ impl Site {
         {
             return None;
         }
-        let operator = match comparison.op_kind()? {
-            ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated: false }) => '<',
-            ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated: true }) => '>',
-            _ => return None,
-        };
         let left = comparison.lhs()?;
         let right = comparison.rhs()?;
         let left_text = subtract_operand(&left)?;
@@ -67,10 +67,9 @@ impl Site {
                 "strict comparison of `f32` or `f64`",
                 Some(self.replacement.as_str()),
             ),
-            Answer::FloatComparison(FloatComparison::Array) => (
-                "strict comparison of `f32` or `f64` arrays",
-                None,
-            ),
+            Answer::FloatComparison(FloatComparison::Array) => {
+                ("strict comparison of `f32` or `f64` arrays", None)
+            },
             Answer::FloatComparison(FloatComparison::Excluded) => return None,
             _ => return None,
         };
@@ -102,3 +101,7 @@ fn subtract_operand(expression: &ast::Expr) -> Option<String> {
             .to_string(),
     )
 }
+
+#[cfg(test)]
+#[path = "tests/float_cmp.rs"]
+mod tests;

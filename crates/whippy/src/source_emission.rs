@@ -110,6 +110,7 @@ pub(crate) fn append<'a>(
             } else if matches!(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
+                    || name == whippy_invocation_rules::pointer_format::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
                     || name == whippy_resolved_rules::collection_is_never_read::LINT.name
                     || name == whippy_resolved_rules::mutable_key_type::LINT.name
@@ -1694,6 +1695,18 @@ pub(crate) fn append<'a>(
                         diagnostics,
                         &mut emitted,
                     );
+                }
+            }
+            for site in &file.strict_float_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::float_cmp::LINT)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    let detail = replacement.map_or(
+                        Site::PrimaryMessage(candidate.message),
+                        Site::PlaceholderEdit,
+                    );
+                    emit(root, item, &candidate, detail, diagnostics, &mut emitted);
                 }
             }
             for site in &file.float_const_comparisons {

@@ -9,6 +9,7 @@ pub mod bool_assert_comparison;
 pub mod disallowed_macros;
 pub mod dbg_macro;
 pub mod explicit_write;
+pub mod pointer_format;
 pub mod function_item_references;
 mod format_calls;
 mod format_wrappers;

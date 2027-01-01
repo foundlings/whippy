@@ -41,7 +41,7 @@ pub fn value(
     value_of_expression(sema, initializer)
 }
 
-fn value_of_expression(
+pub(crate) fn value_of_expression(
     sema: &Semantics<'_, RootDatabase>,
     expression: ast::Expr,
 ) -> Result<Answer, Reason> {

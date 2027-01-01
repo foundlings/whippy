@@ -202,9 +202,9 @@ pub(crate) fn before_local_assertion(
         .then(|| Answer::Type(crate::types::convert(sema.db, &ty, 4)))
 }
 
-fn has_type(
-    sema: &Sema<'_>,
-    ty: &Type<'_>,
+fn has_type<'db>(
+    sema: &Sema<'db>,
+    ty: &Type<'db>,
     kind: FormatCapture,
     display: Option<&crate::debug_display::Display>,
 ) -> bool {
@@ -221,6 +221,7 @@ fn has_type(
         FormatCapture::String => "string::String",
         FormatCapture::Arguments => "fmt::Arguments",
         FormatCapture::FunctionItemReference => return false,
+        FormatCapture::PointerDebug => return crate::pointer_format::has_pointer_debug(sema, &ty),
         FormatCapture::DebugDisplay => {
             return display.is_some_and(|scope| scope.available(sema, &ty));
         },

@@ -1565,6 +1565,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::float_cmp",
+        status: Status::Partial {
+            gap: "Written scalar and array equality or inequality with resolved float types. General constant evaluation, generated comparisons and complex suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pointer_format",
+        status: Status::Partial {
+            gap: "Written standard formatting macros with pointer specifiers and Debug values containing pointers. Generated macros, custom formatters and cross-crate derivation remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_cmp_const",
         status: Status::Partial {
             gap: "Scalar equality and inequality with named literal float constants. Arrays, assertion macros and computed constants remain incomplete",

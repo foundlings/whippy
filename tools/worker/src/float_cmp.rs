@@ -1,6 +1,6 @@
 use ra_ap_hir::{ModuleDef, PathResolution, Type};
 use ra_ap_syntax::{SourceFile, ast};
-use whippy_evidence::{Answer, FloatComparison, Reason, Span};
+use whippy_evidence::{Answer, FloatComparison, FloatConstValue, Reason, Span};
 
 use crate::{answer::node, extraction::Sema};
 
@@ -11,9 +11,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if is_signum(sema, &left)? && is_signum(sema, &right)? {
         return Ok(Answer::FloatComparison(FloatComparison::Excluded));
     }
-    if is_constant(sema, &left)? || is_constant(sema, &right)? {
-        return Ok(Answer::FloatComparison(FloatComparison::Excluded));
-    }
+
     let mut ty: Type<'_> = sema
         .type_of_expr(&left)
         .ok_or(Reason::UnknownType)?
@@ -34,34 +32,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     } else {
         FloatComparison::Excluded
     };
-    Ok(Answer::FloatComparison(comparison))
-}
-
-fn is_constant(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
-    match expression {
-        ast::Expr::ParenExpr(paren) => {
-            is_constant(sema, &paren.expr().ok_or(Reason::NoNode)?)
-        },
-        ast::Expr::Literal(_) => Ok(true),
-        ast::Expr::PathExpr(path) => {
-            let path = path.path().ok_or(Reason::NoNode)?;
-            match sema.resolve_path(&path) {
-                Some(PathResolution::Def(ModuleDef::Const(_) | ModuleDef::Static(_) | ModuleDef::Variant(_))) => Ok(true),
-                Some(PathResolution::Local(_)) => Ok(false),
-                Some(_) => Ok(false),
-                None => Err(Reason::Unresolved),
-            }
-        },
-        ast::Expr::PrefixExpr(prefix) => {
-            is_constant(sema, &prefix.expr().ok_or(Reason::NoNode)?)
-        },
-        ast::Expr::BinExpr(binary) => {
-            let left = binary.lhs().ok_or(Reason::NoNode)?;
-            let right = binary.rhs().ok_or(Reason::NoNode)?;
-            Ok(is_constant(sema, &left)? && is_constant(sema, &right)?)
-        },
-        _ => Ok(false),
+    if comparison != FloatComparison::Excluded && (excluded(sema, left)? || excluded(sema, right)?)
+    {
+        return Ok(Answer::FloatComparison(FloatComparison::Excluded));
     }
+    Ok(Answer::FloatComparison(comparison))
 }
 
 fn is_signum(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
@@ -93,4 +68,61 @@ fn is_signum(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
         return Err(Reason::UnknownType);
     }
     Ok(ty.is_float())
+}
+
+fn excluded(sema: &Sema<'_>, expression: ast::Expr) -> Result<bool, Reason> {
+    match expression {
+        ast::Expr::RefExpr(reference) => excluded(sema, reference.expr().ok_or(Reason::NoNode)?),
+        ast::Expr::ParenExpr(paren) => excluded(sema, paren.expr().ok_or(Reason::NoNode)?),
+        ast::Expr::PathExpr(path) => Ok(matches!(
+            sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+                .ok_or(Reason::Unresolved)?,
+            PathResolution::Def(ModuleDef::Const(_))
+        )),
+        ast::Expr::ArrayExpr(array) => allowed_array(sema, array),
+        ast::Expr::IndexExpr(index) => {
+            let Some(ast::Expr::PathExpr(base)) = index.base() else {
+                return Ok(false);
+            };
+            let Some(PathResolution::Def(ModuleDef::Const(item))) =
+                sema.resolve_path(&base.path().ok_or(Reason::NoNode)?)
+            else {
+                return Ok(false);
+            };
+            let declaration = sema.source(item).ok_or(Reason::Unresolved)?;
+            let Some(ast::Expr::ArrayExpr(array)) = declaration.value.body() else {
+                return Ok(false);
+            };
+            allowed_array(sema, array)
+        },
+        ast::Expr::BinExpr(binary) => Ok(named_operand(sema, binary.lhs().ok_or(Reason::NoNode)?)?
+            || named_operand(sema, binary.rhs().ok_or(Reason::NoNode)?)?),
+        other => allowed_literal(sema, other),
+    }
+}
+
+fn named_operand(sema: &Sema<'_>, expression: ast::Expr) -> Result<bool, Reason> {
+    match expression {
+        ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_) => excluded(sema, expression),
+        _ => Ok(false),
+    }
+}
+
+fn allowed_array(sema: &Sema<'_>, array: ast::ArrayExpr) -> Result<bool, Reason> {
+    let ast::ArrayExprKind::ElementList(items) = array.kind() else {
+        return Ok(false);
+    };
+    for item in items {
+        if !allowed_literal(sema, item)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn allowed_literal(sema: &Sema<'_>, expr: ast::Expr) -> Result<bool, Reason> {
+    Ok(matches!(
+        crate::float_cmp_const::value_of_expression(sema, expr)?,
+        Answer::FloatConstValue(FloatConstValue::Zero | FloatConstValue::Infinite)
+    ))
 }

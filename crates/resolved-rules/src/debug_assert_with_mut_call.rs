@@ -130,6 +130,7 @@ impl Site {
                 | Answer::RecordFields(_)
                 | Answer::MissingTraitMethods(_)
                 | Answer::FullDrain(_)
+                | Answer::FloatComparison(_)
                 | Answer::FloatConstValue(_)
                 | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),

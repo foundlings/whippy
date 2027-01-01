@@ -89,6 +89,8 @@ mod float_hypot;
 mod float_log;
 mod float_mul_add;
 mod float_abs;
+mod float_cmp;
+mod pointer_format;
 mod float_cmp_const;
 mod float_angle;
 mod float_powi;

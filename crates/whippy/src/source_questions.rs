@@ -1537,6 +1537,15 @@ impl<'a> Active<'a> {
                         ),
                 )
                 .chain(
+                    file.strict_float_sites
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(site.range, &whippy_resolved_rules::float_cmp::LINT)
+                        })
+                        .map(|site| site.question()),
+                )
+                .chain(
                     file.float_const_comparisons
                         .iter()
                         .filter(|site| {
