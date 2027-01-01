@@ -167,6 +167,7 @@ nice -n 15 python3 scripts/check-file_options.py
 nice -n 15 python3 scripts/check-format_calls.py
 nice -n 15 python3 scripts/check-debug-output.py
 nice -n 15 python3 scripts/check-iterator_maps.py
+nice -n 15 python3 scripts/check-needless-for-each.py
 nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
@@ -349,6 +350,7 @@ nice -n 15 python3 scripts/check-clone-on-ref-ptr.py
 nice -n 15 python3 scripts/check-mut-param.py
 nice -n 15 python3 scripts/check-must-flow.py
 nice -n 15 python3 scripts/check-ptr-constness.py
+nice -n 15 python3 scripts/check-ptr-offset-by-literal.py
 nice -n 15 python3 scripts/check-slice-vec.py
 nice -n 15 python3 scripts/check-inspect-map.py
 nice -n 15 python3 scripts/check-map-ident.py
@@ -414,6 +416,7 @@ nice -n 15 python3 scripts/check-iter-over-hash-type.py
 nice -n 15 python3 scripts/check-if-then-some-else-none.py
 nice -n 15 python3 scripts/check-explicit-iter-loop.py
 nice -n 15 python3 scripts/check-explicit-into-iter-loop.py
+nice -n 15 python3 scripts/check-file-extension-comparisons.py
 nice -n 15 python3 scripts/check-collapsible-if-edits.py
 nice -n 15 python3 scripts/check-inline-trait-bounds.py
 nice -n 15 python3 scripts/check-identity-multiply-edits.py

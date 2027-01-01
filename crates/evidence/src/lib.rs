@@ -620,6 +620,7 @@ pub enum IteratorMap {
     ManualFlatten,
     InspectForEach,
     ManualInspect,
+    NeedlessForEach,
     StringSearch,
 }
 
@@ -709,6 +710,7 @@ pub enum PointerCheck {
     AnyPointerOperand,
     AsmMacroInput,
     OffsetCast,
+    PointerOffsetLiteral,
     ZeroSizedOffset,
     RawSliceCast,
     ReferenceSize,

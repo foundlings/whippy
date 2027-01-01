@@ -1151,9 +1151,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_for_each",
+        status: Status::Partial {
+            gap: "Written direct Iterator for_each calls on standard container iterator methods with closure arguments. Includes loop edits and separate return edits for supported bodies. Generated calls and uncertain receiver types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_into_iter_loop",
         status: Status::Partial {
             gap: "Written standard IntoIterator method calls used directly as for iterables with proven receiver adjustments, including explicit shared or mutable reference implementations in the receiver type's declaration block. Macro receivers, UFCS, chained calls and uncertain adjustments remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::case_sensitive_file_extension_comparisons",
+        status: Status::Partial {
+            gap: "Written standard str ends_with comparisons on string receivers and eligible extension literals. Includes MSRV-sensitive review suggestions and excludes case-normalized receivers. Generated expressions and custom receivers remain unchecked",
         },
     },
     Lint {
@@ -3014,6 +3026,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ptr_offset_by_literal",
+        status: Status::Partial {
+            gap: "Written raw pointer offset and wrapping_offset with literal arguments under the effective MSRV. Includes machine edits for zero, positive and negative literals. Generated calls and unresolved receiver types remain unchecked",
         },
     },
     Lint {

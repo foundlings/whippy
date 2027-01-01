@@ -1145,6 +1145,9 @@ pub fn of(
         IteratorMap::InspectForEach => Ok(Answer::Holds(crate::adapter_flow::inspect_for_each(
             sema, &call, owner,
         )?)),
+        IteratorMap::NeedlessForEach => Ok(Answer::Holds(crate::adapter_flow::needless_for_each(
+            sema, &call, owner,
+        )?)),
         IteratorMap::ManualInspect => Ok(Answer::Holds(crate::adapter_flow::manual_inspect(
             sema, &call, owner,
         )?)),

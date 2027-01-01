@@ -5,6 +5,7 @@ use whippy_resolved_rules::{self as rules, iterator_map_site::Site};
 pub(crate) fn collect(
     node: &SyntaxNode,
     sites: &mut Vec<Site>,
+    needless_for_each: &mut Vec<rules::needless_for_each::Site>,
     delayed: &mut Vec<rules::iter_overeager_cloned::Delayed>,
     candidates: &mut Vec<whippy_candidate::Candidate>,
 ) {
@@ -56,6 +57,9 @@ pub(crate) fn collect(
                 sites.extend(rules::manual_inspect::lower(&call));
             },
             "for_each" => {
+                if let Some(site) = rules::needless_for_each::Site::lower(&call) {
+                    needless_for_each.push(site);
+                }
                 sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::inspect_for_each::lower(&call));
             },
