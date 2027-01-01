@@ -1,20 +1,19 @@
 //! Prove that a written `ref` binding adds a shared reference to a shared reference.
 use ra_ap_hir::Mutability;
-use ra_ap_ide_db::{defs::Definition, search::{FileReferenceNode, SearchScope}};
-use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, SyntaxKind, ast};
+use ra_ap_syntax::{ast::HasName, SyntaxKind, AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{answer, extraction::Sema};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let binding = answer::node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
-    if binding.ref_token().is_none() || binding.mut_token().is_some() || binding.pat().is_some() {
+    if binding.ref_token().is_none()
+        || binding.mut_token().is_some()
+        || binding.at_token().is_some()
+    {
         return Ok(Answer::Holds(false));
     }
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
-    if local.primary_source(sema.db).file().is_macro() {
-        return Ok(Answer::Holds(false));
-    }
     let Some((referent, Mutability::Shared)) = local.ty(sema.db).as_reference() else {
         return Ok(Answer::Holds(false));
     };
@@ -24,90 +23,63 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let owner = binding
         .syntax()
         .ancestors()
-        .find(|node| ast::Fn::can_cast(node.kind()) || ast::ClosureExpr::can_cast(node.kind()))
-        .ok_or(Reason::NoNode)?;
-    let owner_range = sema.original_range(&owner);
-    let scope = SearchScope::file_range(owner_range);
-    let written_name = binding.name().ok_or(Reason::NoNode)?.text().to_string();
-    let written_uses = owner
-        .descendants()
-        .filter_map(ast::PathExpr::cast)
-        .filter(|path| {
-            path.path()
-                .and_then(|path| path.segment())
-                .and_then(|segment| segment.name_ref())
-                .is_some_and(|name| name.text() == written_name)
+        .find(|n| {
+            ast::MatchArm::can_cast(n.kind())
+                || ast::ClosureExpr::can_cast(n.kind())
+                || ast::Fn::can_cast(n.kind())
         })
-        .count()
-        + owner
-            .descendants()
-            .filter_map(ast::MacroCall::cast)
-            .filter_map(|call| call.token_tree())
-            .flat_map(|tree| tree.syntax().descendants_with_tokens())
-            .filter(|element| {
-                matches!(element, NodeOrToken::Token(token)
-                    if token.kind() == SyntaxKind::IDENT && token.text() == written_name)
-            })
-            .count();
-    let mut resolved_uses = 0;
-    let mut always_dereferenced = true;
-    let mut supported = true;
-    Definition::Local(local)
-        .usages(sema)
-        .in_scope(&scope)
-        .search(&mut |_, reference| {
-            match reference.name {
-                FileReferenceNode::NameRef(name) => {
-                    resolved_uses += 1;
-                    let mut dereferenced = false;
-                    let direct_context = if let Some(path) =
-                        name.syntax().ancestors().find_map(ast::PathExpr::cast)
-                    {
-                        let mut node = path.syntax().clone();
-                        let context = loop {
-                            let Some(parent) = node.parent() else {
-                                break None;
-                            };
-                            if ast::ParenExpr::can_cast(parent.kind()) {
-                                node = parent;
-                                continue;
-                            }
-                            if let Some(prefix) = ast::PrefixExpr::cast(parent.clone())
-                                && prefix.op_kind() == Some(ast::UnaryOp::Deref)
-                                && prefix.expr().is_some_and(|expr| expr.syntax() == node)
-                            {
-                                dereferenced = true;
-                                node = parent;
-                                continue;
-                            }
-                            break Some(parent);
-                        };
-                        context.is_some_and(|parent| {
-                            ast::ArgList::can_cast(parent.kind())
-                                || ast::MacroCall::can_cast(parent.kind())
-                                || ast::MatchArm::can_cast(parent.kind())
-                                || ast::LetStmt::can_cast(parent.kind())
-                                || ast::ExprStmt::can_cast(parent.kind())
-                                || ast::ReturnExpr::can_cast(parent.kind())
-                                || ast::BlockExpr::can_cast(parent.kind())
-                        })
-                    } else {
-                        name.syntax()
-                            .ancestors()
-                            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
-                    };
-                    if !direct_context {
-                        supported = false;
-                    }
-                    if !dereferenced {
-                        always_dereferenced = false;
-                    }
-                },
-                FileReferenceNode::FormatStringEntry(_, _) => supported = false,
+        .ok_or(Reason::NoNode)?;
+    let name = binding.name().ok_or(Reason::NoNode)?;
+    let mut direct = false;
+    for token in owner
+        .descendants_with_tokens()
+        .filter_map(|n| n.into_token())
+        .filter(|t| {
+            t.kind() == SyntaxKind::IDENT
+                && t.text() == name.text()
+                && t.text_range().start() >= binding.syntax().text_range().end()
+        })
+    {
+        let in_macro = token
+            .parent()
+            .is_some_and(|parent| ast::TokenTree::can_cast(parent.kind()));
+        let written = if in_macro {
+            let mut expanded = sema.descend_into_macros(token).into_iter();
+            let Some(first) = expanded.next() else {
+                return Err(Reason::Unresolved);
+            };
+            if expanded.next().is_some() {
+                return Ok(Answer::Holds(false));
             }
-            false
-        });
-    Ok(Answer::Holds(
-        written_uses == resolved_uses && resolved_uses > 0 && supported && !always_dereferenced,
-    ))
+            first
+        } else {
+            token
+        };
+        let Some(path) = written.parent_ancestors().find_map(ast::PathExpr::cast) else {
+            return Ok(Answer::Holds(false));
+        };
+        if crate::extraction::local(sema, ast::Expr::PathExpr(path.clone())) != Some(local) {
+            return Ok(Answer::Holds(false));
+        }
+        let parent = path.syntax().parent().ok_or(Reason::NoNode)?;
+        if in_macro {
+            direct = true;
+            continue;
+        }
+        if ast::PrefixExpr::cast(parent.clone())
+            .is_some_and(|expr| expr.op_kind() == Some(ast::UnaryOp::Deref))
+        {
+            continue;
+        }
+        if !(ast::LetStmt::can_cast(parent.kind())
+            || ast::MatchArm::can_cast(parent.kind())
+            || ast::StmtList::can_cast(parent.kind())
+            || ast::ReturnExpr::can_cast(parent.kind())
+            || ast::ExprStmt::can_cast(parent.kind()))
+        {
+            return Ok(Answer::Holds(false));
+        }
+        direct = true;
+    }
+    Ok(Answer::Holds(direct))
 }

@@ -283,6 +283,10 @@ pub enum Want {
     StandardTrait(StandardTrait),
     /// Whether a directly accessible public underscore field is eligible in the marker policy.
     PublicUnderscoreField(MarkerPolicy),
+    /// Whether a private function returns a standard Box with a known small payload.
+    SmallBoxReturn,
+    /// Whether a shared ref binding adds a reference to a shared reference.
+    ReferenceBinding,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

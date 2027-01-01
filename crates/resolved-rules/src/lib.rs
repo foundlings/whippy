@@ -214,6 +214,8 @@ pub mod missing_enforced_import_renames;
 pub mod option_option;
 pub mod ref_option_ref;
 pub mod ref_as_ptr;
+pub mod unnecessary_box_returns;
+pub mod ref_binding_to_reference;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

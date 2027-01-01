@@ -13,29 +13,32 @@ fn sites(source: &str) -> Vec<Site> {
 }
 
 #[test]
-fn lowers_ref_bindings_and_records_the_pattern_and_use_edits() {
+fn lowers_ref_bindings_and_records_the_pattern_and_use_edits() -> Result<(), &'static str> {
     let source = "fn inspect(value: Option<&i32>, pair: &&i32) { if let Some(ref item) = value { let _: &&i32 = item; } let &ref direct = pair; *direct; }";
     let sites = sites(source);
     assert_eq!(sites.len(), 2);
     for site in &sites {
         assert!(site.edits.len() > 1);
-        assert!(site.spans.len() > 1);
-        let Some(pattern_edit) = site.edits.first() else {
-            return;
-        };
+        assert_eq!(site.spans, [site.range]);
+        let pattern_edit = site
+            .edits
+            .first()
+            .ok_or("missing expected site, edit or diagnostic")?;
         let original = source
             .get(usize::from(pattern_edit.range.start())..usize::from(pattern_edit.range.end()));
         assert!(original.is_some_and(|text| text.starts_with("ref ")));
     }
+    Ok(())
 }
 
 #[test]
-fn asks_for_worker_evidence_before_reporting() {
-    let source = "fn inspect(value: Option<&i32>) { if let Some(ref item) = value { let _ = item; } }";
+fn asks_for_worker_evidence_before_reporting() -> Result<(), &'static str> {
+    let source =
+        "fn inspect(value: Option<&i32>) { if let Some(ref item) = value { let _ = item; } }";
     let sites = sites(source);
-    let Some(site) = sites.first() else {
-        return;
-    };
+    let site = sites
+        .first()
+        .ok_or("missing expected site, edit or diagnostic")?;
     let ask = site.ask();
     assert_eq!(ask.want, Want::ReferenceBinding);
     assert!(site.check(&Facts::default()).is_none());
@@ -46,11 +49,12 @@ fn asks_for_worker_evidence_before_reporting() {
     }]
     .into_iter()
     .collect::<Facts>();
-    let Some(candidate) = site.check(&facts) else {
-        return;
-    };
+    let candidate = site
+        .check(&facts)
+        .ok_or("missing expected site, edit or diagnostic")?;
     assert_eq!(candidate.lint.name, LINT.name);
     assert_eq!(candidate.range, site.range);
+    Ok(())
 }
 
 #[test]

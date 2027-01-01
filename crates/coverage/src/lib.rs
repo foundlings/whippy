@@ -3041,6 +3041,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_box_returns",
+        status: Status::Partial {
+            gap: "Written standard Box return types with known small payloads. Complex aliases, configured thresholds and indirect exports remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::ref_binding_to_reference",
+        status: Status::Partial {
+            gap: "Written shared ref bindings in parameters and match arms. Complex patterns and general macro expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

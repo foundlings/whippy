@@ -1,5 +1,8 @@
 //! Boxed returns whose known payload is small enough to return directly.
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasName, HasVisibility, HasGenericArgs},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -21,7 +24,10 @@ impl Site {
         if function.name()?.text().contains("box") || function.visibility().is_some() {
             return None;
         }
-        if let Some(items) = function.syntax().parent().and_then(ast::AssocItemList::cast)
+        if let Some(items) = function
+            .syntax()
+            .parent()
+            .and_then(ast::AssocItemList::cast)
             && items
                 .syntax()
                 .parent()
@@ -31,7 +37,19 @@ impl Site {
             return None;
         }
         let return_type = function.ret_type()?.ty()?;
-        ast::PathType::cast(return_type.syntax().clone())?;
+        if function
+            .syntax()
+            .parent()
+            .and_then(|items| items.parent())
+            .and_then(ast::Trait::cast)
+            .is_some_and(|owner| owner.visibility().is_some())
+        {
+            return None;
+        }
+        let ast::Type::PathType(path) = &return_type else {
+            return None;
+        };
+        path.path()?.segment()?.generic_arg_list()?;
         Some(Self {
             range: return_type.syntax().text_range(),
         })

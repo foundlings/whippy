@@ -36,6 +36,8 @@ pub struct File {
     pub macro_ranges: Vec<whippy_syntax_rules::manual_range_patterns::MacroSite>,
     pub macro_paren_sites: Vec<whippy_syntax_rules::double_parens::MacroSite>,
     pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
+    pub boxed_returns: Vec<whippy_resolved_rules::unnecessary_box_returns::Site>,
+    pub reference_bindings: Vec<whippy_resolved_rules::ref_binding_to_reference::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -388,6 +390,8 @@ impl Extract for File {
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut macro_paren_sites = Vec::new();
         let mut implied_bounds = Vec::new();
+        let mut boxed_returns = Vec::new();
+        let mut reference_bindings = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1006,6 +1010,8 @@ impl Extract for File {
                     {
                         collection_is_never_read.push(site);
                     }
+                    boxed_returns.extend(whippy_resolved_rules::unnecessary_box_returns::Site::lower(node));
+                    reference_bindings.extend(whippy_resolved_rules::ref_binding_to_reference::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2060,6 +2066,8 @@ impl Extract for File {
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             macro_paren_sites,
             implied_bounds,
+            boxed_returns,
+            reference_bindings,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

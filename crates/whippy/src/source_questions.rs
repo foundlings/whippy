@@ -2291,6 +2291,30 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::implied_bounds_in_impls::Site::questions),
         );
         questions.extend(
+            file.boxed_returns
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::unnecessary_box_returns::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.reference_bindings
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::ref_binding_to_reference::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

@@ -22,12 +22,12 @@ fn lowers_private_function_return_types_and_asks_for_resolved_evidence() {
 }
 
 #[test]
-fn check_uses_the_resolved_payload_for_message_and_replacement() {
+fn check_uses_the_resolved_payload_for_message_and_replacement() -> Result<(), &'static str> {
     let source = "fn make<T>() -> Box<Vec<T>> { loop {} }";
     let sites = sites(source);
-    let Some(site) = sites.first() else {
-        return;
-    };
+    let site = sites
+        .first()
+        .ok_or("missing expected site, edit or diagnostic")?;
     assert!(site.check(&Facts::default()).is_none());
     let facts = [Fact {
         ask: site.ask(),
@@ -36,13 +36,14 @@ fn check_uses_the_resolved_payload_for_message_and_replacement() {
     }]
     .into_iter()
     .collect::<Facts>();
-    let Some((candidate, message, edit)) = site.check(&facts) else {
-        return;
-    };
+    let (candidate, message, edit) = site
+        .check(&facts)
+        .ok_or("missing expected site, edit or diagnostic")?;
     assert_eq!(candidate.range, site.range);
     assert_eq!(message, "boxed return of the sized type `std::vec::Vec<T>`");
     assert_eq!(edit.range, site.range);
     assert_eq!(edit.replacement, "std::vec::Vec<T>");
+    Ok(())
 }
 
 #[test]
@@ -53,11 +54,11 @@ fn excludes_exports_trait_implementations_closures_and_box_named_functions() {
 }
 
 #[test]
-fn known_negative_evidence_does_not_report() {
+fn known_negative_evidence_does_not_report() -> Result<(), &'static str> {
     let sites = sites("fn make() -> Box<u8> { Box::new(1) }");
-    let Some(site) = sites.first() else {
-        return;
-    };
+    let site = sites
+        .first()
+        .ok_or("missing expected site, edit or diagnostic")?;
     let facts = [Fact {
         ask: site.ask(),
         provenance: Provenance::Source,
@@ -66,4 +67,5 @@ fn known_negative_evidence_does_not_report() {
     .into_iter()
     .collect::<Facts>();
     assert!(site.check(&facts).is_none());
+    Ok(())
 }

@@ -1,5 +1,5 @@
 //! Shared `ref` bindings whose referent is already a shared reference.
-use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{ast::HasName, SyntaxKind, AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -27,63 +27,58 @@ impl Site {
             range,
             replacement: name.text().to_string(),
         }];
-        if let Some(owner) = node.ancestors().find(|ancestor| {
-            ast::Fn::can_cast(ancestor.kind()) || ast::ClosureExpr::can_cast(ancestor.kind())
-        }) {
-            for path in owner.descendants().filter_map(ast::PathExpr::cast) {
-                if path
-                    .path()
-                    .and_then(|path| path.segment())
-                    .and_then(|segment| segment.name_ref())
-                    .is_none_or(|written| written.text() != name.text())
-                {
-                    continue;
-                }
-                let path_range = path.syntax().text_range();
-                let parent = path.syntax().parent();
-                let dereference = parent
-                    .as_ref()
-                    .and_then(|parent| ast::PrefixExpr::cast(parent.clone()))
-                    .filter(|prefix| {
-                        prefix.op_kind() == Some(ast::UnaryOp::Deref)
-                            && prefix.expr().is_some_and(|expr| expr.syntax() == path.syntax())
-                    });
-                if let Some(prefix) = dereference {
-                    edits.push(crate::SourceEdit {
-                        range: prefix.syntax().text_range(),
-                        replacement: path.syntax().text().to_string(),
-                    });
-                } else {
-                    edits.push(crate::SourceEdit {
-                        range: path_range,
-                        replacement: format!("&{}", path.syntax().text()),
-                    });
-                }
-            }
-            for call in owner.descendants().filter_map(ast::MacroCall::cast) {
-                if let Some(tree) = call.token_tree() {
-                    for token in tree.syntax().descendants_with_tokens().filter_map(|element| {
-                        match element {
-                            NodeOrToken::Token(token) => Some(token),
-                            NodeOrToken::Node(_) => None,
-                        }
-                    }) {
-                        if token.kind() == ra_ap_syntax::SyntaxKind::IDENT
-                            && token.text() == name.text()
-                        {
-                            let start = token.text_range().start();
-                            let range = TextRange::empty(start);
-                            edits.push(crate::SourceEdit {
-                                range,
-                                replacement: format!("&{}", token.text()),
-                            });
-                        }
-                    }
-                }
-            }
+        if binding.mut_token().is_some() || binding.at_token().is_some() {
+            return None;
         }
-        let spans = edits.iter().map(|edit| edit.range).collect();
-        Some(Self { range, edits, spans })
+        let owner = node.ancestors().find(|n| {
+            ast::MatchArm::can_cast(n.kind())
+                || ast::ClosureExpr::can_cast(n.kind())
+                || ast::Fn::can_cast(n.kind())
+        })?;
+        for token in owner
+            .descendants_with_tokens()
+            .filter_map(|n| n.into_token())
+            .filter(|t| {
+                t.kind() == SyntaxKind::IDENT
+                    && t.text() == name.text()
+                    && t.text_range().start() >= range.end()
+            })
+        {
+            let parent = token.parent()?;
+            let path = parent.ancestors().find_map(ast::PathExpr::cast);
+            let deref = if ast::TokenTree::can_cast(parent.kind()) {
+                None
+            } else {
+                let path = path?;
+                if path.syntax().text_range() != token.text_range() {
+                    return None;
+                }
+                path.syntax()
+                    .parent()
+                    .and_then(ast::PrefixExpr::cast)
+                    .filter(|prefix| prefix.op_kind() == Some(ast::UnaryOp::Deref))
+            };
+            edits.push(if let Some(prefix) = deref {
+                crate::SourceEdit {
+                    range: prefix.syntax().text_range(),
+                    replacement: name.text().to_string(),
+                }
+            } else {
+                crate::SourceEdit {
+                    range: token.text_range(),
+                    replacement: format!("&{}", name.text()),
+                }
+            });
+        }
+        if edits.len() == 1 {
+            return None;
+        }
+        let spans = vec![range];
+        Some(Self {
+            range,
+            edits,
+            spans,
+        })
     }
 
     #[must_use]
