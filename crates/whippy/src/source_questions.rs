@@ -488,7 +488,11 @@ impl<'a> Active<'a> {
             .nonnull_box_conversions
             .iter()
             .filter(|site| {
-                every || self.enabled(site.range, &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT)
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT,
+                    )
             })
             .flat_map(|site| site.asks());
         let manual_finite = file

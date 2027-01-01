@@ -95,7 +95,11 @@ fn requires_both_resolved_standard_functions() {
         "use std::ptr::NonNull; fn f() { let _ = unsafe { NonNull::new_unchecked(Box::into_raw(Box::new(1))) }; }",
         Edition::CURRENT,
     );
-    let site = source.tree().syntax().descendants().find_map(|node| Site::lower(&node));
+    let site = source
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node));
     assert!(site.is_some());
     if let Some(site) = site {
         let [outer, inner] = site.asks();
