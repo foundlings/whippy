@@ -1264,6 +1264,20 @@ impl Extract for File {
                         candidates.extend(zero_prefixed_literal::check(&literal));
                         candidates.extend(separated_literal_suffix::check(&literal));
                         candidates.extend(unseparated_literal_suffix::check(&literal));
+                        if let Some(site) = whippy_syntax_rules::decimal_literal_representation::check(node) {
+                            let index = candidates.len();
+                            let range = site.candidate.range;
+                            candidates.push(site.candidate);
+                            candidate_details.insert(
+                                index,
+                                CandidateDetail::MaybeIncorrectEdits(vec![
+                                    whippy_resolved_rules::SourceEdit {
+                                        range,
+                                        replacement: site.replacement,
+                                    },
+                                ]),
+                            );
+                        }
                         if let Some(candidate) = mistyped_literal_suffixes::check(&literal) {
                             candidates.push(candidate);
                         } else if let Some(grouping) = GroupingIssue::lower(&literal) {

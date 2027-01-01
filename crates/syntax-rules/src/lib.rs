@@ -152,6 +152,7 @@ pub mod path_statements;
 mod cfg_declarations;
 pub mod unexpected_cfgs;
 pub mod decimal_bitwise_operands;
+pub mod decimal_literal_representation;
 pub mod from_str_radix_10;
 pub mod legacy_numeric_constants;
 pub mod manual_bits;
