@@ -77,6 +77,7 @@ pub struct File {
     pub ip_constants: Vec<whippy_resolved_rules::ip_constant::Site>,
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
+    pub const_functions: Vec<whippy_resolved_rules::missing_const_for_fn::Site>,
     pub drop_non_drops: Vec<whippy_resolved_rules::drop_non_drop::Site>,
     pub drop_bounds: Vec<whippy_resolved_rules::drop_bounds::Site>,
     pub dyn_drops: Vec<whippy_resolved_rules::dyn_drop::Site>,
@@ -300,6 +301,7 @@ impl Extract for File {
         let mut ip_constants = Vec::new();
         let mut manual_hash_ones = Vec::new();
         let mut thread_local_initializers = Vec::new();
+        let mut const_functions = Vec::new();
         let mut drop_non_drops = Vec::new();
         let mut drop_bounds = Vec::new();
         let mut dyn_drops = Vec::new();
@@ -868,6 +870,9 @@ impl Extract for File {
                     }
                     thread_local_initializers.extend(
                         whippy_resolved_rules::missing_const_for_thread_local::Site::lower(node),
+                    );
+                    const_functions.extend(
+                        whippy_resolved_rules::missing_const_for_fn::Site::lower(node),
                     );
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     if let Some(ty) = ast::Type::cast(node.clone()) {
@@ -1671,6 +1676,7 @@ impl Extract for File {
             ip_constants,
             manual_hash_ones,
             thread_local_initializers,
+            const_functions,
             drop_non_drops,
             drop_bounds,
             dyn_drops,

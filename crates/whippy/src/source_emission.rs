@@ -2868,6 +2868,13 @@ fn resolved_candidates(
                 .then(|| site.check(facts))
                 .flatten()
             }))
+            .chain(file.const_functions.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::missing_const_for_fn::LINT,
+                )
+                .then(|| site.candidate())
+            }))
             .chain(file.drop_non_drops.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::drop_non_drop::LINT)
                     .then(|| site.check(facts))

@@ -1,6 +1,5 @@
 use super::*;
-use ra_ap_syntax::{Edition, SourceFile};
-use text_size::TextRange;
+use ra_ap_syntax::{Edition, SourceFile, TextRange};
 
 fn sites(source: &str) -> Vec<Site> {
     SourceFile::parse(source, Edition::Edition2024)
@@ -29,10 +28,13 @@ fn suggests_const_for_simple_free_functions_at_the_correct_insertion_point() {
 #[test]
 fn rejects_ineligible_functions_and_old_msrv() {
     let found = sites(
-        "#![clippy::msrv = \"1.45\"]\nfn old() -> i32 { 1 }\n#[clippy::msrv = \"1.46\"]\nfn current() -> i32 { 2 }\nconst fn already() -> i32 { 3 }\nfn dynamic() -> usize { std::env::args().len() }\nfn with_const<const N: usize>() -> usize { N }\ntrait Value { fn trait_body() -> i32 { 4 } }\n#[test] fn test_body() -> i32 { 5 }\n",
+        "#[clippy::msrv = \"1.45\"]\nfn old() -> i32 { 1 }\n#[clippy::msrv = \"1.46\"]\nfn current() -> i32 { 2 }\nconst fn already() -> i32 { 3 }\nfn dynamic() -> usize { std::env::args().len() }\nfn with_const<const N: usize>() -> usize { N }\ntrait Value { fn trait_body() -> i32 { 4 } }\n#[test] fn test_body() -> i32 { 5 }\n#[cfg(test)] mod tests { fn hidden() -> i32 { 6 } }\n",
     );
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].insertion, TextRange::empty(73.into()));
+    assert_eq!(
+        found.first().map(|site| site.insertion),
+        Some(TextRange::empty(72.into()))
+    );
 }
 
 #[test]
