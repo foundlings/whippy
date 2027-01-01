@@ -416,6 +416,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::JoinedStrings
                 | Want::PathBufferPush
                 | Want::DirectFileRead
+                | Want::OptionParameterMap
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

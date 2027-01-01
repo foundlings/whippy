@@ -110,6 +110,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::JoinedStrings
                 | Want::PathBufferPush
                 | Want::DirectFileRead
+                | Want::OptionParameterMap
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
