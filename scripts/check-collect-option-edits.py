@@ -46,6 +46,12 @@ fn square(value: Option<u32>) -> u32 {
         13
     }
 }
+fn add(value: Option<u32>) -> u32 {
+    if let Some(x) = value { x+2 } else { 5 }
+}
+fn grouped(value: Option<u32>) -> u32 {
+    if let Some(x) = value { (x+1)*2 } else { 5 }
+}
 fn complex(value: Option<(u8, u8)>) -> u8 {
     if let Some((0, y)) = value { y } else { 1 }
 }
@@ -116,7 +122,7 @@ def compare(folder, root, source, lint, lines):
 def main():
     for lint, source, lines, kind in (
         ("clippy::needless_collect", NEEDLESS_COLLECT, (7, 8, 9, 10), "MachineApplicable"),
-        ("clippy::option_if_let_else", OPTION_IF_LET_ELSE, (3, 6), "MaybeIncorrect"),
+        ("clippy::option_if_let_else", OPTION_IF_LET_ELSE, (3, 6, 13, 16), "MaybeIncorrect"),
     ):
         with TemporaryDirectory(dir="scratch") as directory:
             folder = Path(directory).resolve()
