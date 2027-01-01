@@ -199,7 +199,7 @@ fn field_of(sema: &Semantics<'_, RootDatabase>, expression: &ast::FieldExpr) -> 
             && ty
                 .krate(sema.db)
                 .display_name(sema.db)
-                .is_some_and(|crate_name| crate_name.to_string() == "core")
+                .is_some_and(|crate_name| crate_name.crate_name().as_str() == "core")
     });
     Ok(Answer::Holds(!phantom_data))
 }
