@@ -24,6 +24,9 @@
 - [x] #1265, PR #1267, Qew `0478qnt3m`. Check direct directory creation.
 - [x] #1266, PR #1268, Qew `0478qnzgb`. Recognize decimal masks.
 - [x] #1264, PR #1269, Qew `0478qnk30`. Resolve explicit dereference calls.
+- [x] #1270, PR #1273, Qew `0478rieax`. Check matching unwrap and expect calls.
+- [x] #1271, PR #1274, Qew `0478rimcd`. Check assertions on Result states.
+- [x] #1272, PR #1275, Qew `0478rit6j`. Suggest direct error returns.
 
 ## Result branches and floating-point expressions
 

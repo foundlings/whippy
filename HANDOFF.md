@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Fallible functions and Result assertions
+
+PRs #1273, #1274 and #1275 add 25 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,451 matches, 987 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 715 partial lints,
+117 untracked and zero exact.
+
+- `python3 scripts/check-fallible-unwrap.py` checks matching function return types and body boundaries.
+- `python3 scripts/check-result-assertions.py` covers statement, tail and match contexts.
+- `python3 scripts/check-return-errors.py` covers conversions, Poll wrappers and existing returns. The stable driver copy skips procedural macro sections and the unstable try block while preserving line numbers. Whippy scans the unchanged fixture. Lines 91, 99 and 120 remain gaps.
+
 ### Explicit dereferences, directory creation and decimal masks
 
 PRs #1267, #1268 and #1269 add 25 indexed matches.
