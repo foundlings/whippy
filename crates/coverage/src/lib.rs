@@ -41,6 +41,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "copy_iterator",
+        status: Status::Partial {
+            gap: "Written direct Iterator implementations on concrete local types with worker-proven Copy, including renamed standard Iterator imports and derived or explicit Copy implementations. Generic self types, generated implementations, unresolved traits or types, and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

@@ -19,7 +19,8 @@ pub fn of(
     check: ImplementationCheck,
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
-        CloneOnCopy, DerivedHash, DerivedOrd, DirectInto, DirectToString, InfallibleTryFrom,
+        CloneOnCopy, CopyIterator, DerivedHash, DerivedOrd, DirectInto, DirectToString,
+        InfallibleTryFrom,
         InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdBodyEdit,
         PartialOrdOnOrd, FormattingTrait,
     };
@@ -31,6 +32,7 @@ pub fn of(
     }
     let trait_ref = imp.trait_ref(db).ok_or(Reason::Unresolved)?;
     let expected = match check {
+        CopyIterator => "iter::Iterator",
         CloneOnCopy => "clone::Clone",
         PartialOrdOnOrd | PartialOrdBodyEdit | DerivedOrd => "cmp::PartialOrd",
         ManualOrd => "cmp::Ord",
@@ -52,6 +54,15 @@ pub fn of(
         return Err(Reason::UnknownType);
     }
     match check {
+        CopyIterator => {
+            let Some((adt, arguments)) = ty.as_adt_with_args() else {
+                return Ok(Answer::Holds(false));
+            };
+            if !arguments.is_empty() || adt.module(db).krate(db) != imp.module(db).krate(db) {
+                return Ok(Answer::Holds(false));
+            }
+            Ok(Answer::Holds(ty.is_copy(db)))
+        },
         CloneOnCopy => Ok(Answer::Holds(ty.is_copy(db))),
         PartialOrdOnOrd => {
             let applies = same_rhs(&trait_ref)
