@@ -84,6 +84,7 @@ pub(crate) fn append<'a>(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
+                    || name == whippy_resolved_rules::collection_is_never_read::LINT.name
                     || name == whippy_resolved_rules::format_push_string::LINT.name
                     || name == whippy_resolved_rules::return_and_then::LINT.name
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
