@@ -359,6 +359,7 @@ impl Active<'_> {
 
 pub fn check(
     root: &Path,
+    features: whippy_evidence::WorkspaceFeatures,
     visits: &[Visit<'_, Unit<'_>, File>],
     selection: &crate::changes::Selection<'_>,
     policies: &mut policy::Policies<'_>,
@@ -451,7 +452,7 @@ pub fn check(
         .values()
         .filter_map(|item| item.demand(selection, mode));
     let (observations, expansions) =
-        crate::methods::collect(root, mode, selected, semantic, &mut policies.gaps)?;
+        crate::methods::collect(root, features, mode, selected, semantic, &mut policies.gaps)?;
     crate::source_emission::append(
         root,
         contexts.values(),

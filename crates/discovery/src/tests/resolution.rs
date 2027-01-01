@@ -152,7 +152,11 @@ foreign={path="foreign"}
             .status()?
             .success()
     );
-    let graph = crate::metadata(root, crate::Mode::Resolved)?;
+    let graph = crate::metadata(
+        root,
+        crate::Mode::Resolved,
+        whippy_evidence::WorkspaceFeatures::Default,
+    )?;
     assert!(graph.packages.iter().any(|p| p.name == "active"));
     assert!(!graph.packages.iter().any(|p| p.name == "foreign"));
     Ok(())

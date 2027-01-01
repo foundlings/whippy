@@ -1,10 +1,21 @@
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
+use ra_ap_syntax::TextRange;
 use crate::{
     doc_markup,
     doc_markup::{Markup, Role},
 };
+
+/// Source-mapped insertion for a diagnosed list continuation.
+pub struct IndentationEdit {
+    /// Primary diagnostic range associated with the insertion.
+    pub candidate: TextRange,
+    /// Zero-width source range before the continuation text.
+    pub insertion: TextRange,
+    /// Spaces needed to align this continuation with its list item.
+    pub replacement: String,
+}
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::doc_lazy_continuation",
@@ -12,8 +23,9 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
+pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) -> Vec<IndentationEdit> {
     let mut continuation = 0usize;
+    let mut edits = Vec::new();
     for (line, role) in markup.lines.iter().zip(&markup.roles) {
         if matches!(role, Role::Code | Role::Open(_) | Role::Close) {
             continuation = 0;
@@ -35,7 +47,14 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
             && leading < continuation
             && !line.text.trim_start().starts_with(['>', '#'])
         {
-            if let Some(range) = line.range(0, line.text.len()) {
+            if let Some(range) = line.range(0, line.text.len())
+                && let Some(insertion) = line.range(leading, 0)
+            {
+                edits.push(IndentationEdit {
+                    candidate: range,
+                    insertion,
+                    replacement: " ".repeat(continuation - leading),
+                });
                 candidates.push(Candidate {
                     lint: &LINT,
                     range,
@@ -44,6 +63,7 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
             }
         }
     }
+    edits
 }
 
 #[cfg(test)]

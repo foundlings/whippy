@@ -1283,6 +1283,15 @@ pub(crate) fn append<'a>(
                 }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
+                    Some(CandidateDetail::ElidableImplLifetime {
+                        primary_spans,
+                        edits,
+                        message,
+                    }) => Site::ChangesWithPrimarySpans {
+                        spans: primary_spans,
+                        edits,
+                        message,
+                    },
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1460,6 +1469,11 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
+    ChangesWithPrimarySpans {
+        spans: &'a [TextRange],
+        edits: &'a [whippy_resolved_rules::SourceEdit],
+        message: &'a str,
+    },
     SourceAt(ra_ap_syntax::TextSize),
     PrimarySpans(&'a [TextRange]),
     PrimaryRange,
@@ -1506,6 +1520,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
         | Site::Crate
@@ -1517,6 +1532,7 @@ fn emit<'a>(
     };
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
+        Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
@@ -1534,10 +1550,11 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
     };
-    let changes = if let Site::Changes(changes) = &site {
-        Some(*changes)
-    } else {
-        None
+    let changes = match &site {
+        Site::Changes(changes) | Site::ChangesWithPrimarySpans { edits: changes, .. } => {
+            Some(*changes)
+        },
+        _ => None,
     };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
@@ -1559,7 +1576,9 @@ fn emit<'a>(
             (Some(*text), Some(*message))
         },
         Site::UnspecifiedEdit(text) | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
-        Site::SourceMessage(message) => (None, Some(*message)),
+        Site::SourceMessage(message) | Site::ChangesWithPrimarySpans { message, .. } => {
+            (None, Some(*message))
+        },
         Site::Source(_)
         | Site::Changes(_)
         | Site::SourceAt(_)
@@ -1581,6 +1600,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
@@ -1702,6 +1722,21 @@ fn emit<'a>(
             .map(|edits| diagnostic::Suggestion {
                 applicability: diagnostic::Applicability::MachineApplicable,
                 edits,
+            })
+            .into_iter()
+            .collect()
+    } else if candidate.lint.name == whippy_syntax_rules::doc_lazy_continuation::LINT.name {
+        file.doc_lazy_continuations
+            .iter()
+            .find(|edit| edit.candidate == candidate.range)
+            .and_then(|edit| {
+                Some(diagnostic::Suggestion {
+                    applicability: diagnostic::Applicability::MaybeIncorrect,
+                    edits: vec![diagnostic::Edit {
+                        source: source_range(file, edit.insertion, &site.path)?,
+                        replacement: edit.replacement.clone(),
+                    }],
+                })
             })
             .into_iter()
             .collect()

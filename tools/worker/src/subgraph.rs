@@ -7,6 +7,7 @@ use ra_ap_project_model::{
     ProjectWorkspace, ProjectWorkspaceKind, ManifestPath, CargoConfig, CargoWorkspace, Sysroot,
     ProjectJson,
 };
+use whippy_evidence::WorkspaceFeatures;
 
 /// Use Cargo identities through the entire walk. Dependency names can be renamed.
 fn restrict(graph: &mut Metadata, names: &[String]) -> anyhow::Result<()> {
@@ -69,6 +70,7 @@ pub(crate) fn project(
     manifest: &ManifestPath,
     config: &CargoConfig,
     names: &[String],
+    features: WorkspaceFeatures,
 ) -> anyhow::Result<ProjectWorkspace> {
     let root = manifest.parent();
     let host = Command::new("rustc")
@@ -80,14 +82,18 @@ pub(crate) fn project(
         "host tuple query failed: {}",
         String::from_utf8_lossy(&host.stderr)
     );
+    let mut options = vec![
+        "--offline".into(),
+        "--locked".into(),
+        "--filter-platform".into(),
+        String::from_utf8(host.stdout)?.trim().to_owned(),
+    ];
+    if features == WorkspaceFeatures::NoDefault {
+        options.push("--no-default-features".into());
+    }
     let graph = MetadataCommand::new()
         .current_dir(root)
-        .other_options(vec![
-            "--offline".into(),
-            "--locked".into(),
-            "--filter-platform".into(),
-            String::from_utf8(host.stdout)?.trim().to_owned(),
-        ])
+        .other_options(options)
         .exec()?;
     supplied(manifest, config, names, graph)
 }
