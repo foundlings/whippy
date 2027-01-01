@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Standard types and shared references
+
+PRs #1342, #1343 and #1344 add 14 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,611 matches, 827 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 748 partial lints, 84 untracked and zero exact.
+
+- `python3 scripts/check-rc-mutex.py` compares private fields and parameters with exported API exclusions.
+- `python3 scripts/check-visible-error.py` checks declaration names and trait resolution for visible types and aliases.
+- `python3 scripts/check-string-refs.py` checks dereferences for str, String and Cow across the Rust 1.82 boundary.
+
+Generated types, nondefault API configuration and mutable string receivers remain incomplete.
+
 ### Iterator chains and literal methods
 
 PRs #1336, #1337 and #1338 add 14 indexed matches.
