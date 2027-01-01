@@ -2715,6 +2715,21 @@ fn resolved_candidates(
     let Some(facts) = available else {
         return candidates;
     };
+    for site in &file.float_const_comparisons {
+        if item.includes(site.range)
+            && item.enabled(site.range, &whippy_resolved_rules::float_cmp_const::LINT)
+            && let Some((candidate, replacement)) = site.check(facts)
+        {
+            emit(
+                root,
+                item,
+                &candidate,
+                Site::PlaceholderEdit(replacement),
+                diagnostics,
+                &mut emitted,
+            );
+        }
+    }
     candidates.extend(file.wrapped_bool_guards.iter().filter_map(|site| {
         item.enabled(site.range, &whippy_syntax_rules::needless_bool::LINT)
             .then(|| site.check(facts))
