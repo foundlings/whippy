@@ -35,7 +35,7 @@ fn main() {}
 
 def main():
     changed = SOURCE.replace("fn shared(&self) {} // primary", "fn different(&self) {} // primary", 1)
-    reversal(LINT, SOURCE, (16, 16, 17, 22), changed, (17, 22), applicability=None)
+    reversal(LINT, SOURCE, (7, 7, 8, 13), changed, (8, 13), applicability=None)
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
