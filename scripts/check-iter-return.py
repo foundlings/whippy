@@ -30,6 +30,18 @@ trait Bounded { type It: Iterator; fn iter(&self) -> Self::It; }
 fn iter() -> bool { true }
 struct Suppressed;
 impl Suppressed { #[allow(clippy::iter_not_returning_iterator)] fn iter(&self) -> u32 { 0 } }
+struct Associated;
+impl Associated {
+    fn iter() -> bool { true }
+    fn iter_mut(&mut self) {}
+}
+struct Local;
+impl Iterator for Local {
+    type Item = u8;
+    fn next(&mut self) -> Option<u8> { None }
+}
+struct Wrap;
+impl Wrap { fn iter(&self) -> Local { Local } }
 fn main() {}
 """
 
@@ -37,7 +49,7 @@ fn main() {}
 
 def main():
     changed = SOURCE.replace("-> String { String::new() }", "-> std::ops::Range<u8> { 1..4 }", 1)
-    reversal(LINT, SOURCE, (4, 5, 9), changed, (5, 9))
+    reversal(LINT, SOURCE, (4, 5, 9, 27), changed, (5, 9, 27))
     default = SOURCE.split("\n", 1)[1]
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
