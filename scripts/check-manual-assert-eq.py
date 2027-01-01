@@ -12,6 +12,10 @@ SOURCE = '''#![allow(dead_code, clippy::eq_op)]
 #![warn(clippy::manual_assert_eq)]
 #[derive(PartialEq)]
 struct NoDebug(i32);
+struct ConstValue(i32);
+impl ConstValue { const fn value(&self) -> i32 { self.0 } }
+const CONST_LEFT: ConstValue = ConstValue(1);
+const CONST_RIGHT: ConstValue = ConstValue(2);
 fn positive(value: i32, other: i32) {
     let no_debug_left = NoDebug(1);
     let no_debug_right = NoDebug(2);
@@ -27,6 +31,7 @@ fn positive(value: i32, other: i32) {
     let text_right = String::from("b");
     assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()); // runtime method eq
     debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()); // runtime method ne
+    assert!(CONST_LEFT.value() != CONST_RIGHT.value());
     assert!(same_package(value) == 4); // function eq
     assert!(same_package(value) != other_package(value)); // function ne
     assert!(req("^1") == req("^1")); // semver req eq

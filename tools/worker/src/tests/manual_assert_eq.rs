@@ -18,6 +18,10 @@ fn proves_debug_operands_and_rejects_unsupported_assertion_shapes() -> anyhow::R
     let source = r#"#![allow(dead_code)]
 #[derive(Debug, PartialEq)] struct Record(i32);
 #[derive(PartialEq)] struct NoDebug(i32);
+struct ConstValue(i32);
+impl ConstValue { const fn value(&self) -> i32 { self.0 } }
+const CONST_LEFT: ConstValue = ConstValue(1);
+const CONST_RIGHT: ConstValue = ConstValue(2);
 #[derive(Debug, PartialEq)] struct ByteBuffer(Vec<u8>);
 impl AsRef<[u8]> for ByteBuffer { fn as_ref(&self) -> &[u8] { &self.0 } }
 fn record() -> Record { Record(1) }
@@ -46,6 +50,7 @@ fn main() {
     assert!(text_left == text_right);
     assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase());
     debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase());
+    assert!(CONST_LEFT.value() != CONST_RIGHT.value());
     assert!(raw_left == raw_right);
     assert!(no_debug_left == no_debug_right);
 }
@@ -81,6 +86,7 @@ fn main() {
     ];
     let excluded = [
         question("1 != 2")?,
+        question("CONST_LEFT.value() != CONST_RIGHT.value()")?,
         question("value != 2")?,
         question("LEFT != RIGHT")?,
         question("byte_left == byte_right")?,
