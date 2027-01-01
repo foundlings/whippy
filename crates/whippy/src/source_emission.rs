@@ -1750,7 +1750,31 @@ fn emit<'a>(
         .then(|| file.maybe_flow.question_edit(candidate.range))
         .flatten();
     let review_question = matches!(question, Some(QuestionEdit::Review(_)));
-    let suggestions = if let Some(text) = question
+    let pointer_offset = (candidate.lint.name
+        == whippy_resolved_rules::ptr_offset_by_literal::LINT.name)
+        .then(|| {
+            file.pointer_offset_edits
+                .iter()
+                .find(|edit| edit.call == candidate.range)
+        })
+        .flatten();
+    let suggestions = if let Some(edit) = pointer_offset.filter(|edit| !edit.changes.is_empty()) {
+        edit.changes
+            .iter()
+            .map(|change| {
+                Some(diagnostic::Edit {
+                    source: source_range(file, change.range, &site.path)?,
+                    replacement: change.replacement.clone(),
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|edits| diagnostic::Suggestion {
+                applicability: diagnostic::Applicability::MachineApplicable,
+                edits,
+            })
+            .into_iter()
+            .collect()
+    } else if let Some(text) = question
         .map(|edit| match edit {
             QuestionEdit::Review(text) | QuestionEdit::Machine(text) => text,
         })
@@ -1904,7 +1928,9 @@ fn emit<'a>(
                 .collect()
         })
         .unwrap_or_default();
-    let message = if let Some(edit) = projection {
+    let message = if let Some(edit) = pointer_offset {
+        edit.message.clone()
+    } else if let Some(edit) = projection {
         edit.message.clone()
     } else if let Some(message) = custom_message {
         message.to_owned()

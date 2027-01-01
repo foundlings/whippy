@@ -349,6 +349,7 @@ nice -n 15 python3 scripts/check-clone-on-ref-ptr.py
 nice -n 15 python3 scripts/check-mut-param.py
 nice -n 15 python3 scripts/check-must-flow.py
 nice -n 15 python3 scripts/check-ptr-constness.py
+nice -n 15 python3 scripts/check-ptr-offset-by-literal.py
 nice -n 15 python3 scripts/check-slice-vec.py
 nice -n 15 python3 scripts/check-inspect-map.py
 nice -n 15 python3 scripts/check-map-ident.py

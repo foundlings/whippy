@@ -39,6 +39,7 @@ pub struct File {
     pub eager_edits: Vec<whippy_resolved_rules::eager_transmute::LazyEdit>,
     pub doc_lazy_continuations: Vec<whippy_syntax_rules::doc_lazy_continuation::IndentationEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
+    pub pointer_offset_edits: Vec<whippy_resolved_rules::ptr_offset_by_literal::LiteralOffsetEdit>,
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
@@ -258,6 +259,7 @@ impl Extract for File {
         let mut eager_edits = Vec::new();
         let mut doc_lazy_continuations = Vec::new();
         let mut pointers = Vec::new();
+        let mut pointer_offset_edits = Vec::new();
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
@@ -671,7 +673,13 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::confusing_method_to_numeric_cast::check(node));
                     let cast = whippy_resolved_rules::cast_lossless::Cast::lower_in(node, &mut cast_scopes);
                     eager_edits.extend(whippy_resolved_rules::eager_transmute::lazy_edit(node));
-                    crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
+                    crate::pointers::collect(
+                        node,
+                        cast.as_ref(),
+                        &mut pointers,
+                        &mut pointer_offset_edits,
+                        &mut candidates,
+                    );
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_method_rules::unused_self::check(node));
                         printed_pointers.extend(whippy_syntax_rules::printed_pointer::Site::lower(node));
@@ -1589,6 +1597,7 @@ impl Extract for File {
             eager_edits,
             doc_lazy_continuations,
             pointers,
+            pointer_offset_edits,
             printed_pointers,
             strlen_on_c_strings,
             counters,

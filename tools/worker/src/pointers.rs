@@ -38,6 +38,9 @@ pub fn answer(
             ty.is_raw_ptr() || ty.is_reference() || ty.is_fn()
         },
         (PointerCheck::OffsetCast, ast::Expr::MethodCallExpr(call)) => offset_cast(sema, &call)?,
+        (PointerCheck::PointerOffsetLiteral, ast::Expr::MethodCallExpr(call)) => {
+            pointer_offset_literal(sema, &call)?
+        },
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
         },
@@ -504,6 +507,45 @@ fn offset_cast(sema: &Semantic<'_>, call: &ast::MethodCallExpr) -> Result<bool, 
     Ok(integer(&ty(sema, &input)?, "usize") && integer(&ty(sema, &cast.into())?, "isize"))
 }
 
+fn pointer_offset_literal(
+    sema: &Semantic<'_>,
+    call: &ast::MethodCallExpr,
+) -> Result<bool, Reason> {
+    if !matches!(
+        call.name_ref().as_ref().map(|name| name.text()),
+        Some("offset" | "wrapping_offset")
+    ) || !builtin_method(sema, call)
+    {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let adjusted = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    if !adjusted.is_raw_ptr() {
+        return Ok(false);
+    }
+    let argument = sole_argument(call.arg_list())?;
+    Ok(written_integer_literal(argument))
+}
+
+fn written_integer_literal(expression: ast::Expr) -> bool {
+    let Some(mut expression) = ungroup(expression) else {
+        return false;
+    };
+    if let ast::Expr::PrefixExpr(prefix) = &expression {
+        if prefix.op_kind() != Some(ast::UnaryOp::Neg) {
+            return false;
+        }
+        let Some(inner) = prefix.expr().and_then(ungroup) else {
+            return false;
+        };
+        expression = inner;
+    }
+    matches!(expression, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)))
+}
+
 fn zero_sized(sema: &Semantic<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     if !builtin_method(sema, call) {
         return Ok(false);
@@ -781,6 +823,7 @@ fn transmute(
         | PointerCheck::AnyPointerOperand
         | PointerCheck::AsmMacroInput
         | PointerCheck::OffsetCast
+        | PointerCheck::PointerOffsetLiteral
         | PointerCheck::ZeroSizedOffset
         | PointerCheck::RawSliceCast
         | PointerCheck::ReferenceSize
