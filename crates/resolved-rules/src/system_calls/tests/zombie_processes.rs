@@ -39,3 +39,64 @@ fn finds_discarded_direct_calls_but_not_consumed_calls() {
         .collect();
     assert_eq!(sites.len(), 2);
 }
+
+#[test]
+fn finds_incomplete_waits_on_simple_paths() {
+    let source = r#"
+        fn early(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { return; }
+            child.wait().unwrap();
+        }
+        fn no_else(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { child.wait().unwrap(); }
+        }
+        fn then_only(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { child.wait().unwrap(); } else { }
+        }
+        fn else_only(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { } else { child.wait().unwrap(); }
+        }
+    "#;
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::super::zombie_processes::lower(&node))
+        .collect();
+    assert_eq!(sites.len(), 4);
+}
+
+#[test]
+fn ignores_complete_or_uncertain_wait_uses() {
+    let source = r#"
+        fn both(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { child.wait().unwrap(); } else { child.wait().unwrap(); }
+        }
+        fn later_wait(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { child.kill().unwrap(); }
+            child.wait().unwrap();
+        }
+        fn transferred() {
+            let child = std::process::Command::new("x").spawn().unwrap();
+            consume(child);
+        }
+        fn returning_wait() -> std::io::Result<std::process::ExitStatus> {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            return child.wait();
+        }
+        fn consume(_: std::process::Child) {}
+    "#;
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::super::zombie_processes::lower(&node))
+        .collect();
+    assert!(sites.is_empty());
+}
