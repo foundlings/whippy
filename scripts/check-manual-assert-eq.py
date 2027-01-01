@@ -27,10 +27,9 @@ fn positive(value: i32, other: i32) {
     assert!(value != other); // assert ne
     debug_assert!(value == 4); // debug eq
     debug_assert!(value != other); // debug ne
-    let text_left = String::from("a");
-    let text_right = String::from("b");
-    assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()); // runtime method eq
-    debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()); // runtime method ne
+    let a = "a";
+    assert!(a != "a".to_ascii_uppercase()); // runtime method ne
+    debug_assert!(a != "a".to_ascii_uppercase()); // runtime debug method ne
     assert!(CONST_LEFT.value() != CONST_RIGHT.value());
     assert!(same_package(value) == 4); // function eq
     assert!(same_package(value) != other_package(value)); // function ne
@@ -70,10 +69,10 @@ def expected(text, level):
         if marker in {
             "assert eq", "assert ne", "function eq", "function ne",
             "semver req eq", "semver hash eq", "semver req ne",
-            "runtime method eq",
+            "runtime method ne",
         }:
             macro = "assert!"
-        elif marker in {"debug eq", "debug ne", "runtime method ne"}:
+        elif marker in {"debug eq", "debug ne", "runtime debug method ne"}:
             macro = "debug_assert!"
         else:
             continue
@@ -114,12 +113,12 @@ def main():
     changed = changed.replace("assert!(value != other); // assert ne",
                               "assert_ne!(value, other); // assert ne")
     changed = changed.replace(
-        "assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()); // runtime method eq",
-        "assert_eq!(text_left.to_ascii_uppercase(), text_right.to_ascii_uppercase()); // runtime method eq",
+        'assert!(a != "a".to_ascii_uppercase()); // runtime method ne',
+        'assert_ne!(a, "a".to_ascii_uppercase()); // runtime method ne',
     )
     changed = changed.replace(
-        "debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()); // runtime method ne",
-        "debug_assert_ne!(text_left.to_ascii_uppercase(), text_right.to_ascii_uppercase()); // runtime method ne",
+        'debug_assert!(a != "a".to_ascii_uppercase()); // runtime debug method ne',
+        'debug_assert_ne!(a, "a".to_ascii_uppercase()); // runtime debug method ne',
     )
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()

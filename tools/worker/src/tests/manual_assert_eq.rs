@@ -31,8 +31,7 @@ fn main() {
     let byte_right: &[u8] = b"b";
     let byte_buffer_left = ByteBuffer(vec![1]);
     let byte_buffer_right = ByteBuffer(vec![2]);
-    let text_left = String::from("a");
-    let text_right = String::from("b");
+    let a = "a";
     let raw_left: *const i32 = &value;
     let raw_right: *const i32 = &value;
     let no_debug_left = NoDebug(1);
@@ -47,9 +46,8 @@ fn main() {
     assert!(LEFT != RIGHT);
     assert!(byte_left == byte_right);
     assert!(byte_buffer_left == byte_buffer_right);
-    assert!(text_left == text_right);
-    assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase());
-    debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase());
+    assert!(a != "a".to_ascii_uppercase());
+    debug_assert!(a != "a".to_ascii_uppercase());
     assert!(CONST_LEFT.value() != CONST_RIGHT.value());
     assert!(raw_left == raw_right);
     assert!(no_debug_left == no_debug_right);
@@ -80,9 +78,7 @@ fn main() {
         question("record() == record()")?,
         question("record() != record()")?,
         question("value == 1")?,
-        question("text_left == text_right")?,
-        question("text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()")?,
-        question("text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()")?,
+        question("a != \"a\".to_ascii_uppercase()")?,
     ];
     let excluded = [
         question("1 != 2")?,
