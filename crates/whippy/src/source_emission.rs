@@ -96,6 +96,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_arithmetic_rules::float_arithmetic::LINT.name
                     || name == whippy_resolved_rules::ptr_offset_by_literal::LINT.name
                     || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
+                    || name == whippy_syntax_rules::multiple_inherent_impl::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
