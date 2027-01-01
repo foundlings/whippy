@@ -1850,6 +1850,18 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::system_calls::Site::questions),
         );
         questions.extend(
+            file.file_extension_comparisons
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::case_sensitive_file_extension_comparisons::LINT,
+                        )
+                })
+                .flat_map(whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::questions),
+        );
+        questions.extend(
             file.exits
                 .iter()
                 .filter(|site| {

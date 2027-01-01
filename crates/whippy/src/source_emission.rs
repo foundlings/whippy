@@ -668,6 +668,28 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.file_extension_comparisons {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::case_sensitive_file_extension_comparisons::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        manifest_msrv,
+                    )
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ReviewEdit(candidate.message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(
                 file.macro_paren_sites

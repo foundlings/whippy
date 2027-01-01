@@ -355,6 +355,7 @@ pub mod suspicious_splitn;
 pub mod needless_splitn;
 pub mod manual_split_once;
 pub mod manual_ignore_case_cmp;
+pub mod case_sensitive_file_extension_comparisons;
 pub mod manual_is_ascii_check;
 pub mod match_str_case_mismatch;
 pub mod collapsible_str_replace;

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from project_edits import scan_groups
-from rule_controls import check, driver, locations, package, primary_ranges, require
+from rule_controls import check, driver, package, primary_ranges, require
 from nagz_differential import Finding
 
 LINT = "clippy::case_sensitive_file_extension_comparisons"

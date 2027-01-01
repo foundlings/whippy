@@ -160,6 +160,7 @@ pub struct File {
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub file_extension_comparisons: Vec<whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
@@ -376,6 +377,7 @@ impl Extract for File {
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut file_extension_comparisons = Vec::new();
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
@@ -925,6 +927,11 @@ impl Extract for File {
                         })
                     {
                         system_calls.push(site);
+                    }
+                    if ast::MethodCallExpr::can_cast(kind)
+                        && let Some(site) = whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::lower(node)
+                    {
+                        file_extension_comparisons.push(site);
                     }
                     if ast::CallExpr::can_cast(kind)
                         && let Some(site) = whippy_resolved_rules::exit::Site::lower(node)
@@ -1713,6 +1720,7 @@ impl Extract for File {
             duplicated_trait_bounds,
             file_options,
             system_calls,
+            file_extension_comparisons,
             exits,
             by_value,
             needless_mutable_vec_references,
