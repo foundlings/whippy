@@ -56,6 +56,9 @@
 - [x] #1327, PR #1330, Qew `0478zcbcx`. Report each grouped unsafe alias.
 - [x] #1328, PR #1331, Qew `0478zch02`. Suggest predicates on borrowed Options.
 - [x] #1329, PR #1332, Qew `0478zcqg3`. Detect empty standard destructors.
+- [x] #1333, PR #1336, Qew `047904xdk`. Suggest find_map on standard iterators.
+- [x] #1334, PR #1337, Qew `047905424`. Replace literal character searches with matches.
+- [x] #1335, PR #1338, Qew `047905c5q`. Remove rounding on whole float literals.
 
 ## Result branches and floating-point expressions
 

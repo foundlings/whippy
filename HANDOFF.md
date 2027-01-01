@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Iterator chains and literal methods
+
+PRs #1336, #1337 and #1338 add 14 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,597 matches, 841 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 745 partial lints, 87 untracked and zero exact.
+
+- `python3 scripts/check-filter-next.py` compares find_map suggestions across the Rust 1.30 boundary.
+- `python3 scripts/check-literal-any.py` checks escaped character patterns, binding identity and the Rust 1.42 boundary.
+- `python3 scripts/check-whole-rounding.py` checks exact receiver spelling for three rounding methods.
+
+Generated expressions and general fix applicability remain incomplete.
+
 ### Imports, borrowed Options and destructors
 
 PRs #1330, #1331 and #1332 add seven indexed matches.
