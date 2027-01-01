@@ -192,6 +192,7 @@ pub struct File {
     pub callings: Vec<(String, whippy_resolved_rules::Calling)>,
     /// What the observation mode asks about every method call.
     pub calls: Vec<whippy_evidence::Ask>,
+    pub dormant_tuple_items: whippy_syntax_rules::dormant_tuple_items::Sites,
     pub regex_sites: Vec<whippy_syntax_rules::regex_pattern::Site>,
     pub dangling_sites: Vec<whippy_syntax_rules::manual_dangling_ptr::Site>,
     pub unreferenced: Vec<TextRange>,
@@ -420,6 +421,7 @@ impl Extract for File {
         let mut trait_methods = crate::trait_methods::Checks::default();
         let mut async_functions = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
+        let mut dormant_items = whippy_syntax_rules::dormant_tuple_items::WrittenItems::default();
         let mut boolean_parameters = Vec::new();
         let mut signatures = Vec::new();
         let mut complexity = crate::complexity::Metrics::default();
@@ -1033,6 +1035,9 @@ impl Extract for File {
                         whippy_syntax_rules::duplicate_mod::check(node, &mut candidates);
                     }
                     functions.observe(node);
+                    if ast::Struct::can_cast(node.kind()) || ast::Impl::can_cast(node.kind()) {
+                        dormant_items.observe(node);
+                    }
                     candidates.extend(unsafe_code::check(node));
                     if let Some(site) =
                         whippy_syntax_rules::undocumented_unsafe_blocks::UnsafeBlock::lower(
@@ -1515,6 +1520,7 @@ impl Extract for File {
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         Self {
             wrapped_bool_guards,
+            dormant_tuple_items: dormant_items.finish(),
             source_range: parsed.file.syntax().text_range(),
             unit_calls,
             nesting_sites,

@@ -15,6 +15,16 @@ impl<'a> Active<'a> {
         let every = matches!(mode, Mode::Observe);
         if matches!(self.checked, Checked::Whole) {
             let file = &self.source.facts;
+            asks.extend(file.dormant_tuple_items.asks().filter(|ask| {
+                every
+                    || self.enabled(
+                        ra_ap_syntax::TextRange::new(
+                            ask.span.start.into(),
+                            ask.span.end.into(),
+                        ),
+                        &whippy_syntax_rules::dormant_tuple_items::LINT,
+                    )
+            }));
             asks.extend(
                 file.c_void_returns
                     .iter()
