@@ -121,6 +121,8 @@
 - [x] #1455, PR #1457, Qew `0479nijed`. Check functions mapping Option arguments.
 - [x] #1458, PR #1460, Qew `0479o5w2h`. Check borrowed boxed Any coercions.
 - [x] #1459, PR #1461, Qew `0479o648r`. Check unsequenced reads alongside writes.
+- [x] #1462, PR #1464, Qew `0479p31e6`. Check temporary lock guards in match scrutinees.
+- [x] #1463, PR #1465, Qew `0479p391v`. Check references to empty enums.
 
 ## Result branches and floating-point expressions
 

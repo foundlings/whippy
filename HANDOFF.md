@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Temporary lock guards and empty enums
+
+PRs #1464 and #1465 add fifteen indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,855 matches, 583 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 788 partial lints, 44 untracked and zero exact.
+
+- `python3 scripts/check-significant-drop-in-scrutinee.py` checks independent lock guards and multipart suggestions.
+- `python3 scripts/check-uninhabited-references.py` checks return types and dereferences.
+
+Generated references and custom guard types remain outside the verified coverage.
+
 ### Any coercions and mixed reads and writes
 
 PRs #1460 and #1461 add nine indexed matches.
