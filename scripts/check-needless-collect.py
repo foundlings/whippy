@@ -90,6 +90,30 @@ def pinned(text, sites):
     return expected
 
 
+def severity_control(level):
+    attribute = {
+        "default": "",
+        "all": "#![warn(clippy::all)]\n",
+        "nursery": "#![warn(clippy::nursery)]\n",
+        "allow": "#![allow(clippy::needless_collect)]\n",
+        "warn": "#![warn(clippy::needless_collect)]\n",
+        "deny": "#![deny(clippy::needless_collect)]\n",
+    }[level]
+    text = (
+        attribute
+        + "#![allow(dead_code, unused_variables)]\n"
+        + "fn controls(sample: &[i32]) { let _ = sample.iter().collect::<Vec<_>>().len(); }\n"
+        + "fn main() {}\n"
+    )
+    expected_level = "error" if level == "deny" else "warning"
+    expected = pinned(text, (("Vec length", "sample.iter().collect::<Vec<_>>().len()"),))
+    if level in {"default", "all", "allow"}:
+        expected.clear()
+    else:
+        expected = Counter({site._replace(level=expected_level): count for site, count in expected.items()})
+    return text, expected
+
+
 def main():
     with TemporaryDirectory(prefix="whippy-needless-collect-") as directory:
         temporary = Path(directory)
@@ -119,7 +143,13 @@ def main():
             check(root, ESCALATED, NAMES, denied, clippy=clippy)
             check(root, EDITED, NAMES, edited_reference, clippy=clippy)
             edits(root, (SOURCE, initial), (EDITED, changed), clippy=clippy)
-    print("14 immediate collection consumers, typed negatives, severity and served edits")
+        for level in ("default", "all", "nursery", "allow", "warn", "deny"):
+            text, expected = severity_control(level)
+            reference = driver(rust, text, NAMES)
+            require(f"pinned {level} level", expected, locations(reference))
+            check(root, text, NAMES, reference)
+            check(root, text, NAMES, reference, clippy=True)
+    print("14 immediate collection consumers and six default/group/level controls")
 
 
 if __name__ == "__main__":

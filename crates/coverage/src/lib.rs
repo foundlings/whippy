@@ -4295,6 +4295,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::volatile_composites",
+        status: Status::Partial {
+            gap: "Standard pointer and NonNull methods and direct std or core ptr calls on concrete repr(C) records with at least two integer fields. Other layouts, aliases of functions and expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::waker_clone_wake",
         status: Status::Partial {
             gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",
