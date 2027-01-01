@@ -2875,7 +2875,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_character_iteration",
         status: Status::Partial {
-            gap: "Direct standard chars().all and chars().any checks of ASCII with simple closure bodies. Binding chains, arbitrary predicates, extra effects, other iterator adapters and generated closures remain unchecked",
+            gap: "Direct chars all and any ASCII checks with simple closure bodies or one immutable alias. Binding chains, arbitrary predicates, extra effects, other adapters and generated closures remain unchecked",
         },
     },
     Lint {
@@ -3067,7 +3067,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::no_effect_replace",
         status: Status::Partial {
-            gap: "Direct standard str and String replace calls with identical written replacement arguments. Spanless equivalent expressions, character and string literal equivalence, macros and fixes remain unchecked",
+            gap: "Direct replace and replacen on standard string receivers with identical written arguments or equivalent decoded character and string literals. General expression equivalence, macro expansion and constant folding remain unchecked",
         },
     },
     Lint {
@@ -4003,7 +4003,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suspicious_map",
         status: Status::Partial {
-            gap: "Standard Iterator map followed by count with a direct closure returning a non-unit value and no syntactically visible mutation. Capture mutation, non-closure callbacks, complex control flow and generated calls are unchecked",
+            gap: "Standard Iterator map followed by count with a direct or locally bound closure returning a non-unit value and no visible mutation. Indirect aliases, function pointers, complex control flow and generated calls remain unchecked",
         },
     },
     Lint {

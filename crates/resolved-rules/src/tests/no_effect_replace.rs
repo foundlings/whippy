@@ -16,3 +16,9 @@ fn compares_decoded_string_literals_for_replace_and_replacen() {
     assert!(reports("\"text\".replacen(\"é\", \"\\u{e9}\", 1)", &LINT));
     assert!(!reports("\"text\".replacen(\"a\", \"b\", 1)", &LINT));
 }
+
+#[test]
+fn detects_equal_replacement_text() {
+    assert!(reports("text.replace(\"same\", \"same\")", &LINT));
+    assert!(!reports("text.replace(\"old\", \"new\")", &LINT));
+}

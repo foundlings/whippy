@@ -40,12 +40,16 @@ fn same_replacement(first: &ast::Expr, second: &ast::Expr) -> bool {
         return false;
     };
     match (first.kind(), second.kind()) {
-        (ast::LiteralKind::Char(character), ast::LiteralKind::String(string)) => {
-            character.value().ok().zip(string.value().ok()).is_some_and(|(character, string)| string == character.to_string())
-        }
-        (ast::LiteralKind::String(first), ast::LiteralKind::String(second)) => {
-            first.value().ok().zip(second.value().ok()).is_some_and(|(first, second)| first == second)
-        }
+        (ast::LiteralKind::Char(character), ast::LiteralKind::String(string)) => character
+            .value()
+            .ok()
+            .zip(string.value().ok())
+            .is_some_and(|(character, string)| string == character.to_string()),
+        (ast::LiteralKind::String(first), ast::LiteralKind::String(second)) => first
+            .value()
+            .ok()
+            .zip(second.value().ok())
+            .is_some_and(|(first, second)| first == second),
         _ => first.syntax().text() == second.syntax().text(),
     }
 }
