@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 715 names are registered in this build
-and 34 are untracked. Untracked names account for 172
+749 distinct Clippy names. 717 names are registered in this build
+and 32 are untracked. Untracked names account for 160
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,770 | 0 | 668 | 0 | 0 |
+| 9,782 | 0 | 656 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 163 |
 | `unexpanded` | 72 |
-| `untracked` | 72 |
+| `untracked` | 70 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -348,7 +348,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::large_enum_variant` | yes | 20 | 0 | 0 | 0 | 0 |
 | `clippy::large_futures` | no | 0 | 0 | 8 | 0 | 0 |
 | `clippy::large_stack_frames` | no | 0 | 0 | 4 | 0 | 0 |
-| `clippy::large_types_passed_by_value` | no | 0 | 0 | 8 | 0 | 0 |
+| `clippy::large_types_passed_by_value` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::legacy_numeric_constants` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::len_without_is_empty` | yes | 10 | 0 | 2 | 0 | 0 |
 | `clippy::len_zero` | yes | 21 | 0 | 0 | 0 | 0 |
@@ -444,7 +444,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::match_same_arms` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::match_single_binding` | yes | 48 | 0 | 2 | 0 | 0 |
 | `clippy::match_str_case_mismatch` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::match_wild_err_arm` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::match_wild_err_arm` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::match_wildcard_for_single_variants` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::maybe_infinite_iter` | no | 0 | 0 | 7 | 0 | 0 |
 | `clippy::mem_forget` | yes | 4 | 0 | 0 | 0 | 0 |

@@ -2376,6 +2376,34 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.large_arguments {
+                if item.includes(site.range)
+                    && let Some((candidate, message, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryReviewEdit(&message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.wild_errors {
+                if item.includes(site.range)
+                    && let Some((candidate, message)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

@@ -291,6 +291,8 @@ pub fn answer(
         Want::NonNullIdentity => crate::nonnull_identity::of(sema, source, ask.span),
         Want::SmallBoxReturn => crate::unnecessary_box_returns::of(sema, source, ask.span),
         Want::ReferenceBinding => crate::ref_binding_to_reference::of(sema, source, ask.span),
+        Want::CopyArgumentSize => crate::large_types_passed_by_value::of(sema, source, ask.span),
+        Want::WildErrorPanic => crate::match_wild_err_arm::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

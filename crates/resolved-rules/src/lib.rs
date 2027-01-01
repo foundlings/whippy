@@ -216,6 +216,8 @@ pub mod ref_option_ref;
 pub mod ref_as_ptr;
 pub mod unnecessary_box_returns;
 pub mod ref_binding_to_reference;
+pub mod large_types_passed_by_value;
+pub mod match_wild_err_arm;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

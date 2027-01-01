@@ -39,6 +39,8 @@ pub struct File {
     pub nonnull_macros: Vec<whippy_syntax_rules::nonnull_unchecked_on_box_ptr::MacroSite>,
     pub boxed_returns: Vec<whippy_resolved_rules::unnecessary_box_returns::Site>,
     pub reference_bindings: Vec<whippy_resolved_rules::ref_binding_to_reference::Site>,
+    pub large_arguments: Vec<whippy_resolved_rules::large_types_passed_by_value::Site>,
+    pub wild_errors: Vec<whippy_resolved_rules::match_wild_err_arm::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -394,6 +396,8 @@ impl Extract for File {
         let mut nonnull_macros = Vec::new();
         let mut boxed_returns = Vec::new();
         let mut reference_bindings = Vec::new();
+        let mut large_arguments = Vec::new();
+        let mut wild_errors = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1017,6 +1021,8 @@ impl Extract for File {
                     }
                     boxed_returns.extend(whippy_resolved_rules::unnecessary_box_returns::Site::lower(node));
                     reference_bindings.extend(whippy_resolved_rules::ref_binding_to_reference::Site::lower(node));
+                    large_arguments.extend(whippy_resolved_rules::large_types_passed_by_value::Site::lower(node));
+                    wild_errors.extend(whippy_resolved_rules::match_wild_err_arm::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2074,6 +2080,8 @@ impl Extract for File {
             nonnull_macros,
             boxed_returns,
             reference_bindings,
+            large_arguments,
+            wild_errors,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

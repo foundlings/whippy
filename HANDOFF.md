@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Large Copy arguments and wildcard error arms
+
+PRs #1423 and #1424 add twelve indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,782 matches, 656 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 768 partial lints, 64 untracked and zero exact.
+
+- `python3 scripts/check-large-value.py` checks the size boundary, Copy and signature exclusions.
+- `python3 scripts/check-wild-error.py` checks panic identity, binding use and shadowing.
+
+Both lints remain partial. General expansions, indirect exports and configured size limits remain unchecked.
+
 ### Associated constants and NonNull macro arguments
 
 PRs #1419 and #1420 add eight indexed matches.

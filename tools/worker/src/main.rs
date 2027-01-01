@@ -121,6 +121,8 @@ mod zero_sized_map_values;
 mod unnecessary_box_returns;
 mod ref_binding_to_reference;
 mod nonnull_identity;
+mod large_types_passed_by_value;
+mod match_wild_err_arm;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
