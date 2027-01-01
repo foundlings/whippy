@@ -507,6 +507,8 @@ pub enum Want {
     ResultUnit,
     /// Whether the written initializer has no calls with a borrowing output.
     NonBorrowingCallOutputs,
+    /// Whether a written local annotation duplicates a concrete initializer type.
+    RedundantTypeAnnotation,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.

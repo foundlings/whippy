@@ -1369,6 +1369,9 @@ pub(crate) fn append<'a>(
                     &mut emitted,
                 );
             }
+            for candidate in file.redundant_type_annotations.iter().filter_map(|site| site.check(facts)) {
+                emit(root, item, &candidate, Site::PrimaryRange, diagnostics, &mut emitted);
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
