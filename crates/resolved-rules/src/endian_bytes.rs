@@ -22,7 +22,7 @@ pub static LITTLE_ENDIAN_BYTES: whippy_levels::Lint<'static> = whippy_levels::Li
 
 const PRIMITIVES: &[&str] = &[
     "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32",
-    "f64",
+    "f64", "f16", "f128",
 ];
 const METHODS: &[&str] = &[
     "to_be_bytes",

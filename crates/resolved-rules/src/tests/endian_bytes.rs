@@ -55,3 +55,25 @@ fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), Box<dy
     assert!(endian_bytes::check(&custom, &facts(&custom, None)).is_none());
     Ok(())
 }
+
+#[test]
+fn recognizes_extended_float_byte_paths_without_weakening_resolution_guards(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for primitive in ["f16", "f128"] {
+        for method in ["to_be_bytes", "from_be_bytes"] {
+            let path = format!("{primitive}::{method}");
+            assert!(endian_bytes::method_paths().contains(&path));
+            let source = format!("fn f(value: {primitive}) {{ let _ = value.{method}; }}");
+            let expression = format!("value.{method}");
+            let reference = reference(&source, &expression).ok_or("reference not found")?;
+            assert!(endian_bytes::check(&reference, &facts(&reference, Some(&path))).is_some());
+            assert!(endian_bytes::check(
+                &reference,
+                &facts(&reference, Some("custom::to_be_bytes"))
+            )
+            .is_none());
+            assert!(endian_bytes::check(&reference, &facts(&reference, None)).is_none());
+        }
+    }
+    Ok(())
+}
