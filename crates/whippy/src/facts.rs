@@ -45,6 +45,8 @@ pub struct File {
     pub fallible_conversions: Vec<whippy_resolved_rules::fallible_impl_from::Site>,
     pub possible_infinite_consumers: Vec<whippy_resolved_rules::maybe_infinite_iter::Site>,
     pub pointer_alignments: Vec<whippy_resolved_rules::cast_ptr_alignment::Site>,
+    pub non_iterator_returns: Vec<whippy_resolved_rules::iter_not_returning_iterator::Site>,
+    pub self_returns: Vec<whippy_resolved_rules::return_self_not_must_use::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -406,6 +408,8 @@ impl Extract for File {
         let mut fallible_conversions = Vec::new();
         let mut possible_infinite_consumers = Vec::new();
         let mut pointer_alignments = Vec::new();
+        let mut non_iterator_returns = Vec::new();
+        let mut self_returns = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1035,6 +1039,8 @@ impl Extract for File {
                     fallible_conversions.extend(whippy_resolved_rules::fallible_impl_from::Site::lower(node));
                     possible_infinite_consumers.extend(whippy_resolved_rules::maybe_infinite_iter::Site::lower(node));
                     pointer_alignments.extend(whippy_resolved_rules::cast_ptr_alignment::Site::lower(node));
+                    non_iterator_returns.extend(whippy_resolved_rules::iter_not_returning_iterator::Site::lower(node));
+                    self_returns.extend(whippy_resolved_rules::return_self_not_must_use::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2098,6 +2104,8 @@ impl Extract for File {
             fallible_conversions,
             possible_infinite_consumers,
             pointer_alignments,
+            non_iterator_returns,
+            self_returns,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

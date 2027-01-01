@@ -2393,6 +2393,30 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.non_iterator_returns
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::iter_not_returning_iterator::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.self_returns
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::return_self_not_must_use::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

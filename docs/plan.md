@@ -106,6 +106,8 @@
 - [x] #1426, PR #1428, Qew `0479i297x`. Check fallible From implementations.
 - [x] #1429, PR #1431, Qew `0479io44d`. Check potentially infinite iterator consumers.
 - [x] #1430, PR #1432, Qew `0479iob67`. Check raw pointer casts that increase alignment.
+- [x] #1433, PR #1435, Qew `0479j7wak`. Check iterator method return types.
+- [x] #1434, PR #1436, Qew `0479j839s`. Check must_use on methods returning Self.
 
 ## Result branches and floating-point expressions
 

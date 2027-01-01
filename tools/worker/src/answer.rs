@@ -297,6 +297,13 @@ pub fn answer(
         Want::FallibleFrom => crate::fallible_impl_from::of(sema, source, ask.span),
         Want::PossibleInfiniteConsumer => crate::maybe_infinite_iter::of(sema, source, ask.span),
         Want::PointerAlignment => crate::cast_ptr_alignment::of(sema, source, ask.span),
+        Want::NonIteratorReturn => crate::iter_not_returning_iterator::of(sema, source, ask.span),
+        Want::SelfNeedsMustUse => crate::return_self_not_must_use::of(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

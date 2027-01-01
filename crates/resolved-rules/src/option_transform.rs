@@ -408,6 +408,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FallibleFrom
                 | Want::PossibleInfiniteConsumer
                 | Want::PointerAlignment
+                | Want::NonIteratorReturn
+                | Want::SelfNeedsMustUse
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

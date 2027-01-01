@@ -301,6 +301,10 @@ pub enum Want {
     PossibleInfiniteConsumer,
     /// Report raw pointer type names and increasing pointee alignments.
     PointerAlignment,
+    /// Whether an iterator method returns a non-iterator.
+    NonIteratorReturn,
+    /// Whether a Self return needs a must_use annotation.
+    SelfNeedsMustUse,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
