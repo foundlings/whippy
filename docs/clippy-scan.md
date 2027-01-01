@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 708 names are registered in this build
-and 41 are untracked. Untracked names account for 218
+749 distinct Clippy names. 710 names are registered in this build
+and 39 are untracked. Untracked names account for 198
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,714 | 0 | 724 | 0 | 0 |
+| 9,733 | 0 | 705 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 164 |
-| `untracked` | 80 |
+| `untracked` | 77 |
 | `unexpanded` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
@@ -291,7 +291,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::imprecise_flops` | yes | 34 | 0 | 0 | 0 | 0 |
 | `clippy::inconsistent_digit_grouping` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::inconsistent_struct_constructor` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::index_refutable_slice` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::index_refutable_slice` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::indexing_slicing` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::ineffective_bit_mask` | yes | 92 | 0 | 0 | 0 | 0 |
 | `clippy::ineffective_open_options` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -770,7 +770,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unnecessary_owned_empty_strings` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_rest_pattern` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_result_map_or_else` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::unnecessary_safety_comment` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::unnecessary_safety_comment` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_safety_doc` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_self_imports` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_semicolon` | no | 0 | 0 | 1 | 0 | 0 |

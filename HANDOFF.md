@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Slice bindings and safety comments
+
+PRs #1403 and #1404 add 19 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,733 matches, 705 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 761 partial lints, 71 untracked and zero exact.
+
+- `python3 scripts/check-index-refutable-slice.py` compares multipart replacements. `python3 scripts/check-slice-limit.py` changes and restores the configured limit.
+- `python3 scripts/check-unnecessary-safety-comment.py` checks items, statements and tail expressions.
+
+Both lints remain partial. General constant evaluation and arbitrary macro expansions remain unchecked.
+
 ### Floating comparisons and pointer formatting
 
 PRs #1399 and #1400 add 13 indexed matches.
