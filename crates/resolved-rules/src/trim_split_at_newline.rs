@@ -21,18 +21,19 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if matches!(crate::string_sites::peel(trim.receiver()?)?, ast::Expr::Literal(_)) {
         return None;
     }
-    let range = ra_ap_syntax::TextRange::new(
-        trim.name_ref()?.syntax().text_range().start(),
-        call.name_ref()?.syntax().text_range().end(),
-    );
+    let receiver_end = trim.receiver()?.syntax().text_range().end();
     Some(Site::new(
         &LINT,
-        range,
+        crate::string_sites::range(call),
         "using `str.trim().split()` with hard-coded newlines",
         [
             fact(call, StringFact::StrMethod),
             fact(&trim, StringFact::StrMethod),
         ],
+    )
+    .with_maybe_incorrect_edit(
+        ra_ap_syntax::TextRange::new(receiver_end, call.syntax().text_range().end()),
+        ".lines()",
     ))
 }
 

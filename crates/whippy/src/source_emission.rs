@@ -1643,7 +1643,16 @@ pub(crate) fn append<'a>(
             .iter()
             .chain(attributes)
             .chain(configured_notice.iter())
-            .map(|candidate| (candidate, source_site(candidate)));
+            .map(|candidate| {
+                let review_edits = file
+                    .string_sites
+                    .iter()
+                    .find(|site| site.lint.name == candidate.lint.name && site.range == candidate.range)
+                    .and_then(whippy_resolved_rules::string_sites::Site::maybe_incorrect_edits);
+                let site = review_edits
+                    .map_or_else(|| source_site(candidate), Site::MaybeIncorrectChanges);
+                (candidate, site)
+            });
         for (candidate, site) in written.chain(other) {
             if candidate.lint.name == whippy_resolved_rules::needless_range_loop::LINT.name
                 && resolved_range_loops.contains(&candidate.range.start())
