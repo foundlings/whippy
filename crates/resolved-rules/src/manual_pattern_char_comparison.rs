@@ -35,7 +35,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             return Some(Site::new(
                 &LINT,
                 range(&pattern),
-                "manual char comparison in pattern",
+                "this manual char comparison can be written more succinctly",
                 [
                     fact(call, StringFact::StringOrStrMethod),
                     fact(&receiver, StringFact::StringLike),
@@ -44,27 +44,61 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         }
         return None;
     }
-    let text = body.syntax().text().to_string().replace(' ', "");
-    let left = format!("{parameter}==");
-    let right = format!("=={parameter}");
-    if !text.split("||").all(|part| {
-        part.strip_prefix(left.as_str())
-            .is_some_and(|literal| literal.starts_with('\'') && literal.ends_with('\''))
-            || part
-                .strip_prefix(right.as_str())
-                .is_some_and(|literal| literal.starts_with('\'') && literal.ends_with('\''))
-    }) {
+    if !matches!(call.name_ref()?.text(), "split" | "splitn") {
         return None;
     }
-    Some(Site::new(
+    let comparison = &body;
+    let (left, right) = equality_operands(comparison)?;
+    if left != parameter && right != parameter {
+        return None;
+    }
+    let other = if left == parameter { right } else { left };
+    let other_expr = comparison
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+        .find(|path| path.syntax().text().to_string().replace(' ', "") == other);
+    if other.starts_with('\'') {
+        let literal = comparison
+            .syntax()
+            .descendants_with_tokens()
+            .find_map(|element| element.into_token().and_then(ast::Char::cast))?;
+        if literal.value().is_err() {
+            return None;
+        }
+    }
+    let mut requirements = vec![
+        fact(call, StringFact::StringOrStrMethod),
+        fact(&receiver, StringFact::StringLike),
+    ];
+    if !other.starts_with('\'') {
+        requirements.push(fact(&other_expr?, StringFact::Character));
+    }
+    let site = Site::new(
         &LINT,
         range(&pattern),
-        "manual char comparison in pattern",
-        [
-            fact(call, StringFact::StringOrStrMethod),
-            fact(&receiver, StringFact::StringLike),
-        ],
-    ))
+        "this manual char comparison can be written more succinctly",
+        requirements,
+    );
+    if other.starts_with('\'') {
+        Some(site)
+    } else {
+        Some(site.with_machine_edit(range(&pattern), other))
+    }
+}
+
+fn equality_operands(expression: &ast::Expr) -> Option<(String, String)> {
+    let ast::Expr::BinExpr(binary) = expression else {
+        return None;
+    };
+    if binary.op_kind()? != ast::BinOp::Eq {
+        return None;
+    }
+    Some((compact(binary.lhs()?), compact(binary.rhs()?)))
+}
+
+fn compact(expression: ast::Expr) -> String {
+    expression.syntax().text().to_string().replace(' ', "")
 }
 
 fn matches_literal_alternatives(invocation: &ast::MacroExpr, parameter: &str) -> Option<bool> {
