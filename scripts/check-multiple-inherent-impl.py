@@ -57,7 +57,8 @@ def scan(root, name, source, expected, *, clippy=True):
         command.append("--compat=clippy")
     run = subprocess.run(command, capture_output=True, timeout=180,
                          env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
-    require("Whippy diagnostics", expected, parse_whippy(run.returncode, run.stdout, profile=clippy))
+    parsed = parse_whippy(run.returncode, run.stdout, profile=clippy)
+    require("Whippy diagnostics", expected, Counter(site for site in parsed if site.lint == LINT))
     return json.loads(run.stdout)
 
 
