@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Default expression checks
+
+PRs #1348, #1349 and #1350 add eight indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,619 matches, 819 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 748 partial lints, 84 untracked and zero exact.
+
+- `python3 scripts/check-match-guards.py` checks simple guards, bound variants and early returns.
+- `python3 scripts/check-owned-operands.py` compares standard conversion and char dereference edits.
+- `python3 scripts/check-projected-swaps.py` checks temporary preservation and disjoint field swaps.
+
+Generated expressions, general borrow analysis and complex guards remain incomplete.
+
 ### Standard types and shared references
 
 PRs #1342, #1343 and #1344 add 14 indexed matches.

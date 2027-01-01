@@ -16,6 +16,7 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Rebuilt {
     pub range: TextRange,
+    pub replacement: Option<String>,
     expression: TextRange,
     kind: Kind,
 }
@@ -56,6 +57,21 @@ impl Rebuilt {
         let expression = node.text_range();
         Some(Self {
             range: TextRange::new(start, expression.end()),
+            replacement: if matches!(&kind, Kind::Match)
+                && matches!(
+                    ast::MatchExpr::cast(node.clone())?.expr()?,
+                    ast::Expr::PathExpr(_)
+                ) {
+                Some(
+                    ast::MatchExpr::cast(node.clone())?
+                        .expr()?
+                        .syntax()
+                        .text()
+                        .to_string(),
+                )
+            } else {
+                None
+            },
             expression,
             kind,
         })
@@ -87,7 +103,14 @@ impl Rebuilt {
 }
 
 fn identical_arm(arm: &ast::MatchArm, input: &ast::Expr) -> bool {
-    if arm.guard().is_some() || pattern_sites::conditional(arm) {
+    if arm.guard().is_some_and(|guard| {
+        !guard
+            .syntax()
+            .children()
+            .find_map(ast::Expr::cast)
+            .is_some_and(simple_path)
+    }) || pattern_sites::conditional(arm)
+    {
         return false;
     }
     arm.pat()
@@ -150,7 +173,6 @@ fn reconstruction(pattern: ast::Pat, body: ast::Expr) -> bool {
     match (pattern, body) {
         (ast::Pat::IdentPat(binding), ast::Expr::PathExpr(path)) => {
             binding.ref_token().is_none()
-                && binding.pat().is_none()
                 && binding.name().zip(path.path()).is_some_and(|(name, path)| {
                     path.qualifier().is_none()
                         && path.coloncolon_token().is_none()
@@ -171,7 +193,7 @@ fn reconstruction(pattern: ast::Pat, body: ast::Expr) -> bool {
             let Some((pattern_path, call_path)) = pattern.path().zip(callee.path()) else {
                 return false;
             };
-            if !same_tokens(pattern_path.syntax(), call_path.syntax()) {
+            if !same_constructor_path(&pattern_path, &call_path) {
                 return false;
             }
             let Some(args) = call.arg_list() else {
@@ -186,6 +208,31 @@ fn reconstruction(pattern: ast::Pat, body: ast::Expr) -> bool {
         },
         _ => false,
     }
+}
+
+fn simple_path(expr: ast::Expr) -> bool {
+    matches!(expr, ast::Expr::PathExpr(path) if path.path().is_some_and(|path| {
+        path.qualifier().is_none()
+    }))
+}
+
+fn same_constructor_path(pattern: &ast::Path, call: &ast::Path) -> bool {
+    let Some(pattern_segment) = pattern.segment() else {
+        return false;
+    };
+    let Some(call_segment) = call.segment() else {
+        return false;
+    };
+    let same_qualifier = match (pattern.qualifier(), call.qualifier()) {
+        (Some(left), Some(right)) => same_tokens(left.syntax(), right.syntax()),
+        (None, None) => true,
+        _ => false,
+    };
+    same_qualifier
+        && pattern_segment
+            .name_ref()
+            .zip(call_segment.name_ref())
+            .is_some_and(|(left, right)| same_tokens(left.syntax(), right.syntax()))
 }
 
 #[cfg(test)]

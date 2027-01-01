@@ -201,6 +201,8 @@ pub struct File {
     pub rc_mutex_sites: Vec<whippy_resolved_rules::rc_mutex::Site>,
     pub error_impl_error_sites: Vec<whippy_resolved_rules::error_impl_error::Site>,
     pub inefficient_to_string_sites: Vec<whippy_resolved_rules::inefficient_to_string::Site>,
+    pub cmp_owned_sites: Vec<whippy_resolved_rules::cmp_owned::Site>,
+    pub manual_swap_sites: Vec<whippy_syntax_rules::manual_swap::Site>,
     pub empty_drop_sites: Vec<whippy_resolved_rules::empty_drop::Site>,
     pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
@@ -468,6 +470,8 @@ impl Extract for File {
         let mut rc_mutex_sites = Vec::new();
         let mut error_impl_error_sites = Vec::new();
         let mut inefficient_to_string_sites = Vec::new();
+        let mut cmp_owned_sites = Vec::new();
+        let mut manual_swap_sites = Vec::new();
         let mut empty_drop_sites = Vec::new();
         let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
@@ -701,6 +705,7 @@ impl Extract for File {
                         }
                     }
                     owned_views.extend(whippy_resolved_rules::cmp_owned::lower(node));
+                    if ast::BinExpr::can_cast(node.kind()) { cmp_owned_sites.extend(whippy_resolved_rules::cmp_owned::Site::lower(node)); }
                     if let Some(site) = whippy_resolved_rules::useless_asref::lower(node) {
                         owned_views.push(site);
                     }
@@ -1645,7 +1650,11 @@ impl Extract for File {
                     }
                     if ast::Stmt::can_cast(node.kind()) {
                         candidates.extend(whippy_syntax_rules::almost_swapped::check(node));
-                        candidates.extend(whippy_syntax_rules::manual_swap::check(node));
+                        if let Some(candidate) = whippy_syntax_rules::manual_swap::check(node) {
+                            candidates.push(candidate);
+                        } else if ast::LetStmt::can_cast(node.kind()) {
+                            manual_swap_sites.extend(whippy_syntax_rules::manual_swap::Site::lower(node));
+                        }
                     }
                     candidates.extend(whippy_syntax_rules::needless_continue::check(node));
                     candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
@@ -2088,6 +2097,8 @@ impl Extract for File {
             rc_mutex_sites,
             error_impl_error_sites,
             inefficient_to_string_sites,
+            cmp_owned_sites,
+            manual_swap_sites,
             empty_drop_sites,
             let_underscore_untyped_sites,
             panic_in_result_fn_sites,

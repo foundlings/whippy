@@ -486,6 +486,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ExportedTraitMethod
                 | Want::ImplementsError
                 | Want::StringReference
+                | Want::BorrowedComparison(_)
+                | Want::SwapVector
+                | Want::SwapRecord
                 | Want::ExportedAdt
                 | Want::ExportedFunction
                 | Want::ResultReturn

@@ -167,6 +167,7 @@ mod while_float;
 mod manual_instant_elapsed;
 mod error_impl_error;
 mod inefficient_to_string;
+mod swap_place;
 mod mem_forget;
 mod let_underscore_untyped;
 mod panic_in_result_fn;

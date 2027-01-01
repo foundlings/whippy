@@ -134,6 +134,7 @@ pub fn option_as_ref_clone(
         | Answer::TryErr(_)
         | Answer::AdtTypeParameterNames(_)
         | Answer::StringReference(_)
+        | Answer::BorrowedComparison(_)
         | Answer::ForgottenValue(_)
         | Answer::MissingTraitMethods(_)
         | Answer::FullDrain(_)

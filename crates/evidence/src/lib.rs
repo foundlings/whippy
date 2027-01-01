@@ -446,6 +446,9 @@ pub enum Want {
     ImplementsError,
     /// Shared receiver depth and specialization for a standard ToString call.
     StringReference,
+    BorrowedComparison(Span),
+    SwapVector,
+    SwapRecord,
     /// Whether a struct or enum is reachable through public names outside its crate.
     ExportedAdt,
     /// Whether both the trait and implementing type are exported.
@@ -1059,10 +1062,18 @@ pub enum StringKind {
     CowStr,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ComparisonEdit {
+    Direct,
+    Dereference,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
     StringReference(Option<StringReference>),
+    BorrowedComparison(Option<ComparisonEdit>),
     ForgottenValue(Option<DropKind>),
     MissingTraitMethods(Vec<ProvidedMethod>),
     FullDrain(Option<DrainSequence>),
@@ -1489,6 +1500,7 @@ impl Facts {
             Answer::Definition(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1541,6 +1553,7 @@ impl Facts {
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1591,6 +1604,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1652,6 +1666,7 @@ impl Facts {
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
                 | Answer::StringReference(_)
+                | Answer::BorrowedComparison(_)
                 | Answer::ForgottenValue(_)
                 | Answer::MissingTraitMethods(_)
                 | Answer::FullDrain(_)
@@ -1706,6 +1721,7 @@ impl Facts {
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1761,6 +1777,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1812,6 +1829,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)

@@ -54,7 +54,12 @@ pub fn preserved(
             return Ok(Answer::Holds(false));
         }
     }
-    Ok(Answer::Holds(result == input))
+    // Explicit lifetime arguments may differ from inferred regions.
+    let same_enum =
+        matches!(input.as_adt(), Some(Adt::Enum(_))) && result.as_adt() == input.as_adt();
+    Ok(Answer::Holds(
+        result == input || (same_enum && result.could_unify_with_deeply(sema.db, &input)),
+    ))
 }
 
 fn value_context(node: &ra_ap_syntax::SyntaxNode) -> bool {

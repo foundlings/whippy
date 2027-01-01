@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,611 | 0 | 827 | 0 | 0 |
+| 9,619 | 0 | 819 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -157,7 +157,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::cloned_instead_of_copied` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::cloned_ref_to_slice_refs` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::cmp_null` | yes | 6 | 0 | 1 | 0 | 0 |
-| `clippy::cmp_owned` | yes | 18 | 0 | 4 | 0 | 0 |
+| `clippy::cmp_owned` | yes | 21 | 0 | 1 | 0 | 0 |
 | `clippy::coerce_container_to_any` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::cognitive_complexity` | yes | 24 | 0 | 1 | 0 | 0 |
 | `clippy::collapsible_else_if` | yes | 12 | 0 | 0 | 0 | 0 |
@@ -418,7 +418,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_split_once` | yes | 17 | 0 | 2 | 0 | 0 |
 | `clippy::manual_str_repeat` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::manual_string_new` | yes | 9 | 0 | 0 | 0 | 0 |
-| `clippy::manual_swap` | yes | 20 | 0 | 3 | 0 | 0 |
+| `clippy::manual_swap` | yes | 22 | 0 | 1 | 0 | 0 |
 | `clippy::manual_take` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_try_fold` | yes | 2 | 0 | 2 | 0 | 0 |
 | `clippy::manual_unwrap_or` | yes | 20 | 0 | 0 | 0 | 0 |
@@ -506,7 +506,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_for_each` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::needless_late_init` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::needless_lifetimes` | yes | 43 | 0 | 2 | 0 | 0 |
-| `clippy::needless_match` | yes | 12 | 0 | 3 | 0 | 0 |
+| `clippy::needless_match` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::needless_maybe_sized` | yes | 20 | 0 | 0 | 0 | 0 |
 | `clippy::needless_nonzero_get` | yes | 39 | 0 | 0 | 0 | 0 |
 | `clippy::needless_option_as_deref` | yes | 2 | 0 | 1 | 0 | 0 |

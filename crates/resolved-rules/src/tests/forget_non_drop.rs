@@ -189,6 +189,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ExportedTraitMethod
                 | Want::ImplementsError
                 | Want::StringReference
+                | Want::BorrowedComparison(_)
+                | Want::SwapVector
+                | Want::SwapRecord
                 | Want::ExportedAdt
                 | Want::ExportedFunction
                 | Want::ResultReturn
