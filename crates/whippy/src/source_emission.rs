@@ -1283,6 +1283,10 @@ pub(crate) fn append<'a>(
                 }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
+                    Some(CandidateDetail::ElidableImplLifetime {
+                        primary_spans,
+                        edits,
+                    }) => Site::ChangesWithPrimarySpans(primary_spans, edits),
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1460,6 +1464,10 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
+    ChangesWithPrimarySpans(
+        &'a [TextRange],
+        &'a [whippy_resolved_rules::SourceEdit],
+    ),
     SourceAt(ra_ap_syntax::TextSize),
     PrimarySpans(&'a [TextRange]),
     PrimaryRange,
@@ -1506,6 +1514,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::ChangesWithPrimarySpans(..)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
         | Site::Crate
@@ -1517,6 +1526,7 @@ fn emit<'a>(
     };
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
+        Site::ChangesWithPrimarySpans(spans, _) => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
@@ -1534,10 +1544,9 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
     };
-    let changes = if let Site::Changes(changes) = &site {
-        Some(*changes)
-    } else {
-        None
+    let changes = match &site {
+        Site::Changes(changes) | Site::ChangesWithPrimarySpans(_, changes) => Some(*changes),
+        _ => None,
     };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
@@ -1562,6 +1571,7 @@ fn emit<'a>(
         Site::SourceMessage(message) => (None, Some(*message)),
         Site::Source(_)
         | Site::Changes(_)
+        | Site::ChangesWithPrimarySpans(..)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1581,6 +1591,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::ChangesWithPrimarySpans(..)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),

@@ -7,6 +7,10 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     BindingPrimarySpans(Vec<TextRange>),
+    ElidableImplLifetime {
+        primary_spans: Vec<TextRange>,
+        edits: Vec<whippy_resolved_rules::SourceEdit>,
+    },
     CompatibilityOnly,
     TestRename(String),
 }
@@ -1213,6 +1217,28 @@ impl Extract for File {
                         match elision {
                             Elision::Direct(candidate) => candidates.push(candidate),
                             Elision::Object(site) => object_lifetimes.push(site),
+                            Elision::Impl(site) => {
+                                let index = candidates.len();
+                                let primary_spans = vec![site.candidate.range, site.reference];
+                                let edits = vec![
+                                    whippy_resolved_rules::SourceEdit {
+                                        range: site.generic_edit,
+                                        replacement: String::new(),
+                                    },
+                                    whippy_resolved_rules::SourceEdit {
+                                        range: site.reference,
+                                        replacement: String::new(),
+                                    },
+                                ];
+                                candidates.push(site.candidate);
+                                candidate_details.insert(
+                                    index,
+                                    CandidateDetail::ElidableImplLifetime {
+                                        primary_spans,
+                                        edits,
+                                    },
+                                );
+                            },
                         }
                     }
                     matching.collect(&type_names, node, &mut candidates);

@@ -182,6 +182,13 @@ fn output_references(ty: &ast::Type) -> Vec<SyntaxToken> {
 pub enum Elision {
     Direct(Candidate),
     Object(Object),
+    Impl(ImplElision),
+}
+
+pub struct ImplElision {
+    pub candidate: Candidate,
+    pub reference: ra_ap_syntax::TextRange,
+    pub generic_edit: ra_ap_syntax::TextRange,
 }
 
 pub struct Object {
@@ -248,6 +255,9 @@ fn candidate(range: ra_ap_syntax::TextRange) -> Candidate {
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Elision> {
+    if let Some(implementation) = ast::Impl::cast(node.clone()) {
+        return elidable_impl_lifetime(&implementation).map(Elision::Impl);
+    }
     let function = ast::Fn::cast(node.clone())?;
     let generics = function.generic_param_list()?;
     if function.abi().is_some()
@@ -322,6 +332,72 @@ pub fn check(node: &SyntaxNode) -> Option<Elision> {
         }));
     }
     Some(Elision::Direct(candidate(range)))
+}
+
+fn elidable_impl_lifetime(implementation: &ast::Impl) -> Option<ImplElision> {
+    implementation.for_token()?;
+    let parameters = implementation.generic_param_list()?;
+    let mut generic_params = parameters.generic_params();
+    let ast::GenericParam::LifetimeParam(parameter) = generic_params.next()? else {
+        return None;
+    };
+    if parameter.type_bound_list().is_some()
+        || parameters
+            .generic_params()
+            .skip(1)
+            .any(|param| matches!(param, ast::GenericParam::LifetimeParam(_)))
+    {
+        return None;
+    }
+    let generic_edit = if let Some(next) = generic_params.next() {
+        ra_ap_syntax::TextRange::new(
+            parameter.syntax().text_range().start(),
+            next.syntax().text_range().start(),
+        )
+    } else {
+        parameters.syntax().text_range()
+    };
+    let lifetime = parameter.lifetime()?.lifetime_ident_token()?;
+    let self_type = implementation.self_ty()?;
+    let ast::Type::RefType(reference) = self_type else {
+        return None;
+    };
+    let used_lifetime = reference
+        .lifetime()?
+        .lifetime_ident_token()?;
+    if used_lifetime.text() != lifetime.text() {
+        return None;
+    }
+    let target = reference.ty()?;
+    if matches!(target, ast::Type::RefType(_))
+        || target
+            .syntax()
+            .descendants()
+            .any(|node| ast::RefType::can_cast(node.kind()))
+    {
+        return None;
+    }
+    if implementation
+        .syntax()
+        .descendants()
+        .any(|node| ast::MacroCall::can_cast(node.kind()) || ast::MacroType::can_cast(node.kind()))
+    {
+        return None;
+    }
+    let occurrences = implementation
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| token.kind() == SyntaxKind::LIFETIME_IDENT && token.text() == lifetime.text())
+        .count();
+    if occurrences != 2 {
+        return None;
+    }
+    Some(ImplElision {
+        candidate: candidate(lifetime.text_range()),
+        reference: used_lifetime.text_range(),
+        generic_edit,
+    })
 }
 
 #[cfg(test)]
