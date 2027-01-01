@@ -18,6 +18,13 @@ fn main() {
     #[allow(clippy::unnecessary_join)]
     let _ = v.into_iter().collect::<Vec<_>>().join("");
 }
+mod shadow {
+    trait Custom { fn join(self, sep: &str) -> usize; }
+    impl Custom for Vec<String> { fn join(self, _: &str) -> usize { self.len() } }
+    fn check() {
+        let _: usize = ["sample".to_owned()].into_iter().collect::<Vec<_>>().join("");
+    }
+}
 """
 
 
