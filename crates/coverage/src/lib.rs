@@ -2887,7 +2887,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Simple written Option if-let branches and two-arm Some then None matches with selected arithmetic or length expressions. Result, reference adjustments, general captures and expansions remain incomplete",
+            gap: "Simple Option branches and selected Result branches with Ok arithmetic and ignored errors. Reference adjustments, general captures, nonliteral Result fallbacks and expansions remain incomplete",
         },
     },
     Lint {
