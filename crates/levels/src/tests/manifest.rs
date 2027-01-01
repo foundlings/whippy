@@ -141,3 +141,29 @@ fn all_includes_default_metadata_without_explicit_all() -> Result<(), PolicyErro
     assert_eq!(levels.level(&UNUSED), Warn);
     Ok(())
 }
+
+#[test]
+fn default_and_all_selectors_match_symmetrically() -> Result<(), PolicyError> {
+    let default_member = Lint {
+        name: "clippy::useless_conversion",
+        groups: &["clippy::all"],
+        default: Warn,
+    };
+    let all_member = Lint {
+        name: "clippy::needless_collect",
+        groups: &["clippy::nursery"],
+        default: Allow,
+    };
+    let unrelated = Lint {
+        name: "unused_variables",
+        groups: &["unused"],
+        default: Warn,
+    };
+    let levels = Workspace::parse("")?.package("")?;
+
+    assert!(levels.matches_selector(&default_member, "clippy::default"));
+    assert!(levels.matches_selector(&default_member, "clippy::all"));
+    assert!(!levels.matches_selector(&all_member, "clippy::default"));
+    assert!(!levels.matches_selector(&unrelated, "clippy::default"));
+    Ok(())
+}
