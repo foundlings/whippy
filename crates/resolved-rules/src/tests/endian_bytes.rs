@@ -57,21 +57,29 @@ fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), Box<dy
 }
 
 #[test]
-fn recognizes_extended_float_byte_paths_without_weakening_resolution_guards(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn recognizes_extended_float_byte_paths_without_weakening_resolution_guards()
+-> Result<(), Box<dyn std::error::Error>> {
     for primitive in ["f16", "f128"] {
-        for method in ["to_be_bytes", "from_be_bytes"] {
+        for method in [
+            "to_be_bytes",
+            "from_be_bytes",
+            "to_le_bytes",
+            "from_le_bytes",
+            "to_ne_bytes",
+            "from_ne_bytes",
+        ] {
             let path = format!("{primitive}::{method}");
             assert!(endian_bytes::method_paths().contains(&path));
-            let source = format!("fn f(value: {primitive}) {{ let _ = value.{method}; }}");
-            let expression = format!("value.{method}");
+            let expression = if method.starts_with("to_") {
+                format!("value.{method}()")
+            } else {
+                path.clone()
+            };
+            let source = format!("fn f(value: {primitive}) {{ let _ = {expression}; }}");
             let reference = reference(&source, &expression).ok_or("reference not found")?;
             assert!(endian_bytes::check(&reference, &facts(&reference, Some(&path))).is_some());
-            assert!(endian_bytes::check(
-                &reference,
-                &facts(&reference, Some("custom::to_be_bytes"))
-            )
-            .is_none());
+            let custom = format!("custom::{method}");
+            assert!(endian_bytes::check(&reference, &facts(&reference, Some(&custom))).is_none());
             assert!(endian_bytes::check(&reference, &facts(&reference, None)).is_none());
         }
     }
