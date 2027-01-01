@@ -1135,6 +1135,9 @@ impl<'a> Active<'a> {
             .chain(file.float_mul_add.iter()
                 .filter(|site| self.float_mul_add(site))
                 .map(whippy_syntax_rules::float_mul_add::Site::question))
+            .chain(file.float_angles.iter()
+                .filter(|site| self.float_angle(site))
+                .map(whippy_syntax_rules::float_angle::Site::question))
             .chain(file.float_powers.iter()
                 .filter(|site| {
                     self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)

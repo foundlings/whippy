@@ -97,6 +97,12 @@ pub(crate) fn number(
             let definition = ModuleDef::Const(constant);
             if let Some(path) = crate::definition::builtin_path(sema.db, definition) {
                 let standard = match precision {
+                    Precision::Single if path.ends_with("f32::consts::PI") => {
+                        Some(Number::Single(std::f32::consts::PI))
+                    },
+                    Precision::Double if path.ends_with("f64::consts::PI") => {
+                        Some(Number::Double(std::f64::consts::PI))
+                    },
                     Precision::Single if path.ends_with("f32::consts::E") => {
                         Some(Number::Single(std::f32::consts::E))
                     },

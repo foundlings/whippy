@@ -104,6 +104,15 @@ impl Active<'_> {
             )
     }
 
+    pub(crate) fn float_angle(&self, site: &whippy_syntax_rules::float_angle::Site) -> bool {
+        self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit.target.package.rust_version.as_ref()
+                    .map(|version| (version.major, version.minor)),
+            )
+    }
+
     pub(crate) fn short_identifier(
         &self,
         site: &whippy_syntax_rules::min_ident_chars::Site,

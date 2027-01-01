@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import check, driver, edits, package, primary_ranges, require
+from rule_controls import Finding, check, driver, edits, package, primary_ranges, require
 from project_edits import scan_groups
 
 LINT = "clippy::suboptimal_flops"
@@ -31,7 +31,7 @@ def compare(folder, root, source, expected_lines):
     report = check(root, source, {LINT}, expected, messages=True, clippy=True)
     require("primary spans", ranges, primary_ranges(report, {LINT}))
     actual = Counter(
-        ((row["line"], row["column"]), group)
+        (Finding(LINT, row["path"], row["line"], row["column"], row["severity"]), group)
         for row in report["diagnostics"] if row["code"] == LINT
         for group in scan_groups(row, lambda path: path)
     )

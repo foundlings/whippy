@@ -165,6 +165,13 @@ pub enum FloatAccuracy {
     Hypotenuse,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FloatAngle {
+    Degrees,
+    Radians,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
@@ -489,6 +496,7 @@ pub enum Want {
     FloatAccuracy(FloatAccuracy),
     FloatPower,
     FloatMulAdd,
+    FloatAngle,
     FloatLogBase,
     FloatLogDivision,
     /// The other bound that directly implies this written trait bound.
@@ -1012,6 +1020,7 @@ pub enum Answer {
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
     FloatPower(PowerFindings),
+    FloatAngle(FloatAngle),
     FloatClamp(ClampOrder),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
@@ -1405,6 +1414,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
@@ -1444,6 +1454,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
@@ -1483,6 +1494,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
@@ -1523,6 +1535,7 @@ impl Facts {
                 | Answer::WrappedPointer(_)
                 | Answer::FloatClamp(_)
                 | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
                 | Answer::Sizes(_)
                 | Answer::MapOr(_)
                 | Answer::AsciiComparison(_)
@@ -1548,6 +1561,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Type(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
@@ -1617,6 +1631,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
@@ -1655,6 +1670,7 @@ impl Facts {
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
+            | Answer::FloatAngle(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
