@@ -611,6 +611,17 @@ pub(crate) fn append<'a>(
             && let Some(facts) = observations.get(relative, item.unit())
         {
             semantic.extend(
+                file.dormant_tuple_items
+                    .candidates(facts)
+                    .filter(|candidate| {
+                        item.includes(candidate.range)
+                            && item.enabled(
+                                candidate.range,
+                                &whippy_syntax_rules::dormant_tuple_items::LINT,
+                            )
+                    }),
+            );
+            semantic.extend(
                 file.complexity.constants.iter().filter_map(|site| {
                     site.check(facts, item.package.settings.array_size_threshold)
                 }),

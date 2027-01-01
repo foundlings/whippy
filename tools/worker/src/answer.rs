@@ -127,6 +127,7 @@ pub fn answer(
         },
         Want::UncheckedSibling => crate::unchecked_sibling::of(sema, source, ask.span),
         Want::RedundantPubCrate => crate::redundant_pub_crate::of(sema, context, source, ask.span),
+        Want::DormantTupleItem => crate::dormant_tuple_item::of(sema, context, source, ask.span),
         Want::RegexPattern => crate::regex_pattern::of(source, ask.span),
         Want::RegexConstructor => crate::regex_pattern::constructor(sema, source, ask.span),
         Want::Expansion => match node::<ast::MacroCall>(source, ask.span) {

@@ -120,6 +120,7 @@ pub mod infallible_destructuring_match;
 pub mod match_bool;
 pub mod spellings;
 pub mod dead_code;
+pub mod dormant_tuple_items;
 pub mod unused_imports;
 pub mod wildcard_imports;
 pub mod unused_variables;

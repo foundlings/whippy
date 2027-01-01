@@ -221,6 +221,8 @@ pub enum Want {
     UncheckedSibling,
     /// Whether written `pub(crate)` visibility is redundant at an item site.
     RedundantPubCrate,
+    /// Whether a crate-local tuple struct or its private inherent method has no active use.
+    DormantTupleItem,
     /// Whether a written if expression is a standard collection pop-if pattern.
     ManualPopIf,
     /// Whether a directly written regex pattern is accepted by regex-syntax.
