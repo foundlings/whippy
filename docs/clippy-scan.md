@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 706 names are registered in this build
-and 43 are untracked. Untracked names account for 231
+749 distinct Clippy names. 708 names are registered in this build
+and 41 are untracked. Untracked names account for 218
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,701 | 0 | 737 | 0 | 0 |
+| 9,714 | 0 | 724 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,8 +85,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `unchecked_expectation` | 165 |
-| `untracked` | 82 |
+| `unchecked_expectation` | 164 |
+| `untracked` | 80 |
 | `unexpanded` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
@@ -255,7 +255,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::flat_map_identity` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::flat_map_option` | no | 0 | 0 | 2 | 0 | 0 |
 | `clippy::float_arithmetic` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::float_cmp` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::float_cmp` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::float_cmp_const` | yes | 7 | 0 | 4 | 0 | 0 |
 | `clippy::float_equality_without_abs` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::fn_to_numeric_cast` | yes | 10 | 0 | 0 | 0 | 0 |
@@ -572,7 +572,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::pathbuf_init_then_push` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::pattern_type_mismatch` | yes | 29 | 0 | 3 | 0 | 0 |
 | `clippy::permissions_set_readonly_false` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::pointer_format` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::pointer_format` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::pointers_in_nomem_asm_block` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::possible_missing_comma` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::possible_missing_else` | yes | 4 | 0 | 0 | 0 | 0 |

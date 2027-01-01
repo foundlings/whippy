@@ -259,6 +259,7 @@ impl Written {
                                 manual_assert_edits,
                             });
                         }
+                        crate::pointer_format::collect(&model, &mut checks);
                         crate::unnecessary_debug_formatting::collect(
                             call,
                             name,

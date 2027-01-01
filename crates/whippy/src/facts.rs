@@ -103,6 +103,7 @@ pub struct File {
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
+    pub strict_float_sites: Vec<whippy_resolved_rules::float_cmp::Site>,
     pub float_const_comparisons: Vec<whippy_resolved_rules::float_cmp_const::Comparison>,
     pub nan_comparisons: Vec<whippy_resolved_rules::invalid_nan_comparisons::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
@@ -389,6 +390,7 @@ impl Extract for File {
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
+        let mut strict_float_sites = Vec::new();
         let mut float_const_comparisons = Vec::new();
         let mut nan_comparisons = Vec::new();
         let mut operations = Vec::new();
@@ -1079,6 +1081,7 @@ impl Extract for File {
                     float_comparisons.extend(
                         whippy_resolved_rules::float_equality_without_abs::Comparison::lower(node),
                     );
+                    strict_float_sites.extend(whippy_resolved_rules::float_cmp::Site::lower(node));
                     float_const_comparisons.extend(
                         whippy_resolved_rules::float_cmp_const::Comparison::lower(node),
                     );
@@ -2046,6 +2049,7 @@ impl Extract for File {
             float_literals,
             float_errors,
             float_comparisons,
+            strict_float_sites,
             float_const_comparisons,
             nan_comparisons,
             arithmetic: operations,
