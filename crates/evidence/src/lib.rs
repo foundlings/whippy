@@ -169,6 +169,8 @@ pub enum FloatAccuracy {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a written call resolves to the standard filesystem create_dir function.
+    CreateDir,
     /// The resolved standard Mutex constructor and its supported primitive payload.
     MutexAtomicType,
     /// Whether a direct call matches the never-returning callable forms.
@@ -336,6 +338,8 @@ pub enum Want {
     DefaultEquivalentBorrow,
     BorrowDerefRef,
     ExplicitAutoDeref,
+    /// Whether a written call resolves to the standard Deref or DerefMut method.
+    DerefMethod,
     UnnecessaryToOwned,
     ClonedRefToSliceRefs,
     ForwardingClosure,
@@ -1022,6 +1026,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    DerefMethod(Option<DerefAdjustment>),
     SliceDeref(Option<SliceDeref>),
     MutexAtomicType(Option<MutexAtomicType>),
     VolatileRecord(String),
@@ -1454,6 +1459,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1498,6 +1504,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1542,6 +1549,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1578,6 +1586,7 @@ impl Facts {
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
                 | Answer::ClonedCopyItem(_)
+                | Answer::DerefMethod(_)
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
                 | Answer::Definition(_)
@@ -1644,6 +1653,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1691,6 +1701,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1735,6 +1746,7 @@ impl Facts {
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::DebugAssertionMutations(_)
@@ -1785,4 +1797,11 @@ pub enum SliceDeref {
     Container { depth: u8 },
     Reborrow { depth: u8 },
     Shared { depth: u8 },
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct DerefAdjustment {
+    pub references: u32,
+    pub changes: u32,
+    pub mutable: bool,
 }

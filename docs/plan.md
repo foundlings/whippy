@@ -21,6 +21,9 @@
 - [x] #1258, PR #1261, Qew `0478pm8ck`. Check Copy obligations for cloned calls.
 - [x] #1259, PR #1262, Qew `0478pme8r`. Preserve NonZero conversions and distinguish divisor fixes.
 - [x] #1260, PR #1263, Qew `0478pmm1t`. Remove redundant clone suffixes from selected owned values.
+- [x] #1265, PR #1267, Qew `0478qnt3m`. Check direct directory creation.
+- [x] #1266, PR #1268, Qew `0478qnzgb`. Recognize decimal masks.
+- [x] #1264, PR #1269, Qew `0478qnk30`. Resolve explicit dereference calls.
 
 ## Result branches and floating-point expressions
 

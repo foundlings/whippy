@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 709 partial, 0 unsupported and 123 untracked.
+Of 832 driver lints, 0 are exact, 712 partial, 0 unsupported and 120 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -95,12 +95,12 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::const_is_empty` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::copy_iterator` | allow | clippy::pedantic | partial |
 | `clippy::crate_in_macro_def` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::create_dir` | allow | clippy::restriction | untracked |
+| `clippy::create_dir` | allow | clippy::restriction | partial |
 | `clippy::crosspointer_transmute` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::dbg_macro` | allow | clippy::restriction | partial |
 | `clippy::debug_assert_with_mut_call` | allow | clippy::nursery | partial |
 | `clippy::decimal_bitwise_operands` | allow | clippy::pedantic | partial |
-| `clippy::decimal_literal_representation` | allow | clippy::restriction | untracked |
+| `clippy::decimal_literal_representation` | allow | clippy::restriction | partial |
 | `clippy::declare_interior_mutable_const` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::default_constructed_unit_structs` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::default_instead_of_iter_empty` | warn | clippy::default, clippy::style | partial |
@@ -175,7 +175,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::expl_impl_clone_on_copy` | allow | clippy::pedantic | untracked |
 | `clippy::explicit_auto_deref` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_counter_loop` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::explicit_deref_methods` | allow | clippy::pedantic | untracked |
+| `clippy::explicit_deref_methods` | allow | clippy::pedantic | partial |
 | `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_write` | warn | clippy::complexity, clippy::default | partial |

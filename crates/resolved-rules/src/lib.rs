@@ -16,6 +16,7 @@ mod evaluation;
 mod synchronization_types;
 
 pub mod drop_bounds;
+pub mod create_dir;
 pub mod dyn_drop;
 
 pub mod file_options;
@@ -360,6 +361,7 @@ pub mod default_trait_access;
 pub mod borrow_as_ptr;
 pub mod borrow_deref_ref;
 pub mod explicit_auto_deref;
+pub mod explicit_deref_methods;
 pub mod unnecessary_to_owned;
 pub mod cloned_ref_to_slice_refs;
 pub mod needless_as_bytes;

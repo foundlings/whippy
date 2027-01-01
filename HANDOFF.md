@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Explicit dereferences, directory creation and decimal masks
+
+PRs #1267, #1268 and #1269 add 25 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,426 matches, 1,012 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 712 partial lints,
+120 untracked and zero exact.
+
+- `python3 scripts/check-recursive-dir.py` verifies ordered insertions for bare imports.
+- `python3 scripts/check-decimal-masks.py` checks default thresholds, grouping and suffixes.
+- `python3 scripts/check-deref-methods.py` covers written calls and macro arguments. The live driver comparison removes the external procedural macro import and calls while preserving line numbers. Whippy scans the untouched fixture.
+
 ### Cloned items, NonZero conversions and redundant clones
 
 PRs #1261, #1262 and #1263 add 29 indexed matches.

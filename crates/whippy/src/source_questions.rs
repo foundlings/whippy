@@ -1888,6 +1888,26 @@ impl<'a> Active<'a> {
                 })
                 .map(whippy_resolved_rules::redundant_clone::Site::ask),
         );
+        questions.extend(
+            file.create_dirs
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::create_dir::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.deref_methods
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(
+                            s.range,
+                            &whippy_resolved_rules::explicit_deref_methods::LINT,
+                        )
+                })
+                .map(|s| s.question()),
+        );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

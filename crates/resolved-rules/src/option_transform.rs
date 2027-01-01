@@ -337,6 +337,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ClonedCopyItem
                 | Want::NonZeroConversion
                 | Want::RedundantOwnedClone
+                | Want::CreateDir
+                | Want::DerefMethod
                 | Want::AdtTypeParameterNames
                 | Want::FloatConstValue
                 | Want::Definition

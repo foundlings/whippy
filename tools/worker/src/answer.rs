@@ -1,5 +1,6 @@
 //! Answers one question about a node of a parsed source.
 use ra_ap_hir::Semantics;
+use ra_ap_hir::{ModuleDef, PathResolution};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
 use whippy_evidence::{
@@ -20,6 +21,26 @@ pub fn node<N: AstNode>(source: &SourceFile, span: Span) -> Option<N> {
         .ancestors()
         .take_while(|node| node.text_range() == range)
         .find_map(N::cast)
+}
+
+fn create_dir(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let path = call
+        .expr()
+        .and_then(|expr| ast::PathExpr::cast(expr.syntax().clone()))
+        .and_then(|expr| expr.path())
+        .ok_or(Reason::NoNode)?;
+    let is_create_dir = matches!(
+        sema.resolve_path(&path),
+        Some(PathResolution::Def(ModuleDef::Function(function)))
+            if crate::definition::builtin_path(sema.db, ModuleDef::Function(function)).as_deref()
+                == Some("fs::create_dir")
+    );
+    Ok(Answer::Holds(is_create_dir))
 }
 
 fn definition(
@@ -92,6 +113,7 @@ pub fn answer(
         Want::ThreadLocalConstCalls(initializer) => {
             crate::thread_local_const::calls(sema, context.listed, source, ask.span, initializer)
         },
+        Want::CreateDir => create_dir(sema, source, ask.span),
         Want::MutexAtomicType => crate::mutex_atomic::of(sema, source, ask.span),
         Want::DivergingCall => crate::diverging_call::of(sema, source, ask.span),
         Want::ActiveCellInitializer => crate::cell_initializer::of(sema, source, ask.span),
@@ -315,6 +337,7 @@ pub fn answer(
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
         Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
+        Want::DerefMethod => crate::explicit_deref_method::of(sema, source, ask.span),
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
