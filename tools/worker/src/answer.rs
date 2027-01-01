@@ -288,6 +288,7 @@ pub fn answer(
             crate::resolved::must_use_function(sema, source, ask.span).map(Answer::Holds)
         },
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
+        Want::ClonedCopyItem => crate::cloned_copy_item::of(sema, source, ask.span),
         Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
         Want::ForwardingClosure => {

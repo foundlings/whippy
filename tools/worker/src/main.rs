@@ -24,6 +24,7 @@ mod const_borrow;
 mod const_borrow_value;
 mod cell_initializer;
 mod copy_clone;
+mod cloned_copy_item;
 mod assigning_clone;
 mod equal_assertions;
 mod equal_operands;

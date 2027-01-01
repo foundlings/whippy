@@ -1640,6 +1640,25 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if let crate::collection_checks::Site::ClonedInsteadOfCopied(cloned) = site
+                        && let Some((_, edit)) = cloned.check(
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            manifest_msrv,
+                        )
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else {
                         semantic.push(candidate);
                     }

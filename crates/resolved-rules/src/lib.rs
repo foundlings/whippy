@@ -234,6 +234,7 @@ pub mod redundant_slicing;
 pub mod deref_by_slicing;
 pub mod single_range_in_vec_init;
 pub mod manual_repeat_n;
+pub mod cloned_instead_of_copied;
 pub mod default_instead_of_iter_empty;
 pub mod chunks_exact_to_as_chunks;
 pub mod range_zip_with_len;
