@@ -17,6 +17,17 @@ fn compare(x: f64, y: f64) {
     x != f64::INFINITY;
     x < y;
     x.signum() == y.signum();
+    const VALUE: f64 = 2.5;
+    x == VALUE;
+    #[allow(clippy::float_cmp)]
+    let _ = x == y;
+}
+fn eq_helper(x: f32, y: f32) -> bool { x == y }
+fn negative(i: usize, x: f64, p: *const u8, q: *const u8) {
+    const ZEROS: [f64; 2] = [0.0, 0.0];
+    let _ = ZEROS[i] == x;
+    let _ = i == 2;
+    let _ = p == q;
 }
 fn main() {}
 """
@@ -27,7 +38,7 @@ fn compare() {
     let right = [3.0_f32, 4.0];
     left == right;
     left != [5.0, 6.0];
-    [0.0_f32, 0.0] == [0.0, 0.0];
+    [0.0_f32, 0.0] == left;
 }
 fn main() {}
 """
@@ -45,7 +56,7 @@ def main():
              applicability="HasPlaceholders")
 
     array_changed = ARRAY.replace("left == right", "left < right", 1)
-    reversal(LINT, ARRAY, (4, 5), array_changed, (5,))
+    reversal(LINT, ARRAY, (5, 6), array_changed, (6,))
 
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
