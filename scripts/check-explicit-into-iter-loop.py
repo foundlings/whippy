@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from nagz_differential import require
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import check, driver, edits, package
 
 NAME = "clippy::explicit_into_iter_loop"
 NAMES = {NAME}
@@ -111,7 +111,7 @@ def main():
                 for (site, message), count in driver(folder, source, NAMES).items()
                 if site.line in SCOPED_LINES
             })
-            observed = locations(reference)
+            observed = Counter((site.line, site.level) for site in reference.elements())
             expected = Counter()
             if level != "allow":
                 severity = "warning" if level == "warn" else "error"
