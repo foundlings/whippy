@@ -15,6 +15,11 @@ fn example(m: &Mutex<Data>, r: &RwLock<Data>) {
     match (true, r.read().unwrap().v.len()) { _ => () }
     match m.lock().unwrap().v.len() > 1 { _ => () }
     match m.lock().unwrap().v.len() < r.read().unwrap().v.len() { _ => () }
+    let _ = match m.lock().unwrap().v.len() { _ => () };
+    match (
+        m.lock().unwrap().v.len(),
+        true
+    ) { _ => () }
     let named = m.lock().unwrap();
     match named.v.len() { _ => () }
     match m.lock().unwrap() { _ => () }
@@ -28,7 +33,7 @@ fn main() {}
 
 def main():
     changed = SOURCE.replace('m.lock().unwrap().v.len()', '0usize', 1)
-    reversal(LINT, SOURCE, (5, 6, 7, 8, 8), changed, (6, 7, 8, 8), applicability=('MaybeIncorrect', 'MaybeIncorrect'))
+    reversal(LINT, SOURCE, (5, 6, 7, 8, 8, 9, 11), changed, (6, 7, 8, 8, 9, 11), applicability=('MaybeIncorrect', 'MaybeIncorrect'))
     default = SOURCE.split("\n", 1)[1]
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
