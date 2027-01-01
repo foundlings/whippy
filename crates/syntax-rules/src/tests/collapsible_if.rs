@@ -37,3 +37,31 @@ fn leading_comments_attributes_and_blocks_prevent_a_join() {
         assert_eq!(found(&format!("fn f() {{ if a {{ {body} }} }}"), true), 0);
     }
 }
+
+#[test]
+fn plain_nested_if_has_three_machine_edits() {
+    let source = "fn f() {\n    if n > 0 {\n        if x.read() != y.read() { return false; }\n    }\n}";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let node = parsed.tree().syntax().descendants().find(|node| {
+        super::check(node, false).is_some()
+    });
+    assert!(node.is_some());
+    let edit_count = node.and_then(|node| super::machine_edits(&node, false)).map(|edits| edits.len());
+    assert_eq!(edit_count, Some(3));
+}
+
+#[test]
+fn unsafe_shapes_have_no_machine_edits() {
+    for source in [
+        "fn f() { if a { if b {} else {} } }",
+        "fn f() { if a { /* keep */ if b {} } }",
+        "fn f() { if let Some(x) = y { if x {} } }",
+    ] {
+        let parsed = SourceFile::parse(source, Edition::Edition2024);
+        for node in parsed.tree().syntax().descendants() {
+            if super::check(&node, false).is_some() {
+                assert!(super::machine_edits(&node, false).is_none());
+            }
+        }
+    }
+}

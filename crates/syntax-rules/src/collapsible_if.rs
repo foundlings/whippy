@@ -1,5 +1,5 @@
 //! An `if` whose whole body is another `if` can join both conditions.
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -44,8 +44,18 @@ fn only_if(block: &ast::BlockExpr) -> Option<ast::IfExpr> {
     }
 }
 
+/// A source range and replacement in a machine-applicable suggestion.
+pub struct Edit {
+    pub range: TextRange,
+    pub replacement: String,
+}
+
 /// `chains` says whether `if let` conditions can be joined, which needs let chains.
 #[must_use]
+pub fn machine_edits(_node: &SyntaxNode, _chains: bool) -> Option<Vec<Edit>> {
+    None
+}
+
 pub fn check(node: &SyntaxNode, chains: bool) -> Option<Candidate> {
     let outer = ast::IfExpr::cast(node.clone())?;
     if outer.else_branch().is_some() {
