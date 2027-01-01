@@ -29,7 +29,7 @@ fn f(plain: *mut PlainEnum, fixed: *mut FixedEnum, c_like: *mut CEnum,
 fn main() {}
 """
 NAMES = {"clippy::volatile_composites"}
-POSITIVE_LINES = (12, 15, 16)
+POSITIVE_LINES = (20, 23, 24)
 
 
 def main():
