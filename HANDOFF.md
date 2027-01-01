@@ -2,6 +2,23 @@
 
 ## Current checkpoint
 
+### Lint groups and volatile enums
+
+PRs #1195, #1196 and #1197 preserve all 9,117 previous indexed matches.
+Run `python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,120 matches, 1,318 misses and zero extras, wrong levels or failed inputs.
+
+`python3 scripts/check-cloned-selector.py` checks style versus perf.
+`python3 scripts/check-default-selectors.py` compares default and all
+with an explicit override and a nursery control. The aggregate selectors
+now work in either direction, including declarations listing only all.
+
+`python3 scripts/check-volatile-enums.py` checks three enum accesses and
+served representation edits. The worker excludes generic definitions
+even when instantiated with concrete types. The three remaining indexed
+volatile cases involve a transparent wrapper, a wide pointer and String.
+Next check write-only standard collections (#1194).
+
 ### Volatile access and collection defaults
 
 PRs #1190 and #1191 preserve all 9,109 previous indexed matches.
@@ -14,8 +31,7 @@ Run `python3 scripts/scan_ui.py --verify` with release binaries to reproduce
 served edits against clean scans. Coverage is limited to concrete repr(C)
 records with multiple integer fields. Six indexed sites remain.
 `python3 scripts/check-needless-collect.py` checks 14 consumers and six
-level settings. Next check the style selector (#1188) and default group
-membership (#1189).
+level settings.
 
 ### Iterator filters and lifetime declarations
 
