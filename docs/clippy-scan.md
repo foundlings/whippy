@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 737 names are registered in this build
-and 12 are untracked. Untracked names account for 67
+749 distinct Clippy names. 739 names are registered in this build
+and 10 are untracked. Untracked names account for 52
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,855 | 0 | 583 | 0 | 0 |
+| 9,862 | 0 | 576 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 161 |
 | `unexpanded` | 72 |
-| `untracked` | 48 |
+| `untracked` | 45 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -282,7 +282,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::ignore_without_reason` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::impl_trait_in_params` | yes | 4 | 0 | 2 | 0 | 0 |
 | `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::implicit_hasher` | no | 0 | 0 | 12 | 0 | 0 |
+| `clippy::implicit_hasher` | yes | 4 | 0 | 8 | 0 | 0 |
 | `clippy::implicit_return` | yes | 21 | 0 | 3 | 0 | 0 |
 | `clippy::implicit_saturating_add` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_saturating_sub` | yes | 34 | 0 | 1 | 0 | 0 |
@@ -462,7 +462,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::missing_const_for_fn` | yes | 5 | 0 | 28 | 0 | 0 |
 | `clippy::missing_const_for_thread_local` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::missing_errors_doc` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::missing_fields_in_debug` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::missing_fields_in_debug` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::missing_inline_in_public_items` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::missing_panics_doc` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::missing_safety_doc` | yes | 9 | 0 | 1 | 0 | 0 |
