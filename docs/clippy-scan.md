@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 719 names are registered in this build
-and 30 are untracked. Untracked names account for 152
+749 distinct Clippy names. 721 names are registered in this build
+and 28 are untracked. Untracked names account for 141
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,790 | 0 | 648 | 0 | 0 |
+| 9,801 | 0 | 637 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 67 |
+| `untracked` | 65 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -140,7 +140,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::cast_possible_truncation` | yes | 41 | 0 | 1 | 0 | 0 |
 | `clippy::cast_possible_wrap` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::cast_precision_loss` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::cast_ptr_alignment` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::cast_ptr_alignment` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::cast_sign_loss` | yes | 41 | 0 | 0 | 0 | 0 |
 | `clippy::cast_slice_different_sizes` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::cast_slice_from_raw_parts` | yes | 26 | 0 | 0 | 0 | 0 |
@@ -446,7 +446,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::match_str_case_mismatch` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::match_wild_err_arm` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::match_wildcard_for_single_variants` | yes | 10 | 0 | 0 | 0 | 0 |
-| `clippy::maybe_infinite_iter` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::maybe_infinite_iter` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mem_forget` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::mem_replace_option_with_none` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mem_replace_option_with_some` | yes | 6 | 0 | 0 | 0 | 0 |

@@ -2371,6 +2371,28 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.possible_infinite_consumers
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::maybe_infinite_iter::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.pointer_alignments
+                .iter()
+                .filter(|site| {
+                    every
+                        || self
+                            .enabled(site.range, &whippy_resolved_rules::cast_ptr_alignment::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

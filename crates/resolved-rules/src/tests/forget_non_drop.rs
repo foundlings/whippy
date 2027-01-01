@@ -100,6 +100,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::WildErrorPanic
                 | Want::PathBufPush
                 | Want::FallibleFrom
+                | Want::PossibleInfiniteConsumer
+                | Want::PointerAlignment
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
