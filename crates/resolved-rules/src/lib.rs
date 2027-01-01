@@ -351,6 +351,7 @@ pub mod pattern_type_mismatch;
 pub mod used_underscore_items;
 pub mod no_effect_underscore_binding;
 pub mod unnecessary_rest_pattern;
+pub mod rest_pat_in_fully_bound_structs;
 pub mod used_underscore_binding;
 pub mod mod_module_files;
 pub mod self_named_module_files;

@@ -1,6 +1,6 @@
-use ra_ap_hir::{HasVisibility, Adt, ModuleDef, PathResolution, Variant};
+use ra_ap_hir::{Adt, HasAttrs, HasVisibility, ModuleDef, PathResolution, Variant};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Reason, RecordFields, Span};
 
 pub(crate) fn of(
     sema: &crate::extraction::Sema<'_>,
@@ -21,9 +21,7 @@ pub(crate) fn of(
         return Ok(Answer::Holds(false));
     };
     let scope = sema.scope(pattern.syntax()).ok_or(Reason::Unresolved)?;
-    if adt.module(sema.db).krate(sema.db) != scope.krate() {
-        return Ok(Answer::Holds(false));
-    }
+    let local = adt.module(sema.db).krate(sema.db) == scope.krate();
     let variant = match resolution {
         PathResolution::Def(ModuleDef::EnumVariant(variant)) => {
             if Adt::Enum(variant.parent_enum(sema.db)) != adt {
@@ -53,9 +51,35 @@ pub(crate) fn of(
         let (declared, _) = sema
             .resolve_record_pat_field(&field)
             .ok_or(Reason::Unresolved)?;
-        if !declared.is_visible_from(sema.db, scope.module()) || !remaining.remove(&declared) {
+    if !declared.is_visible_from(sema.db, scope.module()) || !remaining.remove(&declared) {
             return Ok(Answer::Holds(false));
         }
     }
-    Ok(Answer::Holds(remaining.is_empty()))
+    let hidden = fields
+        .iter()
+        .any(|field| !field.is_visible_from(sema.db, scope.module()));
+    let missing = fields
+        .iter()
+        .filter(|field| remaining.contains(field))
+        .map(|field| field.name(sema.db).display(sema.db).to_string())
+        .collect::<Vec<_>>();
+    let non_exhaustive = match variant {
+        Variant::Struct(def) => def.attrs(sema.db).is_non_exhaustive(),
+        Variant::EnumVariant(def) => def.attrs(sema.db).is_non_exhaustive(),
+    };
+    let externally_non_exhaustive = !local && non_exhaustive;
+    let result = if missing.is_empty() {
+        if hidden || externally_non_exhaustive {
+            RecordFields::Required
+        } else if local && matches!(variant, Variant::Struct(_)) {
+            RecordFields::CompleteStruct
+        } else {
+            RecordFields::CompleteOther
+        }
+    } else if hidden || externally_non_exhaustive {
+        RecordFields::MissingWithRest(missing)
+    } else {
+        RecordFields::Missing(missing)
+    };
+    Ok(Answer::RecordFields(result))
 }
