@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Associated constants and NonNull macro arguments
+
+PRs #1419 and #1420 add eight indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,770 matches, 668 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 766 partial lints, 66 untracked and zero exact.
+
+- `python3 scripts/check-cell-aliases.py` checks union fields and active enum variants.
+- `python3 scripts/check-nonnull-identity.py` checks local identity macros and whole-block edits.
+
+The replay recorded one additional unanswered query in the batch containing the constant declarations. Its exact source is unconfirmed. Both lints remain partial. General expansions, arbitrary transformations and full constant evaluation remain unchecked.
+
 ### Boxed returns and shared reference patterns
 
 PRs #1415 and #1416 add ten indexed matches.

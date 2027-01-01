@@ -98,6 +98,8 @@
 - [x] #1410, PR #1412, Qew `0479ed030`. Check conditional assignments following local declarations.
 - [x] #1413, PR #1415, Qew `0479fko6h`. Check small boxed returns.
 - [x] #1414, PR #1416, Qew `0479fkx4t`. Check reference bindings that add a reference.
+- [x] #1417, PR #1419, Qew `0479gn82r`. Check active cell variants through associated constants.
+- [x] #1418, PR #1420, Qew `0479gnhc6`. Check NonNull conversions through identity macros.
 
 ## Result branches and floating-point expressions
 
