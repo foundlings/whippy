@@ -3119,6 +3119,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::flat_map_option",
+        status: Status::Partial {
+            gap: "Written flat_map with standard Option outputs. Generated calls and unresolved callables remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_join",
+        status: Status::Partial {
+            gap: "Written collect and empty literal join chains. Computed separators and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::path_buf_push_overwrite",
+        status: Status::Partial {
+            gap: "Written rooted Unix path literals. Windows paths and macro arguments remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

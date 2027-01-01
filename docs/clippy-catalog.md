@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 777 partial, 0 unsupported and 55 untracked.
+Of 832 driver lints, 0 are exact, 780 partial, 0 unsupported and 52 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -191,7 +191,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::filter_map_next` | allow | clippy::pedantic | partial |
 | `clippy::filter_next` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::flat_map_identity` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::flat_map_option` | allow | clippy::pedantic | untracked |
+| `clippy::flat_map_option` | allow | clippy::pedantic | partial |
 | `clippy::float_arithmetic` | allow | clippy::restriction | partial |
 | `clippy::float_cmp` | allow | clippy::pedantic | partial |
 | `clippy::float_cmp_const` | allow | clippy::restriction | partial |
@@ -537,7 +537,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::partial_pub_fields` | allow | clippy::restriction | partial |
 | `clippy::partialeq_ne_impl` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::partialeq_to_none` | warn | clippy::default, clippy::style | partial |
-| `clippy::path_buf_push_overwrite` | allow | clippy::nursery | untracked |
+| `clippy::path_buf_push_overwrite` | allow | clippy::nursery | partial |
 | `clippy::path_ends_with_ext` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::pathbuf_init_then_push` | allow | clippy::restriction | partial |
 | `clippy::pattern_type_mismatch` | allow | clippy::restriction | partial |
@@ -748,7 +748,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unnecessary_first_then_check` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unnecessary_fold` | warn | clippy::default, clippy::style | partial |
 | `clippy::unnecessary_get_then_check` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::unnecessary_join` | allow | clippy::pedantic | untracked |
+| `clippy::unnecessary_join` | allow | clippy::pedantic | partial |
 | `clippy::unnecessary_lazy_evaluations` | warn | clippy::default, clippy::style | partial |
 | `clippy::unnecessary_literal_bound` | allow | clippy::pedantic | partial |
 | `clippy::unnecessary_literal_unwrap` | warn | clippy::complexity, clippy::default | partial |

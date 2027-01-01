@@ -2433,6 +2433,35 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.option_mappers
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::flat_map_option::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.joined_strings
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::unnecessary_join::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.rooted_pushes
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::path_buf_push_overwrite::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

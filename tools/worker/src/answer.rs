@@ -306,6 +306,9 @@ pub fn answer(
         ),
         Want::ByteSliceCount => crate::naive_bytecount::of(sema, source, ask.span),
         Want::FormatToString => crate::format_collect::of(sema, source, ask.span),
+        Want::OptionMapper => crate::flat_map_option::of(sema, source, ask.span),
+        Want::JoinedStrings => crate::unnecessary_join::of(sema, source, ask.span),
+        Want::PathBufferPush => crate::path_buf_push_overwrite::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

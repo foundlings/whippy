@@ -35,7 +35,10 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
-        if !matches!(facts.answer(self.question.span, Want::OptionMapper), Some(Answer::Holds(true))) {
+        if !matches!(
+            facts.answer(self.question.span, Want::OptionMapper),
+            Some(Answer::Holds(true))
+        ) {
             return None;
         }
         Some((

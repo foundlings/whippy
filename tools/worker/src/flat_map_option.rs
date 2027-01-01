@@ -2,7 +2,7 @@
 
 use ra_ap_hir::{ModuleDef, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::answer::node;
@@ -17,11 +17,8 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let method = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
-    if !crate::definition::builtin_trait_method(
-        sema.db,
-        method,
-        "iter::traits::iterator::Iterator",
-    ) {
+    if !crate::definition::builtin_trait_method(sema.db, method, "iter::traits::iterator::Iterator")
+    {
         return Ok(Answer::Holds(false));
     }
     let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
