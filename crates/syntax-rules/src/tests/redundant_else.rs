@@ -108,7 +108,7 @@ fn check(flag: bool) {
         .collect();
     assert_eq!(edits.len(), 1);
     let edit = &edits[0];
-    assert_eq!(edit.replacement, " work();");
+    assert_eq!(edit.replacement, "    work();");
     assert_eq!(
         tree.syntax().text().slice(edit.range).to_string(),
         " else { work(); }"
