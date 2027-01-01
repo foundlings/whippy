@@ -283,7 +283,7 @@ fn inherited_untracked_lints_and_unknown_configuration_are_visible() -> TestResu
     let manifest = dir.path().join("Cargo.toml");
     let mut source = fs::read_to_string(&manifest)?;
     source.push_str(
-        "\n[workspace.lints.clippy]\nunimplemented='deny'\ndbg_macro='allow'\n[lints]\nworkspace=true\n",
+        "\n[workspace.lints.clippy]\nabsolute_paths='deny'\ndbg_macro='allow'\n[lints]\nworkspace=true\n",
     );
     fs::write(manifest, source)?;
     fs::write(
@@ -297,7 +297,7 @@ fn inherited_untracked_lints_and_unknown_configuration_are_visible() -> TestResu
         .ok_or("missing configuration gaps")?;
     assert!(
         gaps.iter()
-            .any(|g| g.get("lint").and_then(Value::as_str) == Some("clippy::unimplemented"))
+            .any(|g| g.get("lint").and_then(Value::as_str) == Some("clippy::absolute_paths"))
     );
     assert!(
         gaps.iter()

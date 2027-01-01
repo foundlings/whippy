@@ -1103,6 +1103,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_assert_message",
+        status: Status::Partial {
+            gap: "Written standard assertion names and test contexts. Aliases, wrappers and generated calls remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::missing_trait_methods",
         status: Status::Partial {
             gap: "Selected explicit trait implementations and scoped Ord versions. Generated implementations and general stability history remain incomplete",
@@ -1130,6 +1136,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::non_zero_suggestions",
         status: Status::Partial {
             gap: "Written primitive From conversions on standard NonZero values. Other conversion functions and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::panic_in_result_fn",
+        status: Status::Partial {
+            gap: "Selected direct panic and assertion calls in Result functions. Generated code and secondary notes remain incomplete",
         },
     },
     Lint {
@@ -3161,9 +3173,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unimplemented",
+        status: Status::Partial {
+            gap: "Direct standard calls including qualified names and selected aliases. Generated invocations remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_struct_initialization",
         status: Status::Partial {
             gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unreachable",
+        status: Status::Partial {
+            gap: "Direct standard calls including qualified names and selected aliases. Generated invocations remain incomplete",
         },
     },
     Lint {

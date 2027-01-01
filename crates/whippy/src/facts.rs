@@ -188,6 +188,7 @@ pub struct File {
     pub while_float_sites: Vec<whippy_resolved_rules::while_float::Site>,
     pub manual_instant_elapsed_sites: Vec<whippy_resolved_rules::manual_instant_elapsed::Site>,
     pub mem_forget_sites: Vec<whippy_resolved_rules::mem_forget::Site>,
+    pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
     pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
     pub file_extension_comparisons:
@@ -441,6 +442,7 @@ impl Extract for File {
         let mut while_float_sites = Vec::new();
         let mut manual_instant_elapsed_sites = Vec::new();
         let mut mem_forget_sites = Vec::new();
+        let mut panic_in_result_fn_sites = Vec::new();
         let mut deref_methods = Vec::new();
         let mut create_dirs = Vec::new();
         let mut file_extension_comparisons = Vec::new();
@@ -766,6 +768,9 @@ impl Extract for File {
                     }
                     if ast::CallExpr::can_cast(node.kind()) {
                         mem_forget_sites.extend(whippy_resolved_rules::mem_forget::Site::lower(node));
+                    }
+                    if ast::Fn::can_cast(node.kind()) {
+                        panic_in_result_fn_sites.extend(whippy_resolved_rules::panic_in_result_fn::Site::lower(node));
                     }
                     if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
                         redundant_clones.push(site);
@@ -1985,6 +1990,7 @@ impl Extract for File {
             while_float_sites,
             manual_instant_elapsed_sites,
             mem_forget_sites,
+            panic_in_result_fn_sites,
             deref_methods,
             create_dirs,
             file_extension_comparisons,

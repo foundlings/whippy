@@ -373,6 +373,7 @@ pub mod iter_with_drain;
 pub mod while_float;
 pub mod manual_instant_elapsed;
 pub mod mem_forget;
+pub mod panic_in_result_fn;
 pub mod explicit_deref_methods;
 pub mod unnecessary_to_owned;
 pub mod cloned_ref_to_slice_refs;
