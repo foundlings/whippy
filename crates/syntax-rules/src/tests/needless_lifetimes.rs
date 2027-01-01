@@ -47,3 +47,17 @@ fn borrowed_typed_receiver_needs_one_supported_method_version() {
         );
     }
 }
+
+#[test]
+fn detects_elidable_lifetime_on_borrowed_trait_impl_self_type() {
+    let file = SourceFile::parse(
+        "trait Eligible {} impl<'entry, T> Eligible for &'entry T where T: Sync {}",
+        Edition::Edition2024,
+    )
+    .tree();
+    let implementation = file.syntax().descendants().find_map(ast::Impl::cast);
+    assert!(implementation.is_some());
+    if let Some(implementation) = implementation {
+        assert!(check(implementation.syntax()).is_some());
+    }
+}
