@@ -4,7 +4,8 @@ use crate::{
     definition::{builtin_path, builtin_trait_method},
 };
 use ra_ap_hir::{
-    Adjust, AsAssocItem, AutoBorrow, Function, ModuleDef, Mutability, ScopeDef, Semantics, Trait,
+    Adjust, AsAssocItem, AssocItemContainer, AutoBorrow, Function, ModuleDef, Mutability, ScopeDef,
+    Semantics, Trait,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
