@@ -1,6 +1,7 @@
 pub mod op_ref;
 pub mod literal_string_with_formatting_args;
 pub mod special_module_name;
+pub mod tuple_array_conversions;
 pub mod ptr_arg;
 pub mod unnecessary_mut_passed;
 pub mod needless_borrows_for_generic_args;
@@ -476,6 +477,7 @@ pub mod for_loops_over_fallibles;
 pub mod suspicious_arithmetic_impl;
 pub mod suspicious_op_assign_impl;
 pub mod impl_hash_borrow_with_str_and_bytes;
+pub mod multiple_inherent_impl;
 pub mod should_implement_trait;
 pub mod type_id_on_box;
 pub mod confusing_method_to_numeric_cast;

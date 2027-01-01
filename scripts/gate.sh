@@ -110,6 +110,7 @@ nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-late-init.py
 nice -n 15 python3 scripts/check-redundant-else.py
 nice -n 15 python3 scripts/check-format-impls.py
+nice -n 15 python3 scripts/check-multiple-inherent-impl.py
 nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check_manual_pop_if.py
 nice -n 15 python3 scripts/check-iter_streams.py
@@ -432,4 +433,6 @@ nice -n 15 python3 scripts/check-trait-impl-lifetime.py
 nice -n 15 python3 scripts/check-derivable-enum-msrv.py
 nice -n 15 python3 scripts/check-nonnull-unchecked-on-box-ptr.py
 nice -n 15 python3 scripts/check-copy-iterator.py
+nice -n 15 python3 scripts/check-tuple-array-conversions.py
+nice -n 15 python3 scripts/check-tuple-array-bindings.py
 nice -n 15 python3 scripts/check-manual-midpoint.py

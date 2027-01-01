@@ -96,6 +96,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_arithmetic_rules::float_arithmetic::LINT.name
                     || name == whippy_resolved_rules::ptr_offset_by_literal::LINT.name
                     || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
+                    || name == whippy_syntax_rules::multiple_inherent_impl::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -1144,6 +1145,25 @@ pub(crate) fn append<'a>(
             for site in &file.function_item_casts {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_syntax_rules::function_item_cast::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimarySpans(std::slice::from_ref(&candidate.range)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.tuple_array_conversions {
+                if item.includes(site.range)
+                    && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && item.enabled(
+                        site.range,
+                        &whippy_syntax_rules::tuple_array_conversions::LINT,
+                    )
                     && let Some(candidate) = site.candidate(facts)
                 {
                     emit(

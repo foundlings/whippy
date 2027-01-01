@@ -1,5 +1,11 @@
 # Plan
 
+## Written conversions and impl partitions
+
+- [x] #1162, PR #1165, Qew `04786gv0m`. Compare repeated local impls, generic bounds, suppressions and test partitions.
+- [x] #1163, PR #1166, Qew `04786h3av`. Verify typed direct projections and single-use tuple and array destructuring.
+- [x] #1164, PR #1167, Qew `04786knes`. Select test targets for explicit test cfg in both UI generators.
+
 ## Midpoint arithmetic and literal format arguments
 
 - [x] #1159, PR #1160, Qew `04784szax`. Compare 13 written midpoint spans and machine edits with pinned Clippy.

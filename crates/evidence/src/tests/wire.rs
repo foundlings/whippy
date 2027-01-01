@@ -35,6 +35,14 @@ fn receiver_adjustment_evidence_survives_the_wire() -> Result<(), serde_json::Er
 }
 
 #[test]
+fn tuple_array_conversion_questions_survive_the_wire() -> Result<(), serde_json::Error> {
+    let want = Want::TupleArrayConversion;
+    let text = serde_json::to_string(&want)?;
+    assert_eq!(serde_json::from_str::<Want>(&text)?, want);
+    Ok(())
+}
+
+#[test]
 fn string_like_indexing_survives_the_wire() -> Result<(), serde_json::Error> {
     let reply = Response::Facts {
         facts: vec![Fact {

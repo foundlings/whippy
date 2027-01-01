@@ -254,6 +254,8 @@ pub enum Want {
     FunctionPointerCast,
     /// Whether a written cast operand retains a resolved function item type.
     FunctionItemCast,
+    /// Whether a written tuple/array projection expression is a same-element conversion.
+    TupleArrayConversion,
     CastSignLoss,
     ClippyIntegerCastOperand,
     ClippyCastSignLoss,

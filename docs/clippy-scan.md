@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 630 names are registered in this build
-and 119 are untracked. Untracked names account for 888
+749 distinct Clippy names. 632 names are registered in this build
+and 117 are untracked. Untracked names account for 860
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,023 | 0 | 1,415 | 0 | 0 |
+| 9,051 | 0 | 1,387 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -29,7 +29,9 @@ Scan the ordinary indexed `ui/` cases in sorted groups of at most 32 using
 in a disposable offline locked package. The importer of the pinned
 `interior_mutable_const.rs` auxiliary runs separately with that path dependency.
 Use edition 2024 unless overridden. Use a test target for an explicit
-`--test` or a line whose trimmed text is `#[test]`. This approximates test inputs.
+`--test`, standalone `--cfg test` or `--cfg=test`, or a line whose trimmed text
+is `#[test]`. The test target approximates these inputs. Explicit test cfg
+still counts as an additional flag because it does not request a harness.
 Keep other compiler flags, auxiliary crates, additional modules, revision selection, target filters
 and specialized Cargo or TOML projects outside the model. No build scripts,
 procedural macros, driver or upstream test commands run on these sources.
@@ -84,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 167 |
+| `untracked` | 164 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -477,7 +479,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::modulo_one` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multi_assignments` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_bound_locations` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::multiple_inherent_impl` | no | 0 | 0 | 15 | 0 | 0 |
+| `clippy::multiple_inherent_impl` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_unsafe_ops_per_block` | yes | 12 | 0 | 15 | 0 | 0 |
 | `clippy::must_use_candidate` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::must_use_unit` | yes | 3 | 0 | 2 | 0 | 0 |
@@ -729,7 +731,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::transmuting_null` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::trim_split_whitespace` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::try_err` | no | 0 | 0 | 11 | 0 | 0 |
-| `clippy::tuple_array_conversions` | no | 0 | 0 | 13 | 0 | 0 |
+| `clippy::tuple_array_conversions` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::type_complexity` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::type_id_on_box` | yes | 5 | 0 | 1 | 0 | 0 |
 | `clippy::type_repetition_in_bounds` | yes | 7 | 0 | 0 | 0 | 0 |

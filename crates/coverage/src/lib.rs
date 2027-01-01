@@ -1007,6 +1007,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::multiple_inherent_impl",
+        status: Status::Partial {
+            gap: "Repeated written inherent blocks on local same-file types, including inline modules and direct test partitions. Aliases, indirect cfg, cross-file identity, first-block notes and nondefault scope settings remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::tuple_array_conversions",
+        status: Status::Partial {
+            gap: "Written ordered projections and single-use destructured bindings with matching inferred shapes and element types. More complex bases, generated expressions and unresolved lengths remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unchecked_time_subtraction",
         status: Status::Partial {
             gap: "Written binary subtraction and resolved standard Sub::sub for standard Instant minus Duration or Duration minus Duration. Proven direct Duration constructor values suppress safe pairs and identify known underflow; named constants, indirect constructor arguments, expanded operators, manual Instant::elapsed, suggestions and unresolved operand types remain unchecked",
