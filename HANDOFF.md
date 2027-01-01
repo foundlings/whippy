@@ -2,6 +2,25 @@
 
 ## Current checkpoint
 
+### Aliases, literals and branches
+
+PRs #1212 through #1215 added 13 indexed matches. Reproduce with
+`python3 scripts/scan_ui.py --verify` using the release binaries.
+The replay retained 9,143 earlier sites and reached 9,156 matches,
+1,282 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` still counts 690 partial
+lints, 142 untracked and zero exact.
+
+- `python3 scripts/check-result-aliases.py` checks resolved aliases
+  and explicit Ok arguments. General closure inference remains open.
+- `python3 scripts/check-path-literals.py` compares escaped literal fixes
+  for Path::join. General generic argument inference remains open.
+- `python3 scripts/check-option-matches.py` checks simple Some and None
+  arms. The analogous Ok and Err arms still need Result-specific checks.
+- `python3 scripts/check-diverging-else.py` checks panic branches, complete
+  exits and single-statement suggestions. Macro expansion, typed divergence
+  and complex edits remain incomplete.
+
 ### Collection keys and conditional process waits
 
 PRs #1207, #1208 and #1209 retain all 9,135 prior matches. Run
@@ -16,7 +35,7 @@ children and transfers. Complex control flow remains incomplete.
 `python3 scripts/check-system_calls.py` checks that discarded IO calls
 remain eligible while the worker resolves possible child results.
 `cargo check --locked --workspace --tests` checks exhaustive evidence
-fixtures including arithmetic. Next check #1204 and #1205.
+fixtures including arithmetic.
 
 ### Write-only collections and array length matches
 

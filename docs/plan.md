@@ -8,8 +8,10 @@
 - [x] #1200, PR #1208, Qew `0478dif5h`. Check waits on both branches after spawning a child.
 - [x] #1203, PR #1207, Qew `0478ejm1u`. Restore exhaustive arithmetic fixtures.
 - [x] #1206, PR #1209, Qew `0478fawb7`. Preserve IO and child candidates independently.
-- [ ] #1204, Qew `0478en0g6`. Resolve large errors through aliases and explicit Ok expressions.
-- [ ] #1205, Qew `0478en7de`. Check borrowed string literals in Path::join.
+- [x] #1204, PR #1215, Qew `0478en0g6`. Resolve large errors through aliases and explicit Ok expressions.
+- [x] #1205, PR #1212, Qew `0478en7de`. Check borrowed string literals in Path::join.
+- [x] #1210, PR #1213, Qew `0478fo1fn`. Check panic and complete branch exits.
+- [x] #1211, PR #1214, Qew `0478fof79`. Suggest map_or for simple Option matches.
 
 ## Volatile access and lint groups
 
