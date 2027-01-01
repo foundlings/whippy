@@ -59,6 +59,9 @@
 - [x] #1333, PR #1336, Qew `047904xdk`. Suggest find_map on standard iterators.
 - [x] #1334, PR #1337, Qew `047905424`. Replace literal character searches with matches.
 - [x] #1335, PR #1338, Qew `047905c5q`. Remove rounding on whole float literals.
+- [x] #1339, PR #1342, Qew `04790x709`. Check standard Rc and Mutex types.
+- [x] #1340, PR #1343, Qew `04790xeg7`. Check visible Error declarations.
+- [x] #1341, PR #1344, Qew `04790xm3p`. Check nested string references before Rust 1.82.
 
 ## Result branches and floating-point expressions
 

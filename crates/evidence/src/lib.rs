@@ -442,6 +442,10 @@ pub enum Want {
     PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
+    /// Whether the declared type implements the standard Error trait.
+    ImplementsError,
+    /// Shared receiver depth and specialization for a standard ToString call.
+    StringReference,
     /// Whether a struct or enum is reachable through public names outside its crate.
     ExportedAdt,
     /// Whether both the trait and implementing type are exported.
@@ -1041,9 +1045,24 @@ pub enum PointerRegions {
     Absent,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct StringReference {
+    pub depth: usize,
+    pub kind: StringKind,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum StringKind {
+    Str,
+    String,
+    CowStr,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    StringReference(Option<StringReference>),
     ForgottenValue(Option<DropKind>),
     MissingTraitMethods(Vec<ProvidedMethod>),
     FullDrain(Option<DrainSequence>),
@@ -1469,6 +1488,7 @@ impl Facts {
             Answer::Type(value) => Some(value),
             Answer::Definition(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1520,6 +1540,7 @@ impl Facts {
             Answer::ManualPopIf(_)
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1569,6 +1590,7 @@ impl Facts {
             Answer::Expansion(value) => Some(value),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1629,6 +1651,7 @@ impl Facts {
                 | Answer::TryErr(_)
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
+                | Answer::StringReference(_)
                 | Answer::ForgottenValue(_)
                 | Answer::MissingTraitMethods(_)
                 | Answer::FullDrain(_)
@@ -1682,6 +1705,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1736,6 +1760,7 @@ impl Facts {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
@@ -1786,6 +1811,7 @@ impl Facts {
             Answer::Constant(value) => Some(*value),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::StringReference(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)

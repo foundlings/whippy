@@ -198,6 +198,9 @@ pub struct File {
     pub exhaustive_items_sites: Vec<whippy_resolved_rules::exhaustive_items::Site>,
     pub missing_inline_in_public_items_sites:
         Vec<whippy_resolved_rules::missing_inline_in_public_items::Site>,
+    pub rc_mutex_sites: Vec<whippy_resolved_rules::rc_mutex::Site>,
+    pub error_impl_error_sites: Vec<whippy_resolved_rules::error_impl_error::Site>,
+    pub inefficient_to_string_sites: Vec<whippy_resolved_rules::inefficient_to_string::Site>,
     pub empty_drop_sites: Vec<whippy_resolved_rules::empty_drop::Site>,
     pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
@@ -462,6 +465,9 @@ impl Extract for File {
         let mut unused_result_ok_sites = Vec::new();
         let mut exhaustive_items_sites = Vec::new();
         let mut missing_inline_in_public_items_sites = Vec::new();
+        let mut rc_mutex_sites = Vec::new();
+        let mut error_impl_error_sites = Vec::new();
+        let mut inefficient_to_string_sites = Vec::new();
         let mut empty_drop_sites = Vec::new();
         let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
@@ -669,6 +675,7 @@ impl Extract for File {
                                 match name.text() {
                                     "next" => filter_map_next_sites.extend(whippy_resolved_rules::filter_map_next::Site::lower(&call)),
                                     "any" => string_lit_chars_any_sites.extend(whippy_resolved_rules::string_lit_chars_any::Site::lower(&call)),
+                                    "to_string" => inefficient_to_string_sites.extend(whippy_resolved_rules::inefficient_to_string::Site::lower(&call)),
                                     "is_file" => filetype_is_file_sites.extend(whippy_resolved_rules::filetype_is_file::Site::lower(&call)),
                                     "cloned" => option_as_ref_cloned_sites.extend(whippy_resolved_rules::option_as_ref_cloned::Site::lower(&call)),
                                     "ok" => unused_result_ok_sites.extend(whippy_resolved_rules::unused_result_ok::Site::lower(&call)),
@@ -761,6 +768,12 @@ impl Extract for File {
                     }
                     if ast::Fn::can_cast(node.kind()) {
                         missing_inline_in_public_items_sites.extend(whippy_resolved_rules::missing_inline_in_public_items::Site::lower(node));
+                    }
+                    if ast::PathType::can_cast(node.kind()) {
+                        rc_mutex_sites.extend(whippy_resolved_rules::rc_mutex::Site::lower(node));
+                    }
+                    if ast::Adt::can_cast(node.kind()) || ast::TypeAlias::can_cast(node.kind()) {
+                        error_impl_error_sites.extend(whippy_resolved_rules::error_impl_error::Site::lower(node));
                     }
                     if ast::Impl::can_cast(node.kind()) {
                         empty_drop_sites.extend(whippy_resolved_rules::empty_drop::Site::lower(node));
@@ -2072,6 +2085,9 @@ impl Extract for File {
             unused_result_ok_sites,
             exhaustive_items_sites,
             missing_inline_in_public_items_sites,
+            rc_mutex_sites,
+            error_impl_error_sites,
+            inefficient_to_string_sites,
             empty_drop_sites,
             let_underscore_untyped_sites,
             panic_in_result_fn_sites,

@@ -444,6 +444,8 @@ pub fn answer(
             ask.span,
             &mut context.exported.borrow_mut(),
         ),
+        Want::ImplementsError => crate::error_impl_error::of(sema, source, ask.span),
+        Want::StringReference => crate::inefficient_to_string::of(sema, source, ask.span),
         Want::ExportedAdt => crate::documentation::exported_adt(
             sema,
             source,
