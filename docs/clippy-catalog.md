@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 734 partial, 0 unsupported and 98 untracked.
+Of 832 driver lints, 0 are exact, 737 partial, 0 unsupported and 95 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -185,7 +185,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::fallible_impl_from` | allow | clippy::nursery | untracked |
 | `clippy::field_reassign_with_default` | warn | clippy::default, clippy::style | partial |
 | `clippy::field_scoped_visibility_modifiers` | allow | clippy::restriction | partial |
-| `clippy::filetype_is_file` | allow | clippy::restriction | untracked |
+| `clippy::filetype_is_file` | allow | clippy::restriction | partial |
 | `clippy::filter_map_bool_then` | warn | clippy::default, clippy::style | partial |
 | `clippy::filter_map_identity` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::filter_map_next` | allow | clippy::pedantic | untracked |
@@ -516,7 +516,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::ok_expect` | warn | clippy::default, clippy::style | partial |
 | `clippy::only_used_in_recursion` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::op_ref` | warn | clippy::default, clippy::style | partial |
-| `clippy::option_as_ref_cloned` | allow | clippy::pedantic | untracked |
+| `clippy::option_as_ref_cloned` | allow | clippy::pedantic | partial |
 | `clippy::option_as_ref_deref` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::option_env_unwrap` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::option_filter_map` | warn | clippy::complexity, clippy::default | partial |
@@ -788,7 +788,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unused_format_specs` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unused_io_amount` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::unused_peekable` | allow | clippy::nursery | partial |
-| `clippy::unused_result_ok` | allow | clippy::restriction | untracked |
+| `clippy::unused_result_ok` | allow | clippy::restriction | partial |
 | `clippy::unused_rounding` | allow | clippy::nursery | untracked |
 | `clippy::unused_self` | allow | clippy::pedantic | partial |
 | `clippy::unused_trait_names` | allow | clippy::restriction | untracked |

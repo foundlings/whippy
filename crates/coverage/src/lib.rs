@@ -359,6 +359,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::filetype_is_file",
+        status: Status::Partial {
+            gap: "Written calls on standard FileType values. Expansions and help notes remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_arithmetic",
         status: Status::Partial {
             gap: "Written runtime primitive f16, f32, f64 and f128 addition, subtraction, multiplication, division, remainder, compound assignment and supported unary negation, including float references and outermost reports. Constant and static initializers, folded unary constants, uncertain types, custom operators and generated macro syntax are unchecked",
@@ -1154,6 +1160,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::non_zero_suggestions",
         status: Status::Partial {
             gap: "Written primitive From conversions on standard NonZero values. Other conversion functions and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_as_ref_cloned",
+        status: Status::Partial {
+            gap: "Written borrowed Option views followed by cloned. Generated chains remain incomplete",
         },
     },
     Lint {
@@ -3230,6 +3242,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unused_peekable",
         status: Status::Partial {
             gap: "Simple standard Peekable bindings and local uses. Complex patterns, escapes and generated bindings remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unused_result_ok",
+        status: Status::Partial {
+            gap: "Direct Result receivers in written semicolon statements. Macro statements and macro receivers remain incomplete",
         },
     },
     Lint {
