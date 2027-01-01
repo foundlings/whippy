@@ -13,6 +13,7 @@ pub struct Site {
     message: Message,
     requirements: Vec<Requirement>,
     maybe_incorrect_edits: Vec<crate::SourceEdit>,
+    machine_edits: Vec<crate::SourceEdit>,
 }
 
 #[derive(Clone, Copy)]
@@ -109,6 +110,7 @@ impl Site {
             message,
             requirements: requirements.into_iter().collect(),
             maybe_incorrect_edits: Vec::new(),
+            machine_edits: Vec::new(),
         }
     }
 
@@ -126,6 +128,22 @@ impl Site {
 
     pub fn maybe_incorrect_edits(&self) -> Option<&[crate::SourceEdit]> {
         (!self.maybe_incorrect_edits.is_empty()).then_some(&self.maybe_incorrect_edits)
+    }
+
+    pub(crate) fn with_machine_edit(
+        mut self,
+        range: TextRange,
+        replacement: impl Into<String>,
+    ) -> Self {
+        self.machine_edits.push(crate::SourceEdit {
+            range,
+            replacement: replacement.into(),
+        });
+        self
+    }
+
+    pub(crate) fn machine_edits(&self) -> Option<&[crate::SourceEdit]> {
+        (!self.machine_edits.is_empty()).then_some(&self.machine_edits)
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -194,6 +212,9 @@ pub(crate) fn range(node: &impl AstNode) -> TextRange {
 /// Narrow dispatch inside the scanner's existing traversal.
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
+    if let Some(site) = crate::manual_string_new::lower(node) {
+        return vec![Some(site)];
+    }
     if let Some(call) = ast::MacroCall::cast(node.clone()) {
         return crate::needless_as_bytes::lower_macro(&call);
     }

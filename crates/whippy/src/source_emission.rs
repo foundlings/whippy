@@ -1097,6 +1097,23 @@ pub(crate) fn append<'a>(
                                 &mut emitted,
                             );
                         }
+                    } else if let Some(edits) = site.machine_edits() {
+                        if item.includes(candidate.range)
+                            && item.enabled(candidate.range, candidate.lint)
+                        {
+                            emit(
+                                root,
+                                item,
+                                &candidate,
+                                Site::ChangesWithPrimarySpans {
+                                    spans: std::slice::from_ref(&candidate.range),
+                                    edits,
+                                    message: candidate.message,
+                                },
+                                diagnostics,
+                                &mut emitted,
+                            );
+                        }
                     } else {
                         semantic.push(candidate);
                     }
