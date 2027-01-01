@@ -21,8 +21,18 @@ fn lowers_option_and_result_predicates_with_reference_patterns() {
     let ok = found.next();
     assert!(some.is_some_and(|site| site.lint().name == "clippy::iter_filter_is_some"));
     assert!(ok.is_some_and(|site| site.lint().name == "clippy::iter_filter_is_ok"));
-    assert!(some.is_some_and(|site| site.question().want == Want::IteratorFilterSome));
-    assert!(ok.is_some_and(|site| site.question().want == Want::IteratorFilterOk));
+    assert!(some.is_some_and(|site| {
+        let question = site.question();
+        question.want == Want::IteratorFilterSome
+            && question.span.start < site.range.start().into()
+            && question.span.end == site.range.end().into()
+    }));
+    assert!(ok.is_some_and(|site| {
+        let question = site.question();
+        question.want == Want::IteratorFilterOk
+            && question.span.start < site.range.start().into()
+            && question.span.end == site.range.end().into()
+    }));
 }
 
 #[test]
