@@ -5,8 +5,8 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::volatile_composites",
-    groups: &["clippy::nursery", "clippy::all", "clippy::default"],
-    default: Level::Warn,
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
 };
 
 const MESSAGE: &str = "volatile operation uses a non-volatile-compatible record";
@@ -23,11 +23,13 @@ impl Site {
         let range = if let Some(call) = ast::CallExpr::cast(node.clone()) {
             let path = ast::PathExpr::cast(call.expr()?.syntax().clone())?;
             let function = path.path()?;
-            if !standard_volatile_function(function.syntax()) {
+            let name = function.segment()?.name_ref()?;
+            if !matches!(name.text(), "read_volatile" | "write_volatile")
+                || !standard_volatile_function(function.syntax())
+            {
                 return None;
             }
-            let expected_args =
-                usize::from(function.segment()?.name_ref()?.text() == "write_volatile") + 1;
+            let expected_args = usize::from(name.text() == "write_volatile") + 1;
             let mut args = call.arg_list()?.args();
             for _ in 0..expected_args {
                 args.next()?;

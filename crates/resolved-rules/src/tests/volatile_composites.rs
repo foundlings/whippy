@@ -71,7 +71,19 @@ fn ignores_unrelated_calls_and_method_lookalikes() {
             ptr.other_method();
         }
     "#;
-    assert!(sites(source).is_empty());
+    let candidates = sites(source);
+    assert_eq!(candidates.len(), 1);
+    for (written, site) in candidates {
+        assert_eq!(written, "NonNull.read_volatile()");
+        let facts = [Fact {
+            ask: site.question(),
+            provenance: Provenance::Source,
+            answer: Answer::Holds(false),
+        }]
+        .into_iter()
+        .collect();
+        assert!(site.check(&facts).is_none());
+    }
 }
 
 #[test]
