@@ -232,6 +232,8 @@ pub mod path_buf_push_overwrite;
 pub mod verbose_file_reads;
 pub mod same_length_and_capacity;
 pub mod single_option_map;
+pub mod coerce_container_to_any;
+pub mod mixed_read_write_in_expression;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

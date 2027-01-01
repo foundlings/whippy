@@ -2610,6 +2610,34 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.any_coercions {
+                if item.includes(site.range)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryReviewEdit(candidate.message, &replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.mixed_accesses {
+                if item.includes(site.range)
+                    && let Some((candidate, message)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

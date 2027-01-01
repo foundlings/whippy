@@ -119,6 +119,8 @@
 - [x] #1451, PR #1453, Qew `0479mxt3v`. Check direct file reads into buffers.
 - [x] #1454, PR #1456, Qew `0479nicgu`. Check equal length and capacity in raw constructors.
 - [x] #1455, PR #1457, Qew `0479nijed`. Check functions mapping Option arguments.
+- [x] #1458, PR #1460, Qew `0479o5w2h`. Check borrowed boxed Any coercions.
+- [x] #1459, PR #1461, Qew `0479o648r`. Check unsequenced reads alongside writes.
 
 ## Result branches and floating-point expressions
 

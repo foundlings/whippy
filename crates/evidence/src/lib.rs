@@ -319,6 +319,8 @@ pub enum Want {
     DirectFileRead,
     /// Whether map operates on a standard Option parameter.
     OptionParameterMap,
+    /// How a reference to a boxed Any coerces to a trait object.
+    BoxedAnyCoercion,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
@@ -1131,9 +1133,18 @@ pub enum RecordFields {
     MissingWithRest(Vec<String>),
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AnyBorrow {
+    Shared,
+    MutableToShared,
+    Mutable,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    AnyBorrow(Option<AnyBorrow>),
     RecordFields(RecordFields),
     StringReference(Option<StringReference>),
     BorrowedComparison(Option<ComparisonEdit>),
@@ -1597,6 +1608,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
@@ -1653,6 +1665,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
@@ -1709,6 +1722,7 @@ impl Facts {
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
@@ -1777,6 +1791,7 @@ impl Facts {
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
+                | Answer::AnyBorrow(_)
                 | Answer::Listed(_)
                 | Answer::SharedIf(_)
                 | Answer::Holds(_)
@@ -1835,6 +1850,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
@@ -1881,6 +1897,7 @@ impl Facts {
     pub fn listed_for(&self, question: Ask) -> Option<&str> {
         match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
+            Answer::AnyBorrow(_) => None,
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
@@ -1950,6 +1967,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::AnyBorrow(_)
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
