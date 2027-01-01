@@ -1,3 +1,4 @@
+pub mod unused_rounding;
 pub mod op_ref;
 pub mod derive_partial_eq_without_eq;
 pub mod literal_string_with_formatting_args;

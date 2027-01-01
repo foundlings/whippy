@@ -6,16 +6,17 @@ use whippy_levels::{Level, Lint};
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::filter_map_next",
     groups: &["clippy::pedantic"],
-    default: Level::Warn,
+    default: Level::Allow,
 };
 
 const MESSAGE: &str = "called `filter_map(..).next()` on an `Iterator`";
 
 pub struct Site {
     pub range: TextRange,
-    pub replacement: String,
+    pub edit: crate::SourceEdit,
     filter_map: TextRange,
-    next: TextRange,
+    msrv: crate::written_msrv::Msrv,
+    pub review: bool,
 }
 
 impl Site {
@@ -39,20 +40,27 @@ impl Site {
         Some(Self {
             range: crate::code_range(call.syntax()),
             filter_map: crate::code_range(filter_map.syntax()),
-            next: crate::code_range(call.syntax()),
-            replacement: format!(
-                "{}.find_map({})",
-                receiver.syntax().text(),
-                argument.syntax().text()
-            ),
+            msrv: crate::written_msrv::inherited(call.syntax())?,
+            review: matches!(receiver, ast::Expr::ParenExpr(_)),
+            edit: crate::SourceEdit {
+                range: crate::code_range(call.syntax()),
+                replacement: format!(
+                    "{}.find_map({})",
+                    receiver.syntax().text(),
+                    argument.syntax().text()
+                ),
+            },
         })
     }
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
         vec![
-            crate::ask(self.filter_map, Want::StandardItem(StandardItem::IteratorMethod)),
-            crate::ask(self.next, Want::StandardItem(StandardItem::IteratorMethod)),
+            crate::ask(
+                self.filter_map,
+                Want::StandardItem(StandardItem::IteratorMethod),
+            ),
+            crate::ask(self.range, Want::StandardItem(StandardItem::IteratorMethod)),
         ]
     }
 
@@ -69,13 +77,14 @@ impl Site {
     }
 
     #[must_use]
-    pub fn supports_msrv(
-        &self,
-        configured: Option<&str>,
-        manifest: Option<(u64, u64)>,
-    ) -> bool {
+    pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        if let crate::written_msrv::Msrv::Explicit(major, minor) = self.msrv {
+            return (major, minor) >= (1, 30);
+        }
         match configured {
-            Some(text) => crate::written_msrv::parse(text).is_some_and(|version| version >= (1, 30)),
+            Some(text) => {
+                crate::written_msrv::parse(text).is_some_and(|version| version >= (1, 30))
+            },
             None => manifest.is_none_or(|version| version >= (1, 30)),
         }
     }

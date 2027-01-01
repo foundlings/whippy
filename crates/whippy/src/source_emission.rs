@@ -1185,6 +1185,55 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.filter_map_next_sites {
+                if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::filter_map_next::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            if site.review {
+                                Site::PrimaryReviewEdit(candidate.message, &site.edit.replacement)
+                            } else {
+                                Site::ChangesWithPrimarySpans {
+                                    spans: std::slice::from_ref(&candidate.range),
+                                    edits: std::slice::from_ref(&site.edit),
+                                    message: candidate.message,
+                                }
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.string_lit_chars_any_sites {
+                if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::string_lit_chars_any::LINT,
+                    )
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&site.edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.empty_drop_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::empty_drop::LINT)

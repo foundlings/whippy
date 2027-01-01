@@ -190,6 +190,8 @@ pub struct File {
     pub while_float_sites: Vec<whippy_resolved_rules::while_float::Site>,
     pub manual_instant_elapsed_sites: Vec<whippy_resolved_rules::manual_instant_elapsed::Site>,
     pub mem_forget_sites: Vec<whippy_resolved_rules::mem_forget::Site>,
+    pub filter_map_next_sites: Vec<whippy_resolved_rules::filter_map_next::Site>,
+    pub string_lit_chars_any_sites: Vec<whippy_resolved_rules::string_lit_chars_any::Site>,
     pub filetype_is_file_sites: Vec<whippy_resolved_rules::filetype_is_file::Site>,
     pub option_as_ref_cloned_sites: Vec<whippy_resolved_rules::option_as_ref_cloned::Site>,
     pub unused_result_ok_sites: Vec<whippy_resolved_rules::unused_result_ok::Site>,
@@ -453,6 +455,8 @@ impl Extract for File {
         let mut while_float_sites = Vec::new();
         let mut manual_instant_elapsed_sites = Vec::new();
         let mut mem_forget_sites = Vec::new();
+        let mut filter_map_next_sites = Vec::new();
+        let mut string_lit_chars_any_sites = Vec::new();
         let mut filetype_is_file_sites = Vec::new();
         let mut option_as_ref_cloned_sites = Vec::new();
         let mut unused_result_ok_sites = Vec::new();
@@ -663,6 +667,8 @@ impl Extract for File {
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                             if let Some(name) = call.name_ref() {
                                 match name.text() {
+                                    "next" => filter_map_next_sites.extend(whippy_resolved_rules::filter_map_next::Site::lower(&call)),
+                                    "any" => string_lit_chars_any_sites.extend(whippy_resolved_rules::string_lit_chars_any::Site::lower(&call)),
                                     "is_file" => filetype_is_file_sites.extend(whippy_resolved_rules::filetype_is_file::Site::lower(&call)),
                                     "cloned" => option_as_ref_cloned_sites.extend(whippy_resolved_rules::option_as_ref_cloned::Site::lower(&call)),
                                     "ok" => unused_result_ok_sites.extend(whippy_resolved_rules::unused_result_ok::Site::lower(&call)),
@@ -729,6 +735,12 @@ impl Extract for File {
                     if let Some((candidate, replacement)) = whippy_syntax_rules::suspicious_xor_used_as_pow::check(node) {
                         let edit = whippy_resolved_rules::SourceEdit { range: candidate.range, replacement };
                         candidate_details.insert(candidates.len(), CandidateDetail::MaybeIncorrectEdits(vec![edit]));
+                        candidates.push(candidate);
+                    }
+                    if let Some(call) = ast::MethodCallExpr::cast(node.clone())
+                        && let Some((candidate, replacement)) = whippy_syntax_rules::unused_rounding::check(&call) {
+                        let edit = whippy_resolved_rules::SourceEdit { range: candidate.range, replacement };
+                        candidate_details.insert(candidates.len(), CandidateDetail::MachineEditsWithRange(vec![edit]));
                         candidates.push(candidate);
                     }
                     if let Some((candidate, replacement)) = whippy_syntax_rules::string_lit_as_bytes::check(node) {
@@ -2053,6 +2065,8 @@ impl Extract for File {
             while_float_sites,
             manual_instant_elapsed_sites,
             mem_forget_sites,
+            filter_map_next_sites,
+            string_lit_chars_any_sites,
             filetype_is_file_sites,
             option_as_ref_cloned_sites,
             unused_result_ok_sites,

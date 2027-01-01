@@ -25,3 +25,12 @@ fn main() {
 if __name__ == "__main__":
     changed = SOURCE.replace("1.30", "1.29")
     reversal(LINT, SOURCE, (11, 12), changed, applicability="MachineApplicable")
+
+    ranges = """#![warn(clippy::filter_map_next)]
+fn main() {
+    let _ = (1..3).filter_map(Some).next();
+    let _ = (1..=3).filter_map(|n| Some(n)).next();
+}
+"""
+    reversal(LINT, ranges, (3, 4), ranges.replace(".filter_map(", ".map("),
+             applicability="MaybeIncorrect")
