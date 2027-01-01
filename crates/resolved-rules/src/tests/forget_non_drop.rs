@@ -117,6 +117,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::HasherConstructor(_)
                 | Want::ImplicitHasher
                 | Want::MissingDebugFields
+                | Want::TightenGuard
+                | Want::TransmuteLayout
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

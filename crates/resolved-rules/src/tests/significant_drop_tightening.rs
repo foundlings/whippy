@@ -40,6 +40,11 @@ fn rejects_shadowing_and_later_guard_access() {
     ] {
         let source = format!("fn f(m: &Mutex<i32>) {{ let g = m.lock().unwrap(); {body} }}");
         let tree = SourceFile::parse(&source, Edition::Edition2021).tree();
-        assert!(tree.syntax().descendants().all(|node| super::Site::lower(&node).is_none()), "{body}");
+        assert!(
+            tree.syntax()
+                .descendants()
+                .all(|node| super::Site::lower(&node).is_none()),
+            "{body}"
+        );
     }
 }

@@ -27,7 +27,7 @@ impl Site {
     }
 
     #[must_use]
-    pub const fn ask(&self) -> Ask {
+    pub fn ask(&self) -> Ask {
         crate::ask(self.range, Want::TransmuteLayout)
     }
 
@@ -44,9 +44,9 @@ impl Site {
             UndefinedLayout::Into(to) => {
                 format!("transmute into `{to}` which has an undefined layout")
             },
-            UndefinedLayout::Both { from, to } => format!(
-                "transmute from `{from}` to `{to}`, both of which have an undefined layout"
-            ),
+            UndefinedLayout::Both { from, to } => {
+                format!("transmute from `{from}` to `{to}`, both of which have an undefined layout")
+            },
         };
         Some((
             Candidate {

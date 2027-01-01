@@ -24,14 +24,14 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     if input.contains_unknown() || output.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    let Some((from, to)) = pair_layouts(sema, input, output) else {
+    let Some((from, to)) = pair_layouts(sema, input.clone(), output.clone()) else {
         return Ok(Answer::UndefinedLayout(None));
     };
     if from.ty == to.ty || (!from.unordered && !to.unordered) {
         return Ok(Answer::UndefinedLayout(None));
     }
     let target = sema
-        .scope(expression.syntax())
+        .scope(call.syntax())
         .ok_or(Reason::Unresolved)?
         .krate()
         .to_display_target(sema.db);
@@ -54,7 +54,9 @@ fn pair_layouts<'db>(
     mut from: Type<'db>,
     mut to: Type<'db>,
 ) -> Option<(PairLayout<'db>, PairLayout<'db>)> {
+    let mut remaining = 32_u8;
     loop {
+        remaining = remaining.checked_sub(1)?;
         from = peel_wrappers(sema, from)?;
         to = peel_wrappers(sema, to)?;
         if from.contains_unknown()
@@ -79,8 +81,8 @@ fn pair_layouts<'db>(
     let (Adt::Struct(from_record), Adt::Struct(to_record)) = (from.as_adt()?, to.as_adt()?) else {
         return None;
     };
-    let from_fields = from.fields(sema.db).collect::<Vec<_>>();
-    let to_fields = to.fields(sema.db).collect::<Vec<_>>();
+    let from_fields = from.fields(sema.db);
+    let to_fields = to.fields(sema.db);
     if from_fields.len() != 2
         || to_fields.len() != 2
         || from_fields.iter().any(|(_, field)| !primitive(field))
@@ -100,7 +102,7 @@ fn pair_layouts<'db>(
 }
 
 fn peel_wrappers<'db>(sema: &Sema<'db>, mut ty: Type<'db>) -> Option<Type<'db>> {
-    loop {
+    for _ in 0..32 {
         if ty.contains_unknown() || ty.is_raw_ptr() || boxed(sema, &ty) {
             return None;
         }
@@ -110,12 +112,13 @@ fn peel_wrappers<'db>(sema: &Sema<'db>, mut ty: Type<'db>) -> Option<Type<'db>> 
         let Adt::Struct(_) = ty.as_adt()? else {
             return None;
         };
-        let fields = ty.fields(sema.db).collect::<Vec<_>>();
+        let fields = ty.fields(sema.db);
         if fields.len() != 1 {
             return Some(ty);
         }
         ty = fields.into_iter().next()?.1;
     }
+    None
 }
 
 fn primitive(ty: &Type<'_>) -> bool {

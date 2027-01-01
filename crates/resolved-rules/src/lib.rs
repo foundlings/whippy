@@ -238,6 +238,8 @@ pub mod significant_drop_in_scrutinee;
 pub mod uninhabited_references;
 pub mod implicit_hasher;
 pub mod missing_fields_in_debug;
+pub mod significant_drop_tightening;
+pub mod transmute_undefined_repr;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

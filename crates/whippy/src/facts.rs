@@ -61,6 +61,8 @@ pub struct File {
     pub empty_referents: Vec<whippy_resolved_rules::uninhabited_references::Site>,
     pub implicit_hashers: Vec<whippy_resolved_rules::implicit_hasher::Site>,
     pub debug_fields: Vec<whippy_resolved_rules::missing_fields_in_debug::Site>,
+    pub guard_lifetimes: Vec<whippy_resolved_rules::significant_drop_tightening::Site>,
+    pub transmute_layouts: Vec<whippy_resolved_rules::transmute_undefined_repr::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -438,6 +440,8 @@ impl Extract for File {
         let mut empty_referents = Vec::new();
         let mut implicit_hashers = Vec::new();
         let mut debug_fields = Vec::new();
+        let mut guard_lifetimes = Vec::new();
+        let mut transmute_layouts = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1084,6 +1088,8 @@ impl Extract for File {
                     empty_referents.extend(whippy_resolved_rules::uninhabited_references::Site::lower(node));
                     implicit_hashers.extend(whippy_resolved_rules::implicit_hasher::Site::lower(node));
                     debug_fields.extend(whippy_resolved_rules::missing_fields_in_debug::Site::lower(node));
+                    guard_lifetimes.extend(whippy_resolved_rules::significant_drop_tightening::Site::lower(node));
+                    transmute_layouts.extend(whippy_resolved_rules::transmute_undefined_repr::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2163,6 +2169,8 @@ impl Extract for File {
             empty_referents,
             implicit_hashers,
             debug_fields,
+            guard_lifetimes,
+            transmute_layouts,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

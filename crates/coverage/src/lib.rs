@@ -3197,6 +3197,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::significant_drop_tightening",
+        status: Status::Partial {
+            gap: "Written local mutex guards with direct method uses or copied dereferences. Other guards and control flow remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_undefined_repr",
+        status: Status::Partial {
+            gap: "Concrete pairs with references and single-field wrappers. Raw pointers and generic layouts remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",
