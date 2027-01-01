@@ -84,6 +84,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::ReceiverAdjustment(_)
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)

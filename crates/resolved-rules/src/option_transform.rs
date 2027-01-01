@@ -400,6 +400,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NumericFallback
                 | Want::IteratorFilterSome
                 | Want::IteratorFilterOk
+                | Want::VolatileRecord
                 | Want::IntegerCastTarget
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions

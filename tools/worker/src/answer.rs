@@ -326,6 +326,7 @@ pub fn answer(
         Want::IteratorFilterOk => {
             crate::iterator_filter::Predicate::Ok.answer(sema, source, ask.span)
         },
+        Want::VolatileRecord => crate::volatile_record::of(sema, source, ask.span),
         Want::IntegerCastTarget => crate::integer_cast_target::of(sema, source, ask.span),
         Want::OptionIfLetExtraction => crate::question_mark_if_let::option(sema, source, ask.span),
         Want::ResultIfLetPropagation => crate::question_mark_if_let::result(sema, source, ask.span),

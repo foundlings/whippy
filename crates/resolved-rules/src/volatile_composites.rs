@@ -22,11 +22,12 @@ impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let range = if let Some(call) = ast::CallExpr::cast(node.clone()) {
             let path = ast::PathExpr::cast(call.expr()?.syntax().clone())?;
-            let function = path.path()?.syntax();
-            if !standard_volatile_function(function) {
+            let function = path.path()?;
+            if !standard_volatile_function(function.syntax()) {
                 return None;
             }
-            let expected_args = usize::from(function.text().to_string().contains("write_volatile")) + 1;
+            let expected_args =
+                usize::from(function.segment()?.name_ref()?.text() == "write_volatile") + 1;
             let mut args = call.arg_list()?.args();
             for _ in 0..expected_args {
                 args.next()?;
@@ -36,7 +37,8 @@ impl Site {
             }
             call.syntax().text_range()
         } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-            let name = call.name_ref()?.text();
+            let name_ref = call.name_ref()?;
+            let name = name_ref.text();
             if !matches!(name, "read_volatile" | "write_volatile") {
                 return None;
             }

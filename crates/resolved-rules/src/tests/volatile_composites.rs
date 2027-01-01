@@ -5,7 +5,10 @@ fn sites(source: &str) -> Vec<(String, super::Site)> {
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     tree.syntax()
         .descendants()
-        .filter_map(|node| super::Site::lower(&node).map(|site| (site, tree.syntax().text().slice(site.range).to_string())))
+        .filter_map(|node| {
+            super::Site::lower(&node)
+                .map(|site| (site, tree.syntax().text().slice(site.range).to_string()))
+        })
         .map(|(site, written)| (written, site))
         .collect()
 }
@@ -37,8 +40,11 @@ fn lowers_direct_volatile_access_forms() -> Result<(), &'static str> {
 
 #[test]
 fn requires_record_evidence_and_reports_the_type_name() -> Result<(), &'static str> {
-    let source = "unsafe { ptr.read_volatile() }";
-    let (_, site) = sites(source).into_iter().next().ok_or("expected volatile call")?;
+    let source = "fn f() { unsafe { ptr.read_volatile() } }";
+    let (_, site) = sites(source)
+        .into_iter()
+        .next()
+        .ok_or("expected volatile call")?;
     assert!(site.check(&Facts::default()).is_none());
     let facts = [Fact {
         ask: site.question(),
@@ -66,4 +72,10 @@ fn ignores_unrelated_calls_and_method_lookalikes() {
         }
     "#;
     assert!(sites(source).is_empty());
+}
+
+#[test]
+fn nursery_only() {
+    assert_eq!(super::LINT.default, whippy_levels::Level::Allow);
+    assert_eq!(super::LINT.groups, &["clippy::nursery"]);
 }

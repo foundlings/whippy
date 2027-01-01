@@ -123,6 +123,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::IteratorFilterSome
                         | Want::IteratorFilterOk
+                        | Want::VolatileRecord
                         | Want::IntegerCastTarget
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
