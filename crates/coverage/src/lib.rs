@@ -389,6 +389,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_on_empty_collections",
+        status: Status::Partial {
+            gap: "Selected empty array and Option iterator calls including written assertion arguments. General type unification and generated calls remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::manual_assert_eq",
         status: Status::Partial {
             gap: "Written standard assert and debug_assert equality or inequality conditions with worker-proven Debug and Sized operands, including primitives and direct same-package function calls. Two-part machine-applicable edits replace the macro suffix and comparison separator. Explicit messages, const contexts, raw pointers, byte-slice-like operands, non-Debug types and inequalities with constant operands are excluded. Nested or parenthesized comparisons, indirect calls, const-function evaluation and generated assertions remain unchecked",
@@ -1136,6 +1142,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::str_split_at_newline",
         status: Status::Partial {
             gap: "Written trim and split chains with literal newlines. Constant evaluation and macro receivers remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::str_to_string",
+        status: Status::Partial {
+            gap: "Direct string slice conversions and selected inferred function items. Complex coercions and expansions remain incomplete",
         },
     },
     Lint {
@@ -3122,6 +3134,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_struct_initialization",
         status: Status::Partial {
             gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unused_peekable",
+        status: Status::Partial {
+            gap: "Simple standard Peekable bindings and local uses. Complex patterns, escapes and generated bindings remain incomplete",
         },
     },
     Lint {

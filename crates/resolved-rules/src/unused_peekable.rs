@@ -1,5 +1,5 @@
 use crate::ask;
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -23,6 +23,11 @@ impl Site {
         let ast::Pat::IdentPat(binding) = statement.pat()? else {
             return None;
         };
+        if node.next_sibling().is_none()
+            || matches!(statement.initializer()?, ast::Expr::MacroExpr(_))
+        {
+            return None;
+        }
         let name = binding.name()?;
         let range = statement.syntax().text_range();
         Some(Self {
@@ -39,10 +44,12 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.question.span, self.question.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.identifier,
-            message: "`peek` never called on `Peekable` iterator",
-        })
+        facts
+            .holds(self.question.span, self.question.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.identifier,
+                message: "`peek` never called on `Peekable` iterator",
+            })
     }
 }

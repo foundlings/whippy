@@ -1,69 +1,77 @@
+//! Trace simple locals by definition, including shadowing and macro uses.
 use crate::{answer::node, extraction::Sema};
-use ra_ap_hir::{ModuleDef, PathResolution};
+use ra_ap_ide_db::{
+    defs::Definition,
+    search::{FileReferenceNode, SearchScope},
+};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
+fn ordinary_use(sema: &Sema<'_>, path: ast::PathExpr) -> bool {
+    let Some(parent) = path.syntax().parent() else {
+        return false;
+    };
+    if let Some(method) = ast::MethodCallExpr::cast(parent.clone()) {
+        if !method
+            .receiver()
+            .is_some_and(|recv| recv.syntax() == path.syntax())
+        {
+            return false;
+        }
+        return method
+            .name_ref()
+            .is_some_and(|name| name.text() != "by_ref")
+            && matches!(
+                crate::iterator_maps::method_owner(sema, &method),
+                Ok(Some(crate::iterator_maps::Container::Iterator))
+            );
+    }
+    if let Some(reference) = ast::RefExpr::cast(parent.clone()) {
+        return reference.mut_token().is_none();
+    }
+    if let Some(for_expr) = ast::ForExpr::cast(parent) {
+        return for_expr
+            .iterable()
+            .is_some_and(|it| it.syntax() == path.syntax());
+    }
+    false
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    let statement = node::<ast::LetStmt>(source, span).ok_or(Reason::NoNode)?;
-    let Some(ast::Pat::IdentPat(binding)) = statement.pat() else {
+    let stmt = node::<ast::LetStmt>(source, span).ok_or(Reason::NoNode)?;
+    let Some(ast::Pat::IdentPat(binding)) = stmt.pat() else {
         return Ok(Answer::Holds(false));
     };
-    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
-    let ty = local.ty(sema.db);
-    let Some(adt) = ty.as_adt() else {
-        return Ok(Answer::Holds(false));
-    };
-    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
-        != Some("iter::adapters::peekable::Peekable")
+    let init = stmt.initializer().ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&init)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if (ty.is_reference() && !ty.is_mutable_reference())
+        || !crate::iterator_maps::canonical_type(
+            sema,
+            &ty.strip_references(),
+            "iter::adapters::peekable::Peekable",
+        )
     {
         return Ok(Answer::Holds(false));
     }
-    let Some(block) = statement
-        .syntax()
-        .ancestors()
-        .skip(1)
-        .find_map(ast::BlockExpr::cast)
-    else {
-        return Ok(Answer::Holds(false));
-    };
-    let Some(list) = block.stmt_list() else {
-        return Ok(Answer::Holds(false));
-    };
-    let statements: Vec<_> = list.statements().collect();
-    let Some(index) = statements
-        .iter()
-        .position(|candidate| candidate.syntax() == statement.syntax())
-    else {
-        return Ok(Answer::Holds(false));
-    };
-    if index + 1 == statements.len() && block.tail_expr().is_none() {
-        return Ok(Answer::Holds(false));
-    }
-    let binding_name = binding.name().ok_or(Reason::NoNode)?.text().to_string();
-    let mut saw_iterator_use = false;
-    for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
-        let Some(written) = path.path() else { continue };
-        if !written.as_single_name_ref().is_some_and(|name| name.text() == binding_name) {
-            continue;
-        }
-        if sema.resolve_path(&written) != Some(PathResolution::Local(local)) {
-            continue;
-        }
-        let Some(call) = path.syntax().ancestors().skip(1).find_map(ast::MethodCallExpr::cast) else {
-            return Ok(Answer::Holds(false));
-        };
-        let method = call.name_ref().ok_or(Reason::NoNode)?.text();
-        if matches!(method, "peek" | "peek_mut" | "next_if" | "next_if_eq") {
-            return Ok(Answer::Holds(false));
-        }
-        if method != "next" && method != "by_ref" {
-            return Ok(Answer::Holds(false));
-        }
-        if method == "by_ref" {
-            continue;
-        }
-        // Iterator use alone leaves the Peekable wrapper unnecessary.
-        saw_iterator_use = true;
-    }
-    Ok(Answer::Holds(saw_iterator_use))
+    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let scope = SearchScope::single_file(sema.original_range(stmt.syntax()).file_id);
+    let mut escapes = false;
+    Definition::Local(local)
+        .usages(sema)
+        .in_scope(&scope)
+        .search(&mut |_, reference| {
+            escapes = match reference.name {
+                FileReferenceNode::NameRef(name) => !name
+                    .syntax()
+                    .ancestors()
+                    .find_map(ast::PathExpr::cast)
+                    .is_some_and(|p| ordinary_use(sema, p)),
+                _ => true,
+            };
+            escapes
+        });
+    Ok(Answer::Holds(!escapes))
 }

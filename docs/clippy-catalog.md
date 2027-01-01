@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 715 partial, 0 unsupported and 117 untracked.
+Of 832 driver lints, 0 are exact, 718 partial, 0 unsupported and 114 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -279,7 +279,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::iter_not_returning_iterator` | allow | clippy::pedantic | untracked |
 | `clippy::iter_nth` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_nth_zero` | warn | clippy::default, clippy::style | partial |
-| `clippy::iter_on_empty_collections` | allow | clippy::nursery | untracked |
+| `clippy::iter_on_empty_collections` | allow | clippy::nursery | partial |
 | `clippy::iter_on_single_items` | allow | clippy::nursery | untracked |
 | `clippy::iter_out_of_bounds` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::iter_over_hash_type` | allow | clippy::restriction | partial |
@@ -666,7 +666,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::std_instead_of_alloc` | allow | clippy::restriction | untracked |
 | `clippy::std_instead_of_core` | allow | clippy::restriction | untracked |
 | `clippy::str_split_at_newline` | allow | clippy::pedantic | partial |
-| `clippy::str_to_string` | allow | clippy::restriction | untracked |
+| `clippy::str_to_string` | allow | clippy::restriction | partial |
 | `clippy::string_add` | allow | clippy::restriction | partial |
 | `clippy::string_add_assign` | allow | clippy::pedantic | partial |
 | `clippy::string_extend_chars` | warn | clippy::default, clippy::style | partial |
@@ -787,7 +787,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unused_enumerate_index` | warn | clippy::default, clippy::style | partial |
 | `clippy::unused_format_specs` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unused_io_amount` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::unused_peekable` | allow | clippy::nursery | untracked |
+| `clippy::unused_peekable` | allow | clippy::nursery | partial |
 | `clippy::unused_result_ok` | allow | clippy::restriction | untracked |
 | `clippy::unused_rounding` | allow | clippy::nursery | untracked |
 | `clippy::unused_self` | allow | clippy::pedantic | partial |
