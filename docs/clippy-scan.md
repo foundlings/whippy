@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 731 names are registered in this build
-and 18 are untracked. Untracked names account for 116
+749 distinct Clippy names. 733 names are registered in this build
+and 16 are untracked. Untracked names account for 111
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,826 | 0 | 612 | 0 | 0 |
+| 9,831 | 0 | 607 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 55 |
+| `untracked` | 53 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -644,7 +644,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::reversed_empty_ranges` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::same_functions_in_if_condition` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::same_item_push` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::same_length_and_capacity` | no | 0 | 0 | 2 | 0 | 0 |
+| `clippy::same_length_and_capacity` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::same_name_method` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::search_is_some` | yes | 114 | 0 | 0 | 0 | 0 |
 | `clippy::seek_from_current` | yes | 1 | 0 | 0 | 0 | 0 |
@@ -673,7 +673,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::single_element_loop` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::single_match` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_match_else` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::single_option_map` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::single_option_map` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::single_range_in_vec_init` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::size_of_in_element_count` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::size_of_ref` | yes | 3 | 0 | 0 | 0 | 0 |

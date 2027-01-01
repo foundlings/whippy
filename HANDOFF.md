@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Raw constructors and Option mapping
+
+PRs #1456 and #1457 add five indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,831 matches, 607 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 784 partial lints, 48 untracked and zero exact.
+
+- `python3 scripts/check-same-length-and-capacity.py` checks repeated values and custom constructors.
+- `python3 scripts/check-single-option-map.py` checks Option arguments and forwarding closures.
+
+Generated code and arbitrary expression equivalence remain outside the verified coverage.
+
 ### Debug formatting and file reads
 
 PRs #1452 and #1453 add five indexed matches.
