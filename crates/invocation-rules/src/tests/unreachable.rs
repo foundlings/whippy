@@ -1,0 +1,14 @@
+use super::{NAMES, check};
+use crate::example;
+use whippy_evidence::Origin;
+
+#[test]
+fn reports_only_the_standard_macro() {
+    let invocation = example(false);
+    assert_eq!(NAMES, ["unreachable"]);
+    assert!(check(&invocation, Origin::Builtin, "std::unreachable").is_some());
+    assert!(check(&invocation, Origin::Builtin, "core::unreachable").is_some());
+    assert!(check(&invocation, Origin::Local, "std::unreachable").is_none());
+    assert!(check(&invocation, Origin::Builtin, "crate::unreachable").is_none());
+    assert!(check(&invocation, Origin::Builtin, "std::unimplemented").is_none());
+}
