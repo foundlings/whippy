@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Guard lifetimes and unordered layouts
+
+PRs #1472 and #1473 add ten indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,872 matches, 566 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-significant-drop-tightening.py` checks early drops and merged statements.
+- `python3 scripts/check-transmute-undefined-repr.py` checks directional layout diagnostics.
+
+Other guard types and generic layout comparisons remain outside the verified coverage.
+
 ### Hash collection inputs and Debug fields
 
 PRs #1468 and #1469 add seven indexed matches.

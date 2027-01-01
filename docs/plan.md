@@ -125,6 +125,8 @@
 - [x] #1463, PR #1465, Qew `0479p391v`. Check references to empty enums.
 - [x] #1466, PR #1468, Qew `0479ps2db`. Check hashers on public function parameters.
 - [x] #1467, PR #1469, Qew `0479psa47`. Check omitted Debug fields.
+- [x] #1470, PR #1472, Qew `0479qui3y`. Check mutex guard lifetimes.
+- [x] #1471, PR #1473, Qew `0479qur2u`. Check transmutes between unordered structs.
 
 ## Result branches and floating-point expressions
 
