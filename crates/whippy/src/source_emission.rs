@@ -304,7 +304,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::SourceMessage(&format!(
+                        Site::PrimaryMessage(&format!(
                             "this `unsafe` block contains {count} unsafe operations, expected only one"
                         )),
                         diagnostics,
@@ -1357,7 +1357,14 @@ pub(crate) fn append<'a>(
                     root,
                     item,
                     &candidate,
-                    Site::SourceEdit(candidate.message, replacement),
+                    Site::ChangesWithPrimarySpans {
+                        spans: std::slice::from_ref(&candidate.range),
+                        edits: &[whippy_resolved_rules::SourceEdit {
+                            range: candidate.range,
+                            replacement: replacement.clone(),
+                        }],
+                        message: candidate.message,
+                    },
                     diagnostics,
                     &mut emitted,
                 );

@@ -2479,7 +2479,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::multiple_unsafe_ops_per_block",
         status: Status::Partial {
-            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Exact Clippy parity for macro expansion, inline assembly, union fields, raw-address projections and operation attribution remains unanswered",
+            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Raw addresses of plain struct fields count an explicit raw pointer dereference or mutable static base once. Exact Clippy parity for macro expansion, inline assembly, union fields, adjusted raw-address projections and operation attribution remains unanswered",
         },
     },
     Lint {

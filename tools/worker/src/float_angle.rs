@@ -28,8 +28,12 @@ pub fn check(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
         | (ast::Expr::Literal(literal), ast::Expr::PathExpr(path)) => (path, literal),
         _ => return Ok(Answer::Holds(false)),
     };
-    let ast::LiteralKind::FloatNumber(number) = literal.kind() else {
-        return Ok(Answer::Holds(false));
+    let n = match literal.kind() {
+        ast::LiteralKind::FloatNumber(number) => number.split_into_parts().0.replace('_', ""),
+        ast::LiteralKind::IntNumber(number) if matches!(number.suffix(), Some("f32" | "f64")) => {
+            number.value_string()
+        },
+        _ => return Ok(Answer::Holds(false)),
     };
     let Some(PathResolution::Def(definition @ ModuleDef::Const(_))) =
         sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
@@ -39,7 +43,6 @@ pub fn check(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     let Some(path) = crate::definition::builtin_path(sema.db, definition) else {
         return Ok(Answer::Holds(false));
     };
-    let n = number.split_into_parts().0.replace('_', "");
     let exact = if path.ends_with("f32::consts::PI") {
         n.parse::<f32>()
             .is_ok_and(|v| v.to_bits() == 180f32.to_bits())
