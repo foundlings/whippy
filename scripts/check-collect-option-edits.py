@@ -122,7 +122,7 @@ def compare(folder, root, source, lint, lines):
 def main():
     for lint, source, lines, kind in (
         ("clippy::needless_collect", NEEDLESS_COLLECT, (7, 8, 9, 10), "MachineApplicable"),
-        ("clippy::option_if_let_else", OPTION_IF_LET_ELSE, (3, 6, 13, 16), "MaybeIncorrect"),
+        ("clippy::option_if_let_else", OPTION_IF_LET_ELSE, (3, 6, 14, 17), "MaybeIncorrect"),
     ):
         with TemporaryDirectory(dir="scratch") as directory:
             folder = Path(directory).resolve()
