@@ -2291,6 +2291,18 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::implied_bounds_in_impls::Site::questions),
         );
         questions.extend(
+            file.nonnull_macros
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.boxed_returns
                 .iter()
                 .filter(|site| {

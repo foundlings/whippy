@@ -913,7 +913,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::declare_interior_mutable_const",
         status: Status::Partial {
-            gap: "Written constants with a resolved standard cell or atomic type. Recognizes active Cell constructors in direct Self and associated-type initializers. Indirect constants, macro expansions, aliases, full constant evaluation and fixes remain unchecked",
+            gap: "Written constants with a resolved standard cell or atomic type. Recognizes active Cell constructors in direct Self and associated-type initializers. Also checks union fields and active variants reached through associated constants. General expansions, full constant evaluation and fixes remain incomplete",
         },
     },
     Lint {
@@ -3193,7 +3193,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonnull_unchecked_on_box_ptr",
         status: Status::Partial {
-            gap: "Direct written nested calls resolved to standard NonNull::new_unchecked and Box::into_raw, including aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Generated calls, intervening calls, package MSRV and suggestions remain unchecked",
+            gap: "Direct written nested calls resolved to standard NonNull::new_unchecked and Box::into_raw, including aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Selected local identity macro wrappers support whole-block replacements. General generated calls, intervening calls, package MSRV and other suggestions remain incomplete",
         },
     },
     Lint {

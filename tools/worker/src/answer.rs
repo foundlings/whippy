@@ -288,6 +288,7 @@ pub fn answer(
         Want::StandardTrait(standard) => {
             crate::standard_trait::of(sema, source, ask.span, standard)
         },
+        Want::NonNullIdentity => crate::nonnull_identity::of(sema, source, ask.span),
         Want::SmallBoxReturn => crate::unnecessary_box_returns::of(sema, source, ask.span),
         Want::ReferenceBinding => crate::ref_binding_to_reference::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),

@@ -136,6 +136,81 @@ fn path_name(expression: ast::Expr) -> Option<String> {
     Some(path.path()?.segment()?.name_ref()?.text().to_owned())
 }
 
+/// A local declarative identity macro around a standard NonNull conversion.
+#[derive(Clone, Copy)]
+pub struct MacroSite {
+    pub range: ra_ap_syntax::TextRange,
+    ask: Ask,
+}
+
+impl MacroSite {
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let range = if let Some(block) = ast::BlockExpr::cast(node.clone()) {
+            let start = block.unsafe_token()?.text_range().start();
+            let list = block.stmt_list()?;
+            if list.statements().next().is_some() {
+                return None;
+            }
+            let tail = list.tail_expr()?;
+            match tail {
+                ast::Expr::MacroExpr(_) => {},
+                ast::Expr::CallExpr(call)
+                    if matches!(call.arg_list()?.args().next()?, ast::Expr::MacroExpr(_)) => {},
+                _ => return None,
+            }
+            ra_ap_syntax::TextRange::new(start, node.text_range().end())
+        } else {
+            let call = ast::MacroCall::cast(node.clone())?;
+            let tree = call.token_tree()?;
+            let mut input = tree
+                .syntax()
+                .children_with_tokens()
+                .filter(|part| !part.kind().is_trivia());
+            input.next()?;
+            let keyword = input.next()?;
+            if keyword.kind() != ra_ap_syntax::SyntaxKind::UNSAFE_KW {
+                return None;
+            }
+            let body = input.next()?.into_node()?;
+            if !ast::TokenTree::can_cast(body.kind()) || input.count() != 1 {
+                return None;
+            }
+            ra_ap_syntax::TextRange::new(keyword.text_range().start(), body.text_range().end())
+        };
+        let text = node.text().to_string();
+        if !text.contains("new_unchecked")
+            || !text.contains("into_raw")
+            || !crate::msrv::supports_at(node, (1, 99))
+        {
+            return None;
+        }
+        Some(Self {
+            range,
+            ask: crate::range_context::ask(node.text_range(), Want::NonNullIdentity),
+        })
+    }
+
+    pub fn ask(self) -> Ask {
+        self.ask
+    }
+
+    pub fn check(self, facts: &Facts) -> Option<(Candidate, String)> {
+        let whippy_evidence::Answer::Listed(Some(text)) =
+            facts.answer(self.ask.span, self.ask.want)?
+        else {
+            return None;
+        };
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "use of `NonNull::new_unchecked` with `Box::into_raw`",
+            },
+            text.clone(),
+        ))
+    }
+}
+
 #[path = "tests/nonnull_unchecked_on_box_ptr.rs"]
 #[cfg(test)]
 mod tests;
