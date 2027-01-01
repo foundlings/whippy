@@ -53,23 +53,20 @@ fn no_active_uses(
 ) -> Result<bool, Reason> {
     let current_file = sema.original_range(source.syntax()).file_id;
     let range = ra_ap_syntax::TextRange::new(span.start.into(), span.end.into());
-    for (file, references) in definition.usages(sema).all() {
-        for reference in references {
-            if file.file_id(sema.db) == current_file && reference.range == range {
-                continue;
-            }
-            let Some(node) = reference.name.syntax().into_node() else {
-                return Err(Reason::Unresolved);
-            };
-            if matches!(sema.hir_file_for(&node), HirFileId::MacroFile(_)) {
-                return Err(Reason::Unresolved);
-            }
-            if !same_impl_owner(sema, &node, target)? {
-                return Ok(false);
-            }
+    let mut result = Ok(true);
+    definition.usages(sema).search(&mut |file, reference| {
+        if file == current_file && reference.range == range {
+            return false;
         }
-    }
-    Ok(true)
+        result = match reference.name.syntax().into_node() {
+            Some(node) if !matches!(sema.hir_file_for(&node), HirFileId::MacroFile(_)) => {
+                same_impl_owner(sema, &node, target)
+            },
+            Some(_) | None => Err(Reason::Unresolved),
+        };
+        !matches!(result, Ok(true))
+    });
+    result
 }
 
 fn struct_is_dormant(
