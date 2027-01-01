@@ -685,7 +685,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
-            gap: "Source only; macro arguments and definitions are not checked",
+            gap: "Written nested if statements, with machine-applicable edits for plain multiline conditions. Macro expansions and edits for let chains and ambiguous source layout remain unchecked",
         },
     },
     Lint {
@@ -1309,7 +1309,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::identity_op",
         status: Status::Partial {
-            gap: "Written primitive integer arithmetic and bitwise identities with direct operands. Expanded operators, named constants, target-dependent limits and fixes are incomplete",
+            gap: "Written primitive integer arithmetic and bitwise identities with direct operands, including multiplication-by-one edits retaining resolved constant paths. Expanded operators, target-dependent limits and other fixes remain incomplete",
         },
     },
     Lint {

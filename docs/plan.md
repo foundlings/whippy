@@ -9,6 +9,10 @@
 
 - [x] #1126, PR #1127, Qew `0477uyz23`. Match written empty enum diagnostics and verify served variant edits.
 - [x] #1125, PR #1128, Qew `0477uyrab`. Match runtime method inequalities and their paired edits, preserving constant operand exclusions.
+- [x] #1136, PR #1140, Qew `0477xvc3g`. Land exact multiline nested-if edit parts.
+- [x] #1137, PR #1141, Qew `0477xvj8u`. Land edits for resolved integer identity products.
+- [ ] #1138, PR #1142, Qew `0477y1ue2`. Prove direct IntoIterator receiver adjustments, including block-local implementations.
+- [x] #1139, PR #1143, Qew `0477z7z89`. Land the exhaustive dormant query fixtures.
 - [x] #1121, PR #1135, Qew `0477tt2g4`. Prove dormant tuple structs and inherent methods with resolved reachability.
 - [ ] #1136, Qew `0477xvc3g`. Match the three-part edit for a written plain nested if.
 - [ ] #1137, Qew `0477xvj8u`. Match multiplication-by-one replacements for integer constants.
