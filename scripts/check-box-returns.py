@@ -33,13 +33,15 @@ mod own {
 }
 #[allow(clippy::unnecessary_box_returns)]
 fn exempt() -> Box<i8> { Box::new(7) }
+fn edge(x: Box<[u8; 128]>) -> Box<[u8; 128]> { x }
+fn beyond(x: Box<[u8; 129]>) -> Box<[u8; 129]> { x }
 fn main() {}
 """
 
 
 def main():
-    reversal(LINT, SOURCE, (3, 10, 12, 13, 14),
-             SOURCE.replace("fn count", "fn boxed_count"), (3, 10, 13, 14),
+    reversal(LINT, SOURCE, (3, 10, 12, 13, 14, 27),
+             SOURCE.replace("fn count", "fn boxed_count"), (3, 10, 13, 14, 27),
              applicability="Unspecified")
     default = SOURCE.split("\n", 1)[1]
     with TemporaryDirectory(dir="scratch") as directory:
