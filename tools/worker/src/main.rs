@@ -139,6 +139,8 @@ mod single_option_map;
 mod coerce_container_to_any;
 mod significant_drop_in_scrutinee;
 mod uninhabited_references;
+mod implicit_hasher;
+mod missing_fields_in_debug;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

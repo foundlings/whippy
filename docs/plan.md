@@ -123,6 +123,8 @@
 - [x] #1459, PR #1461, Qew `0479o648r`. Check unsequenced reads alongside writes.
 - [x] #1462, PR #1464, Qew `0479p31e6`. Check temporary lock guards in match scrutinees.
 - [x] #1463, PR #1465, Qew `0479p391v`. Check references to empty enums.
+- [x] #1466, PR #1468, Qew `0479ps2db`. Check hashers on public function parameters.
+- [x] #1467, PR #1469, Qew `0479psa47`. Check omitted Debug fields.
 
 ## Result branches and floating-point expressions
 

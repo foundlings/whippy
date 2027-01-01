@@ -314,6 +314,11 @@ pub fn answer(
         Want::BoxedAnyCoercion => crate::coerce_container_to_any::of(sema, source, ask.span),
         Want::GuardScalar => crate::significant_drop_in_scrutinee::of(sema, source, ask.span),
         Want::EmptyReferent => crate::uninhabited_references::of(sema, source, ask.span),
+        Want::HasherConstructor(parameter) => {
+            crate::implicit_hasher::constructor(sema, source, ask.span, parameter)
+        },
+        Want::ImplicitHasher => crate::implicit_hasher::of(sema, source, ask.span),
+        Want::MissingDebugFields => crate::missing_fields_in_debug::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

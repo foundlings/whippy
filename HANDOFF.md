@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Hash collection inputs and Debug fields
+
+PRs #1468 and #1469 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,862 matches, 576 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 790 partial lints, 42 untracked and zero exact.
+
+- `python3 scripts/check-implicit-hasher.py` checks exported parameters and multipart suggestions.
+- `python3 scripts/check-missing-fields-in-debug.py` checks manual Debug builders.
+
+Generated code and trait implementations for hash collections remain outside the verified coverage.
+
 ### Temporary lock guards and empty enums
 
 PRs #1464 and #1465 add fifteen indexed matches.

@@ -420,6 +420,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BoxedAnyCoercion
                 | Want::GuardScalar
                 | Want::EmptyReferent
+                | Want::HasherConstructor(_)
+                | Want::ImplicitHasher
+                | Want::MissingDebugFields
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

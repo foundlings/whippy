@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 788 partial, 0 unsupported and 44 untracked.
+Of 832 driver lints, 0 are exact, 790 partial, 0 unsupported and 42 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -226,7 +226,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::impl_hash_borrow_with_str_and_bytes` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::impl_trait_in_params` | allow | clippy::restriction | partial |
 | `clippy::implicit_clone` | allow | clippy::pedantic | partial |
-| `clippy::implicit_hasher` | allow | clippy::pedantic | untracked |
+| `clippy::implicit_hasher` | allow | clippy::pedantic | partial |
 | `clippy::implicit_return` | allow | clippy::restriction | partial |
 | `clippy::implicit_saturating_add` | warn | clippy::default, clippy::style | partial |
 | `clippy::implicit_saturating_sub` | warn | clippy::default, clippy::style | partial |
@@ -422,7 +422,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::missing_docs_in_private_items` | allow | clippy::restriction | untracked |
 | `clippy::missing_enforced_import_renames` | warn | clippy::default, clippy::style | partial |
 | `clippy::missing_errors_doc` | allow | clippy::pedantic | partial |
-| `clippy::missing_fields_in_debug` | allow | clippy::pedantic | untracked |
+| `clippy::missing_fields_in_debug` | allow | clippy::pedantic | partial |
 | `clippy::missing_inline_in_public_items` | allow | clippy::restriction | partial |
 | `clippy::missing_panics_doc` | allow | clippy::pedantic | partial |
 | `clippy::missing_safety_doc` | warn | clippy::default, clippy::style | partial |

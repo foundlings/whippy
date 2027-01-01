@@ -236,6 +236,8 @@ pub mod coerce_container_to_any;
 pub mod mixed_read_write_in_expression;
 pub mod significant_drop_in_scrutinee;
 pub mod uninhabited_references;
+pub mod implicit_hasher;
+pub mod missing_fields_in_debug;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;
