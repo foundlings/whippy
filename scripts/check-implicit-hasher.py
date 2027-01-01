@@ -9,14 +9,14 @@ from rule_controls import check, driver, package, require
 LINT = "clippy::implicit_hasher"
 SOURCE = """#![warn(clippy::implicit_hasher)]
 use std::collections::{HashMap,HashSet};
-pub fn map(_: &mut HashMap<i32, u32>) {}
+pub fn map(_: &mut HashMap<i32, u32>) { let _ = other::HashMap::new(); }
 pub async fn set(_: HashSet<String>) {}
-pub fn generic<T>(_: &HashSet<T>) {}
+pub fn generic<T: Clone>(_: &HashSet<T>) { let _: HashSet<u16> = HashSet::new(); }
 fn fresh(_: &HashSet<usize>) { let _: HashSet<usize> = HashSet::new(); }
 fn private(_: &HashSet<String>) {}
 pub fn explicit<S>(_: &HashSet<i32, S>) {}
 mod internal { pub fn hidden(_: &std::collections::HashSet<u8>) {} }
-mod other { pub struct HashSet<T>(pub T); }
+mod other { pub struct HashSet<T>(pub T); pub struct HashMap; impl HashMap { pub fn new() -> Self { Self } } }
 pub fn custom(_: other::HashSet<u8>) {}
 #[allow(clippy::implicit_hasher)]
 pub fn quiet(_: &HashSet<u32>) {}
