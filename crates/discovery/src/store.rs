@@ -80,11 +80,7 @@ pub(crate) fn toolchain(root: &Path) -> io::Result<String> {
     Ok(hash.finalize().to_hex().to_string())
 }
 
-pub(crate) fn file(
-    directory: &Path,
-    root: &Path,
-    features: WorkspaceFeatures,
-) -> PathBuf {
+pub(crate) fn file(directory: &Path, root: &Path, features: WorkspaceFeatures) -> PathBuf {
     // A slot collision only costs a miss. GraphCache validates workspace_root.
     let digest = blake3::hash(root.as_os_str().as_encoded_bytes());
     let slot = digest.as_bytes().first().copied().unwrap_or(0) & 1;

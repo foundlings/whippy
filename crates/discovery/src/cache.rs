@@ -29,10 +29,7 @@ fn syntax_digest(
 ) -> Result<blake3::Hash, DiscoveryError> {
     inputs::digest(
         &graph.root,
-        graph
-            .manifest_paths
-            .par_iter()
-            .map(PathBuf::as_path),
+        graph.manifest_paths.par_iter().map(PathBuf::as_path),
         dirs,
     )
 }
@@ -93,7 +90,6 @@ pub struct GraphCache {
     held: Option<Entry<Metadata>>,
     directory: Option<PathBuf>,
     unstored: Option<StoreError>,
-    features: Option<WorkspaceFeatures>,
 }
 
 fn resolved_digest(
@@ -168,13 +164,12 @@ impl GraphCache {
         let directory = path.as_path();
         if let Some(entry) = &self.held
             && entry.graph.workspace_root.as_std_path() == directory
-            && self.features == Some(features)
+            && entry.features == features
             && entry.digest == resolved_digest(&entry.graph, &entry.dirs)?
         {
             return Ok(Rc::clone(&entry.graph));
         }
         self.held = self.stored(directory, features)?;
-        self.features = Some(features);
         if let Some(entry) = &self.held {
             return Ok(Rc::clone(&entry.graph));
         }

@@ -96,7 +96,12 @@ fn accepts_workspace_wide_no_default_features_for_clean_scans() -> TestResult {
         .into_iter(),
         &mut out,
     )?;
-    assert_eq!(status, ExitCode::from(3), "{}", String::from_utf8_lossy(&out));
+    assert_eq!(
+        status,
+        ExitCode::from(3),
+        "{}",
+        String::from_utf8_lossy(&out)
+    );
     assert!(!dir.path().join("target").exists());
     Ok(())
 }
@@ -124,7 +129,10 @@ fn no_default_selection_filters_required_targets_in_clean_and_served_scans() -> 
             .success()
     );
     let scan_units = |features: Option<&str>| -> Result<u64, Box<dyn std::error::Error>> {
-        let mut args = vec![root.as_os_str().to_owned(), OsString::from("--traversal-only")];
+        let mut args = vec![
+            root.as_os_str().to_owned(),
+            OsString::from("--traversal-only"),
+        ];
         if let Some(feature_flag) = features {
             args.push(OsString::from(feature_flag));
         }
@@ -156,9 +164,11 @@ fn no_default_selection_filters_required_targets_in_clean_and_served_scans() -> 
         .into_iter::<Value>()
         .collect::<Result<Vec<_>, _>>()?;
     assert_eq!(reports.len(), 2);
-    assert!(reports.iter().all(|report| {
-        report.pointer("/scope/units").and_then(Value::as_u64) == Some(1)
-    }));
+    assert!(
+        reports
+            .iter()
+            .all(|report| { report.pointer("/scope/units").and_then(Value::as_u64) == Some(1) })
+    );
     assert!(!root.join("target").exists());
     Ok(())
 }

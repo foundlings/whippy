@@ -113,7 +113,8 @@ fn scan(
     if let (Against::Units(reference), Action::Check(check, commands)) = (against, action)
         && check.profile == Profile::Nagz
     {
-        if matches!(check.mode, methods::Mode::Automatic)
+        if features == WorkspaceFeatures::Default
+            && matches!(check.mode, methods::Mode::Automatic)
             && check.occurrences == source_emission::Occurrences::Compact
             && let nagz_base::ComparisonOutcome::Counts(scan) =
                 nagz_base::compare(&workspace, reference, commands)?
@@ -407,7 +408,16 @@ fn run_with_input(
     let mut observed = None;
     if !serve {
         return report::emit(
-            scan(root, features, base, &action, &mut session, None, None, &mut observed),
+            scan(
+                root,
+                features,
+                base,
+                &action,
+                &mut session,
+                None,
+                None,
+                &mut observed,
+            ),
             format,
             action.profile(),
             out,

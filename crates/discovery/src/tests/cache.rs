@@ -160,8 +160,7 @@ fn a_stored_graph_serves_a_later_process_until_an_input_changes()
         fs::read_to_string(&entry)?.replace("\"version\":\"0.1.0\"", "\"version\":\"9.9.9\"");
     fs::write(&entry, marked)?;
     let version = |root: &Path| -> Result<String, Box<dyn std::error::Error>> {
-        let graph = super::GraphCache::stored_in(store.clone())
-            .resolve(root)?;
+        let graph = super::GraphCache::stored_in(store.clone()).resolve(root)?;
         let package = graph.packages.first().ok_or("no package")?;
         Ok(package.version.to_string())
     };
@@ -226,26 +225,75 @@ fn graph_cache_separates_default_and_no_default_feature_resolutions()
     };
     let default_package = package(&default).ok_or("default consumer missing")?;
     let no_default_package = package(&no_default).ok_or("no-default consumer missing")?;
-    assert!(default_package.targets.iter().any(cargo_metadata::Target::is_bin));
-    assert!(no_default_package.targets.iter().any(cargo_metadata::Target::is_bin));
+    assert!(
+        default_package
+            .targets
+            .iter()
+            .any(cargo_metadata::Target::is_bin)
+    );
+    assert!(
+        no_default_package
+            .targets
+            .iter()
+            .any(cargo_metadata::Target::is_bin)
+    );
     let default_node = default
         .resolve
         .as_ref()
-        .and_then(|resolve| resolve.nodes.iter().find(|node| node.id == default_package.id))
+        .and_then(|resolve| {
+            resolve
+                .nodes
+                .iter()
+                .find(|node| node.id == default_package.id)
+        })
         .ok_or("default consumer resolution missing")?;
     let no_default_node = no_default
         .resolve
         .as_ref()
-        .and_then(|resolve| resolve.nodes.iter().find(|node| node.id == no_default_package.id))
+        .and_then(|resolve| {
+            resolve
+                .nodes
+                .iter()
+                .find(|node| node.id == no_default_package.id)
+        })
         .ok_or("no-default consumer resolution missing")?;
-    assert!(default_node.features.iter().any(|feature| feature == "ready"));
-    assert!(!no_default_node.features.iter().any(|feature| feature == "ready"));
-    assert!(default.packages.iter().any(|package| package.name == "helper"));
-    assert!(!no_default.packages.iter().any(|package| package.name == "helper"));
-    assert!(default_again.packages.iter().any(|package| package.name == "helper"));
-    let stored_default = super::GraphCache::stored_in(store)
-        .resolve(root)?;
-    assert!(stored_default.packages.iter().any(|package| package.name == "helper"));
+    assert!(
+        default_node
+            .features
+            .iter()
+            .any(|feature| feature == "ready")
+    );
+    assert!(
+        !no_default_node
+            .features
+            .iter()
+            .any(|feature| feature == "ready")
+    );
+    assert!(
+        default
+            .packages
+            .iter()
+            .any(|package| package.name == "helper")
+    );
+    assert!(
+        !no_default
+            .packages
+            .iter()
+            .any(|package| package.name == "helper")
+    );
+    assert!(
+        default_again
+            .packages
+            .iter()
+            .any(|package| package.name == "helper")
+    );
+    let stored_default = super::GraphCache::stored_in(store).resolve(root)?;
+    assert!(
+        stored_default
+            .packages
+            .iter()
+            .any(|package| package.name == "helper")
+    );
     Ok(())
 }
 
@@ -253,14 +301,9 @@ fn graph_cache_separates_default_and_no_default_feature_resolutions()
 fn metadata_paths_are_bounded_across_workspaces() {
     let paths = (0_usize..100_usize)
         .flat_map(|index| {
-            [WorkspaceFeatures::Default, WorkspaceFeatures::NoDefault]
-                .map(|features| {
-                    crate::store::file(
-                        Path::new("cache"),
-                        Path::new(&index.to_string()),
-                        features,
-                    )
-                })
+            [WorkspaceFeatures::Default, WorkspaceFeatures::NoDefault].map(|features| {
+                crate::store::file(Path::new("cache"), Path::new(&index.to_string()), features)
+            })
         })
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(paths.len(), 4);
