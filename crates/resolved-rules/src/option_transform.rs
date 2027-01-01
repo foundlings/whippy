@@ -481,6 +481,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Parameter
                 | Want::ByValue
                 | Want::PatternAdjustment
+                | Want::UnderscoreItemUse
+                | Want::UnusedInertBinding
+                | Want::RedundantRecordRest
                 | Want::UnderscoreBindingUse
                 | Want::MustUseCandidate
                 | Want::ExportedTraitMethod

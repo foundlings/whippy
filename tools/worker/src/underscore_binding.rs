@@ -21,32 +21,34 @@ fn lint_is_suppressed(node: &SyntaxNode) -> bool {
                 })
         })
         .flatten()
-        .any(|attribute| {
-            let Some((name, args)) = attribute.as_simple_call() else {
-                return false;
-            };
-            if !matches!(name.as_str(), "allow" | "expect") {
-                return false;
-            }
-            let mut path = String::new();
-            for element in args.syntax().children_with_tokens() {
-                if element.kind().is_trivia() {
-                    continue;
+        .any(|attribute| suppresses(attribute, "clippy::used_underscore_binding"))
+}
+
+pub(crate) fn suppresses(attribute: ast::Attr, lint: &str) -> bool {
+    let Some((name, args)) = attribute.as_simple_call() else {
+        return false;
+    };
+    if !matches!(name.as_str(), "allow" | "expect") {
+        return false;
+    }
+    let mut path = String::new();
+    for element in args.syntax().children_with_tokens() {
+        if element.kind().is_trivia() {
+            continue;
+        }
+        match element.as_token().map(|token| token.text()) {
+            Some("(") => {},
+            Some("," | ")") => {
+                if path == lint {
+                    return true;
                 }
-                match element.as_token().map(|token| token.text()) {
-                    Some("(") => {},
-                    Some("," | ")") => {
-                        if path == "clippy::used_underscore_binding" {
-                            return true;
-                        }
-                        path.clear();
-                    },
-                    Some("=") | None => return false,
-                    Some(token) => path.push_str(token),
-                }
-            }
-            false
-        })
+                path.clear();
+            },
+            Some("=") | None => return false,
+            Some(token) => path.push_str(token),
+        }
+    }
+    false
 }
 
 fn definition_suppresses(

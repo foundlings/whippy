@@ -218,6 +218,9 @@ pub struct File {
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
     pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
+    pub underscore_items: Vec<whippy_resolved_rules::used_underscore_items::Site>,
+    pub inert_bindings: Vec<whippy_resolved_rules::no_effect_underscore_binding::Site>,
+    pub record_rests: Vec<whippy_resolved_rules::unnecessary_rest_pattern::Site>,
     pub underscore_binding_uses: Vec<whippy_resolved_rules::used_underscore_binding::Site>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
@@ -489,6 +492,9 @@ impl Extract for File {
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
         let mut pattern_type_mismatches = Vec::new();
+        let mut underscore_items = Vec::new();
+        let mut inert_bindings = Vec::new();
+        let mut record_rests = Vec::new();
         let mut underscore_binding_uses = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
@@ -1249,6 +1255,9 @@ impl Extract for File {
                     if let Some(site) = whippy_resolved_rules::pattern_type_mismatch::Site::lower(node) {
                         pattern_type_mismatches.push(site);
                     }
+                    underscore_items.extend(whippy_resolved_rules::used_underscore_items::Site::lower(node));
+                    inert_bindings.extend(whippy_resolved_rules::no_effect_underscore_binding::Site::lower(node));
+                    record_rests.extend(whippy_resolved_rules::unnecessary_rest_pattern::Site::lower(node));
                     if let Some(site) = whippy_resolved_rules::used_underscore_binding::Site::lower(node) {
                         underscore_binding_uses.push(site);
                     }
@@ -2136,6 +2145,9 @@ impl Extract for File {
             by_value,
             needless_mutable_vec_references,
             pattern_type_mismatches,
+            underscore_items,
+            inert_bindings,
+            record_rests,
             underscore_binding_uses,
             object_lifetimes,
             updates,

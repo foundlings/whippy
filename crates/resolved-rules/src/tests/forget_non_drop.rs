@@ -184,6 +184,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::Parameter
                 | Want::ByValue
                 | Want::PatternAdjustment
+                | Want::UnderscoreItemUse
+                | Want::UnusedInertBinding
+                | Want::RedundantRecordRest
                 | Want::UnderscoreBindingUse
                 | Want::MustUseCandidate
                 | Want::ExportedTraitMethod

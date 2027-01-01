@@ -24,6 +24,7 @@ struct Thing;
 impl Thing { fn _run(self) {} }
 fn main() {
     let _local = 1;
+    let _ = _work;
     _work();
     let _ = _NUM;
     let _ = _DATA;
@@ -39,11 +40,15 @@ fn main() {
 "#;
     let sites = sites(source);
     assert_eq!(sites.len(), 10);
-    assert!(sites.iter().all(|site| site.ask().want == Want::UnderscoreItemUse));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().want == Want::UnderscoreItemUse)
+    );
     let reported = sites
         .iter()
         .map(|site| {
-            let facts = Facts::from([Fact {
+            let facts = Facts::from_iter([Fact {
                 ask: site.ask(),
                 provenance: Provenance::Source,
                 answer: Answer::Holds(

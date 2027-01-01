@@ -3323,6 +3323,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::used_underscore_items",
+        status: Status::Partial {
+            gap: "Written uses of local underscore-prefixed functions, constants, statics, constructors, variants and methods. Generated references, external definitions and definition-level attributes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::no_effect_underscore_binding",
+        status: Status::Partial {
+            gap: "Unused simple underscore bindings with selected literal, closure, record and array index initializers. General effects, destructuring and expanded code remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_rest_pattern",
+        status: Status::Partial {
+            gap: "Written local record patterns with no fields left to match, including empty variants and unit aliases. External definitions and expanded patterns remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::used_underscore_binding",
         status: Status::Partial {
             gap: "Resolved written local and parameter path reads with one leading underscore are checked using Clippy's field projection and assignment rules. Written field accesses on local structs are checked except PhantomData. Items, macro or derived expansions, unresolved paths, unavailable adjustments and broader borrow or alias analysis remain unchecked",

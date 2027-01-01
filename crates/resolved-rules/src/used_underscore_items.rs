@@ -16,28 +16,31 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        if !matches!(
-            node.kind(),
-            SyntaxKind::PATH_EXPR | SyntaxKind::METHOD_CALL_EXPR
-        ) {
-            return None;
-        }
-        if node.ancestors().any(|ancestor| {
-            matches!(
-                ancestor.kind(),
-                SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_DEF | SyntaxKind::MACRO_RULES
-            )
-        }) {
-            return None;
-        }
-        let name = if let Some(call) = ra_ap_syntax::ast::MethodCallExpr::cast(node.clone()) {
-            call.name_ref()?.text().to_owned()
-        } else {
-            let path = ra_ap_syntax::ast::PathExpr::cast(node.clone())?.path()?;
-            path.segment()?.name_ref()?.text().to_owned()
+        use ra_ap_syntax::ast;
+        let reference = match node.kind() {
+            SyntaxKind::METHOD_CALL_EXPR => ast::MethodCallExpr::cast(node.clone())?.name_ref()?,
+            SyntaxKind::PATH_EXPR => ast::PathExpr::cast(node.clone())?
+                .path()?
+                .segment()?
+                .name_ref()?,
+            SyntaxKind::RECORD_EXPR => ast::RecordExpr::cast(node.clone())?
+                .path()?
+                .segment()?
+                .name_ref()?,
+            _ => return None,
         };
-        let name = name.strip_prefix("r#").unwrap_or(&name);
-        (name.starts_with('_') && !name.starts_with("__")).then(|| Self {
+        let text = reference.text();
+        let name = text.strip_prefix("r#").unwrap_or(&text);
+        if !name.starts_with('_')
+            || name.starts_with("__")
+            || node
+                .ancestors()
+                .filter_map(ast::Impl::cast)
+                .any(|i| crate::trait_impl::automatically_derived(&i))
+        {
+            return None;
+        }
+        Some(Self {
             range: node.text_range(),
             ask: crate::ask(node.text_range(), Want::UnderscoreItemUse),
         })
@@ -50,11 +53,13 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.ask.span, self.ask.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "used underscore-prefixed item",
-        })
+        facts
+            .holds(self.ask.span, self.ask.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "used underscore-prefixed item",
+            })
     }
 }
 

@@ -28,6 +28,11 @@ fn main() {
     _work();
     unsafe extern "C" { fn _foreign(); }
     unsafe { _foreign(); }
+    #[expect(clippy::used_underscore_items)]
+    fn _quiet() {}
+    _quiet();
+    #[automatically_derived]
+    impl Thing { fn generated() { _quiet(); _work(); } }
 }
 """
 
