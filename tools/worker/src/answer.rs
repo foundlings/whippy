@@ -468,6 +468,9 @@ pub fn answer(
         Want::EqualWrittenOperands => crate::equal_operands::of(sema, source, ask.span),
         Want::LifetimeFreeTrait => crate::resolved::lifetime_free_trait(sema, source, ask.span),
         Want::CompleteUpdate => crate::record_update::of(sema, source, ask.span),
+        Want::SameRecordSource => crate::unnecessary_struct_initialization::same_type(sema, source, ask.span),
+        Want::RecordSourceCopy => crate::unnecessary_struct_initialization::copy_type(sema, source, ask.span),
+        Want::MutableBinding => crate::unnecessary_struct_initialization::mutable_source(sema, source, ask.span),
         Want::MissingFields => {
             let literal = node::<ast::RecordExpr>(source, ask.span).ok_or(Reason::NoNode)?;
             Ok(Answer::Holds(

@@ -468,6 +468,9 @@ pub enum Want {
     MissingFields,
     LifetimeFreeTrait,
     CompleteUpdate,
+    SameRecordSource,
+    RecordSourceCopy,
+    MutableBinding,
     /// Whether this operator resolved to a trait method.
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.

@@ -1058,6 +1058,7 @@ impl<'a> Active<'a> {
                     })
                     .map(whippy_resolved_rules::needless_update::Update::question),
             )
+            .chain(file.unnecessary_struct_initializations.iter().filter(|site| self.enabled(site.range, &whippy_resolved_rules::unnecessary_struct_initialization::LINT)).flat_map(whippy_resolved_rules::unnecessary_struct_initialization::Site::questions))
             .chain(enumerations)
             .chain(computing)
             .chain(

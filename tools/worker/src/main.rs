@@ -117,6 +117,7 @@ mod slice_vec_collect;
 mod useless_vec;
 mod reach;
 mod record_update;
+mod unnecessary_struct_initialization;
 mod view;
 mod parallel;
 mod trace;

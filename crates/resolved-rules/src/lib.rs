@@ -100,6 +100,7 @@ pub mod redundant_closure;
 pub mod redundant_closure_for_method_calls;
 pub mod needless_borrow;
 pub mod needless_update;
+pub mod unnecessary_struct_initialization;
 pub mod default_numeric_fallback;
 pub mod needless_type_cast;
 pub mod map_err_ignore;

@@ -3465,6 +3465,14 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
+    for site in &file.unnecessary_struct_initializations {
+        if item.includes(site.range)
+            && item.enabled(site.range, &whippy_resolved_rules::unnecessary_struct_initialization::LINT)
+            && let Some((candidate, edit)) = site.check(facts)
+        {
+            emit(root, item, &candidate, Site::ChangesWithPrimarySpans { spans: std::slice::from_ref(&candidate.range), edits: std::slice::from_ref(&edit), message: candidate.message }, diagnostics, &mut emitted);
+        }
+    }
     candidates.extend(
         file.diverging_sub_expressions
             .iter()
