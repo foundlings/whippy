@@ -47,3 +47,27 @@ fn unresolved_typed_operator_evidence_never_becomes_a_finding() -> Result<(), &'
     }
     Ok(())
 }
+
+#[test]
+fn indexed_addition_requires_distinct_literal_indices_on_one_base() {
+    for (expr, expected) in [
+        ("v[0] = v[0] + v[1]", Some("v[0] += v[1]")),
+        ("v[1] = v[0] + v[2]", None),
+        ("v[1] = v[1] + v[1usize]", None),
+        ("v[1] = v[1] + w[2]", None),
+        ("v[i] = v[i] + v[2]", None),
+        ("v[1] = v[1] + v[2 + 3]", None),
+    ] {
+        let parsed = SourceFile::parse(
+            &format!("fn f(mut v: Vec<i32>) {{ {expr}; }}"),
+            Edition::Edition2024,
+        );
+        let replacement = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .find_map(|node| super::TypedSite::lower(&node))
+            .and_then(|site| site.replacement);
+        assert_eq!(replacement.as_deref(), expected, "{expr}");
+    }
+}

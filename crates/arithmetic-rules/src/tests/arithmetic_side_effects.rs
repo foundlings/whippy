@@ -305,6 +305,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::SameReferent(_)
                         | Want::EagerDeref
                         | Want::SameLocal(_)
+                        | Want::SameWrittenType(_)
                         | Want::SameType(_)
                         | Want::GlobMember(_)
                         | Want::UnadjustedOrSamePayload(_)

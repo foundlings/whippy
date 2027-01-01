@@ -395,6 +395,8 @@ pub enum Want {
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
     SameType(Span),
+    /// Whether two directly written types resolve to the same concrete type.
+    SameWrittenType(Span),
     /// Accept an unadjusted argument or a reborrow matching the inferred payload type.
     UnadjustedOrSamePayload(Span),
     /// Does the written path resolve to a direct member of the module imported by this glob?

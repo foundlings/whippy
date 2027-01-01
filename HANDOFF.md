@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Explicit allocators and indexed addition
+
+PRs #1377 and #1378 add four default-enabled matches.
+`python3 scripts/scan_ui.py --verify` checks 9,665 matches, 773 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 751 partial lints, 81 untracked and zero exact.
+
+- `python3 scripts/check-allocator-pairs.py` checks default and matching allocators with payload suggestions.
+- `python3 scripts/check-index-sums.py` checks integer vector additions and rejects overlapping and overloaded cases.
+
+Configured layout limits, dynamic index expressions and general operator implementations remain incomplete.
+
 ### Underscore names and record patterns
 
 PRs #1372, #1373 and #1374 add 23 indexed matches.

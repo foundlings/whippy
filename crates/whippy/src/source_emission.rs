@@ -76,7 +76,14 @@ pub(crate) fn append<'a>(
         }
         let source_site = |candidate: &whippy_candidate::Candidate| {
             // rustc buffers this early format lint at crate scope.
-            if candidate.lint.name
+            if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name
+                && let Some(site) = file
+                    .vec_box
+                    .iter()
+                    .find(|site| site.range == candidate.range)
+            {
+                Site::UnspecifiedEdit(&site.replacement)
+            } else if candidate.lint.name
                 == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
             {
                 Site::Crate
@@ -275,7 +282,11 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::Source(None),
+                        site.replacement
+                            .as_deref()
+                            .map_or(Site::Source(None), |text| {
+                                Site::SourceEdit(candidate.message, text)
+                            }),
                         diagnostics,
                         &mut emitted,
                     );
@@ -2794,6 +2805,16 @@ fn emit<'a>(
         .expression_edits
         .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
+        Site::UnspecifiedEdit(_)
+            if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
+        Site::SourceEdit(..)
+            if candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::Source(_) if expression_edit.is_some() => {
             Some(std::slice::from_ref(&candidate.range))
         },

@@ -54,8 +54,8 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     })
 }
 
-#[derive(Clone, Copy)]
 pub struct TypedSite {
+    pub replacement: Option<String>,
     pub range: TextRange,
     ask: Ask,
 }
@@ -64,9 +64,7 @@ impl TypedSite {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let assignment = Assignment::lower(node)?;
-        if !assignment.plain()
-            || crate::assignment_binding::primitive(&assignment.target).is_some()
-            || crate::assignment_syntax::local_name(&assignment.target).is_none()
+        if !assignment.plain() || crate::assignment_binding::primitive(&assignment.target).is_some()
         {
             return None;
         }
@@ -78,21 +76,45 @@ impl TypedSite {
         }
         let left = operation.lhs()?;
         let right = operation.rhs()?;
-        if !same_place(&assignment.target, &left)
-            || operation
-                .syntax()
-                .descendants()
-                .filter_map(ast::Expr::cast)
-                .filter(|part| same_place(&assignment.target, part))
-                .count()
-                != 1
-            || right.syntax().descendants().any(|part| {
-                ast::ClosureExpr::can_cast(part.kind()) || ast::MacroCall::can_cast(part.kind())
-            })
-        {
-            return None;
-        }
+        let replacement = if let ast::Expr::IndexExpr(target) = &assignment.target {
+            let (ast::Expr::IndexExpr(lhs), ast::Expr::IndexExpr(rhs)) = (&left, &right) else {
+                return None;
+            };
+            let base = target.base()?;
+            crate::assignment_syntax::local_name(&base)?;
+            let index = literal_index(target)?;
+            if !same_place(&base, &lhs.base()?)
+                || !same_place(&base, &rhs.base()?)
+                || index != literal_index(lhs)?
+                || index == literal_index(rhs)?
+            {
+                return None;
+            }
+            Some(format!(
+                "{} += {}",
+                target.syntax().text(),
+                rhs.syntax().text()
+            ))
+        } else {
+            crate::assignment_syntax::local_name(&assignment.target)?;
+            if !same_place(&assignment.target, &left)
+                || operation
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::Expr::cast)
+                    .filter(|part| same_place(&assignment.target, part))
+                    .count()
+                    != 1
+                || right.syntax().descendants().any(|part| {
+                    ast::ClosureExpr::can_cast(part.kind()) || ast::MacroCall::can_cast(part.kind())
+                })
+            {
+                return None;
+            }
+            None
+        };
         Some(Self {
+            replacement,
             range: assignment.range,
             ask: Ask {
                 span: Span {
@@ -110,7 +132,7 @@ impl TypedSite {
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         matches!(
             facts.answer(self.ask.span, self.ask.want),
             Some(Answer::Holds(true))
@@ -121,6 +143,14 @@ impl TypedSite {
             message: "manual implementation of an assign operation",
         })
     }
+}
+
+fn literal_index(index: &ast::IndexExpr) -> Option<u32> {
+    let expr = index.index()?;
+    if !matches!(expr, ast::Expr::Literal(_)) {
+        return None;
+    }
+    crate::assignment_syntax::index_number(&expr)
 }
 
 #[cfg(test)]

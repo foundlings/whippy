@@ -395,6 +395,16 @@ pub fn answer(
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
         },
+        Want::SameWrittenType(other) => {
+            let left = node::<ast::Type>(source, ask.span).ok_or(Reason::NoNode)?;
+            let right = node::<ast::Type>(source, other).ok_or(Reason::NoNode)?;
+            let left_type = sema.resolve_type(&left).ok_or(Reason::UnknownType)?;
+            let right_type = sema.resolve_type(&right).ok_or(Reason::UnknownType)?;
+            if left_type.contains_unknown() || right_type.contains_unknown() {
+                return Err(Reason::UnknownType);
+            }
+            Ok(Answer::Holds(left_type == right_type))
+        },
         Want::GlobMember(import) => crate::definition::glob_member(sema, source, ask.span, import),
         Want::UnadjustedOrSamePayload(other) => {
             crate::expression_relation::unadjusted_or_same_payload(sema, source, ask.span, other)

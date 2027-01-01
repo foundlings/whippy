@@ -1,4 +1,5 @@
-use crate::written_types::{Path, Standard, direct_collection_position, exported, only_argument};
+use crate::written_types::{Path, Standard, direct_collection_position, exported, unparen};
+use ra_ap_syntax::ast::HasGenericArgs;
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -14,6 +15,31 @@ pub struct Site {
     vector: Path,
     boxed: Path,
     payload: Ask,
+    pub replacement: String,
+    allocators: Allocators,
+}
+
+enum Allocators {
+    Default,
+    Explicit(Ask),
+    Same(Ask),
+}
+
+fn arguments(ty: &ast::Type) -> Option<(ast::Type, Option<ast::Type>)> {
+    let ast::Type::PathType(path) = unparen(ty.clone())? else {
+        return None;
+    };
+    let list = path.path()?.segment()?.generic_arg_list()?;
+    let mut args = list.generic_args();
+    let ast::GenericArg::TypeArg(first) = args.next()? else {
+        return None;
+    };
+    let allocator = match args.next() {
+        None => None,
+        Some(ast::GenericArg::TypeArg(arg)) if args.next().is_none() => Some(unparen(arg.ty()?)?),
+        _ => return None,
+    };
+    Some((unparen(first.ty()?)?, allocator))
 }
 
 impl Site {
@@ -22,12 +48,23 @@ impl Site {
         let ast::Type::PathType(_) = ty else {
             return None;
         };
-        let boxed = only_argument(ty)?;
-        let payload = only_argument(&boxed)?;
+        let (boxed, vector_allocator) = arguments(ty)?;
+        let (payload, box_allocator) = arguments(&boxed)?;
+        let allocators = match (vector_allocator, box_allocator) {
+            (None, None) => Allocators::Default,
+            (Some(left), Some(right)) => Allocators::Same(crate::ask(
+                left.syntax().text_range(),
+                Want::SameWrittenType(crate::ask(right.syntax().text_range(), Want::Type).span),
+            )),
+            (Some(explicit), None) | (None, Some(explicit)) => Allocators::Explicit(crate::ask(
+                explicit.syntax().text_range(),
+                Want::BuiltinTypePath,
+            )),
+        };
         let vector = Path::lower(ty, Standard::Vec)?;
         let boxed = Path::lower(&boxed, Standard::Box)?;
         let node = ty.syntax();
-        (direct_collection_position(node, false) && !exported(node)).then_some(Self {
+        (direct_collection_position(node, false) && !exported(node)).then(|| Self {
             range: node.text_range(),
             vector,
             boxed,
@@ -35,12 +72,19 @@ impl Site {
                 payload.syntax().text_range(),
                 Want::WrittenTypeSmallerThan(4096),
             ),
+            replacement: format!("Vec<{}>", payload.syntax().text()),
+            allocators,
         })
     }
 
     pub fn questions(&self, renames: &[(String, String)]) -> impl Iterator<Item = Ask> {
+        let allocators = match self.allocators {
+            Allocators::Default => None,
+            Allocators::Explicit(ask) | Allocators::Same(ask) => Some(ask),
+        };
         [self.vector.question(), self.boxed.question(), self.payload]
             .into_iter()
+            .chain(allocators)
             .filter(move |_| self.vector.may_match(renames) && self.boxed.may_match(renames))
     }
 
@@ -48,12 +92,23 @@ impl Site {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         (self.vector.resolves(facts)
             && self.boxed.resolves(facts)
-            && facts.holds(self.payload.span, self.payload.want))
+            && facts.holds(self.payload.span, self.payload.want)
+            && self.allocators_match(facts))
         .then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "`Vec<T>` is already on the heap, the boxing is unnecessary",
         })
+    }
+
+    fn allocators_match(&self, facts: &Facts) -> bool {
+        match self.allocators {
+            Allocators::Default => true,
+            Allocators::Same(ask) => facts.holds(ask.span, ask.want),
+            Allocators::Explicit(ask) => facts
+                .listed_for(ask)
+                .is_some_and(|path| matches!(path, "alloc::Global" | "alloc::alloc::Global")),
+        }
     }
 }
 
