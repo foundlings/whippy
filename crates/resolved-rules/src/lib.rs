@@ -304,6 +304,7 @@ pub mod const_is_empty;
 pub mod ip_constant;
 pub mod manual_hash_one;
 pub mod missing_const_for_thread_local;
+pub mod missing_const_for_fn;
 pub mod drop_non_drop;
 pub mod forget_non_drop;
 pub mod manual_is_multiple_of;
