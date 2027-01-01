@@ -44,6 +44,19 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             let Some(ast::Expr::PathExpr(path)) = call.expr() else {
                 return Err(Reason::NoNode);
             };
+            // Clippy checks the trait item itself for qualified calls. A
+            // concrete implementation can have a distinct definition.
+            let Some(owner) = path.path().and_then(|p| p.qualifier()) else {
+                return Ok(Answer::DerefMethod(None));
+            };
+            if owner.segments().any(|s| s.type_anchor().is_some())
+                || !matches!(
+                    sema.resolve_path(&owner),
+                    Some(PathResolution::Def(ModuleDef::Trait(_)))
+                )
+            {
+                return Ok(Answer::DerefMethod(None));
+            }
             let PathResolution::Def(ModuleDef::Function(function)) = sema
                 .resolve_path(&path.path().ok_or(Reason::NoNode)?)
                 .ok_or(Reason::Unresolved)?
