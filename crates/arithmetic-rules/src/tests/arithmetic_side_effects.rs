@@ -45,7 +45,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     ask,
                     provenance: Provenance::Source,
                     answer: match ask.want {
-                        Want::ActiveCellInitializer
+                        Want::TupleArrayConversion
+                        | Want::ActiveCellInitializer
                         | Want::UnsafeOperations
                         | Want::RepeatedPushValue
                         | Want::LocalMacroInvocations
