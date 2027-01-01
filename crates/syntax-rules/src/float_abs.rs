@@ -103,5 +103,7 @@ fn is_zero_spelling(expression: &ast::Expr) -> bool {
     let text = expression.syntax().text().to_string();
     let text = text.trim().trim_matches('(').trim_matches(')');
     let numeric = text.strip_suffix("f32").or_else(|| text.strip_suffix("f64")).unwrap_or(text);
-    numeric.parse::<f64>().is_ok_and(|value| value == 0.0)
+    let numeric = numeric.strip_prefix('-').or_else(|| numeric.strip_prefix('+')).unwrap_or(numeric);
+    let mantissa = numeric.split(['e', 'E']).next().unwrap_or(numeric).replace('_', "");
+    !mantissa.is_empty() && mantissa.contains('0') && mantissa.chars().all(|character| character == '0' || character == '.')
 }
