@@ -3481,6 +3481,26 @@ fn resolved_candidates(
             })
             .filter_map(|site| site.check(facts)),
     );
+    for site in &file.mutex_atomic {
+        if !item.includes(site.range)
+            || !(item.enabled(site.range, &whippy_resolved_rules::mutex_atomic::ATOMIC_LINT)
+                || item.enabled(site.range, &whippy_resolved_rules::mutex_atomic::INTEGER_LINT))
+        {
+            continue;
+        }
+        if let Some((candidate, edits)) = site.check(facts)
+            && item.enabled(candidate.range, candidate.lint)
+        {
+            emit(
+                root,
+                item,
+                &candidate,
+                Site::MaybeIncorrectChanges(&edits),
+                diagnostics,
+                &mut emitted,
+            );
+        }
+    }
     candidates.extend(
         file.mut_mutex_lock
             .iter()

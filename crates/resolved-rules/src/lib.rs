@@ -30,6 +30,7 @@ pub mod await_holding_refcell_ref;
 pub mod arc_with_non_send_sync;
 pub mod readonly_write_lock;
 pub mod mut_mutex_lock;
+pub mod mutex_atomic;
 pub mod nonsensical_open_options;
 pub mod ineffective_open_options;
 pub mod suspicious_open_options;

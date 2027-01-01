@@ -1772,6 +1772,16 @@ impl<'a> Active<'a> {
                 .map(whippy_resolved_rules::readonly_write_lock::Site::question),
         );
         questions.extend(
+            file.mutex_atomic
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::mutex_atomic::ATOMIC_LINT)
+                        || self.enabled(site.range, &whippy_resolved_rules::mutex_atomic::INTEGER_LINT)
+                })
+                .map(whippy_resolved_rules::mutex_atomic::Site::question),
+        );
+        questions.extend(
             file.mut_mutex_lock
                 .iter()
                 .filter(|site| {
