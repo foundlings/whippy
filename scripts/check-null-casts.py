@@ -18,5 +18,10 @@ mod custom { pub fn null<T>() -> *const T { std::ptr::null() } }
 """
 
 if __name__ == "__main__":
-    changed = SOURCE.replace("as *mut i16", "as *mut i8").replace("as *const u64", "as *const u8").replace("().cast_mut()", "()").replace("().cast_const()", "()")
+    changed = (
+        SOURCE.replace("ptr::null::<i16>() as *mut i16", "ptr::null_mut::<i16>()")
+        .replace("ptr::null_mut::<u64>() as *const u64", "ptr::null::<u64>()")
+        .replace("ptr::null::<u16>().cast_mut()", "ptr::null_mut::<u16>()")
+        .replace("ptr::null_mut::<i64>().cast_const()", "ptr::null::<i64>()")
+    )
     reversal(LINT, SOURCE, (4, 5, 6, 7), changed, applicability="MachineApplicable")

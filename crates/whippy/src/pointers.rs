@@ -47,6 +47,7 @@ pub(crate) fn collect(
         sites.extend(ptr_as_ptr::lower(node));
         sites.extend(whippy_resolved_rules::as_ptr_cast_mut::lower(node));
         sites.extend(ptr_cast_constness::lower(node));
+        sites.extend(ptr_cast_constness::lower_null_method(node));
         if let Some(site) = cast_slice_from_raw_parts::explicit(node)
             && msrv::supports_at(node, (1, 42))
         {
