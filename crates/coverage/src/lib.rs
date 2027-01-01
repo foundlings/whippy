@@ -335,6 +335,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::default_union_representation",
+        status: Status::Partial {
+            gap: "Selected written scalar and array fields. Unknown layouts and generated unions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::deref_by_slicing",
         status: Status::Partial {
             gap: "Written full-range borrows of vectors, strings and slices. Custom dereference targets and macro expansions remain incomplete",
@@ -404,6 +410,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_with_drain",
         status: Status::Partial {
             gap: "Full ranges on owned Vec and VecDeque locals. General constant evaluation and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_untyped",
+        status: Status::Partial {
+            gap: "Selected written initializers with semantic evidence. Generated lets and type suggestability remain incomplete",
         },
     },
     Lint {
@@ -1142,6 +1154,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::panic_in_result_fn",
         status: Status::Partial {
             gap: "Selected direct panic and assertion calls in Result functions. Generated code and secondary notes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::question_mark_used",
+        status: Status::Partial {
+            gap: "Written try expressions. Macro expansions and help notes remain incomplete",
         },
     },
     Lint {

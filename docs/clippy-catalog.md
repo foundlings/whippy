@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 728 partial, 0 unsupported and 104 untracked.
+Of 832 driver lints, 0 are exact, 731 partial, 0 unsupported and 101 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -106,7 +106,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::default_instead_of_iter_empty` | warn | clippy::default, clippy::style | partial |
 | `clippy::default_numeric_fallback` | allow | clippy::restriction | partial |
 | `clippy::default_trait_access` | allow | clippy::pedantic | partial |
-| `clippy::default_union_representation` | allow | clippy::restriction | untracked |
+| `clippy::default_union_representation` | allow | clippy::restriction | partial |
 | `clippy::definition_in_module_root` | allow | clippy::restriction | untracked |
 | `clippy::deprecated_cfg_attr` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::deprecated_clippy_cfg_attr` | warn | clippy::default, clippy::suspicious | partial |
@@ -306,7 +306,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::let_underscore_future` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::let_underscore_lock` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::let_underscore_must_use` | allow | clippy::restriction | partial |
-| `clippy::let_underscore_untyped` | allow | clippy::restriction | untracked |
+| `clippy::let_underscore_untyped` | allow | clippy::restriction | partial |
 | `clippy::let_unit_value` | warn | clippy::default, clippy::style | partial |
 | `clippy::let_with_type_underscore` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::lines_filter_map_ok` | warn | clippy::default, clippy::suspicious | partial |
@@ -565,7 +565,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::pub_with_shorthand` | allow | clippy::restriction | partial |
 | `clippy::pub_without_shorthand` | allow | clippy::restriction | partial |
 | `clippy::question_mark` | warn | clippy::default, clippy::style | partial |
-| `clippy::question_mark_used` | allow | clippy::restriction | untracked |
+| `clippy::question_mark_used` | allow | clippy::restriction | partial |
 | `clippy::range_minus_one` | allow | clippy::pedantic | partial |
 | `clippy::range_plus_one` | allow | clippy::pedantic | partial |
 | `clippy::range_zip_with_len` | warn | clippy::complexity, clippy::default | partial |
