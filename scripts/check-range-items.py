@@ -1,31 +1,38 @@
-"""Compare range-index findings and multipart edits for named array items."""
+"""Compare default range warnings and complete multipart suggestions."""
 from ordered_controls import reversal
 
 LINT = "clippy::needless_range_loop"
-
-STATIC = """#![warn(clippy::needless_range_loop)]
-static VALUES: [usize; 4] = [0, 1, 8, 16];
-fn main() {
-    for j in 0..4 { println!(\"{}\", VALUES[j]); }
+SOURCE = """static TABLE: [u16; 3] = [12, 9, 5];
+const MORE: [u16; 3] = [1; 3];
+struct Batch([u16; 3]);
+fn read(batch: Batch) {
+    for n in 0..3 { println!("{}", TABLE[n]); }
+    for n in 0..3 { println!("{}", MORE[n]); }
+    for n in 0..3 { let _ = batch.0[n]; }
+    for n in 0..3 { let n = 1; let _ = MORE[n]; }
+    for n in 0..3 { println!("{} {}", TABLE[n], MORE[n]); }
+    let mut output = [0; 3];
+    for n in 0..3 { output[n] = TABLE[n]; }
+    #[allow(clippy::needless_range_loop)]
+    for n in 0..3 { let _ = MORE[n]; }
 }
+struct Custom;
+impl std::ops::Index<usize> for Custom {
+    type Output = u16;
+    fn index(&self, _: usize) -> &u16 { &9 }
+}
+fn unrelated(c: Custom) {
+    for n in 0..3 { let _ = c[n]; }
+}
+fn main() {}
 """
 
-CONST = """#![warn(clippy::needless_range_loop)]
-const VALUES: [usize; 4] = [0, 1, 8, 16];
-fn main() {
-    for j in 0..4 { println!(\"{}\", VALUES[j]); }
-}
-"""
 
-TUPLE_FIELD = """#![warn(clippy::needless_range_loop)]
-struct Wrapper([usize; 4]);
-fn main() {
-    let values = Wrapper([0, 1, 8, 16]);
-    for j in 0..4 { println!(\"{}\", values.0[j]); }
-}
-"""
+def main():
+    changed = SOURCE.replace("TABLE[n]);", "TABLE[0]);")
+    reversal(LINT, SOURCE, (5, 6, 7), changed, (6, 7),
+             applicability=("HasPlaceholders",) * 2)
+
 
 if __name__ == "__main__":
-    reversal(LINT, STATIC, (4,), STATIC.replace("for j in 0..4 { println!(\"{}\", VALUES[j]); }", "for value in VALUES.iter() { println!(\"{}\", value); }"), applicability=("HasPlaceholders",) * 2)
-    reversal(LINT, CONST, (4,), CONST.replace("for j in 0..4 { println!(\"{}\", VALUES[j]); }", "for value in VALUES.iter() { println!(\"{}\", value); }"), applicability=("HasPlaceholders",) * 2)
-    reversal(LINT, TUPLE_FIELD, (5,), TUPLE_FIELD.replace("for j in 0..4 { println!(\"{}\", values.0[j]); }", "for value in values.0.iter() { println!(\"{}\", value); }"), applicability=("HasPlaceholders",) * 2)
+    main()
