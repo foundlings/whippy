@@ -108,6 +108,13 @@ impl Proof {
         ))
     }
 
+    pub(crate) fn same_types(left: &impl AstNode, right: &impl AstNode) -> Self {
+        Self::SameOptionTypes(ask(
+            right.syntax().text_range(),
+            Want::SameType(crate::ask(left.syntax().text_range(), Want::Type).span),
+        ))
+    }
+
     pub(crate) fn string_value(node: &impl AstNode) -> Self {
         Self::StringValue(ask(node.syntax().text_range(), Want::Type))
     }

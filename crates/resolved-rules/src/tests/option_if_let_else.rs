@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{StandardVariant, Want};
+use whippy_evidence::{Origin, StandardVariant, Type, Want};
 
 fn sites(source: &str) -> Vec<super::Site> {
     SourceFile::parse(source, Edition::Edition2024)
@@ -40,6 +40,59 @@ fn requires_standard_some_evidence() {
     assert!(found.iter().flat_map(|site| site.questions()).any(|ask| {
         ask.want == Want::StandardVariant(StandardVariant::OptionSome)
     }));
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("u8".to_owned())],
+    };
+    assert_eq!(found.len(), 1);
+    assert!(found.first().is_some_and(|site| {
+        site.check(&crate::option_transform::test_facts(site, true, option.clone()))
+            .is_some()
+    }));
+    assert!(found.first().is_some_and(|site| {
+        site.check(&crate::option_transform::test_facts(site, false, option))
+            .is_none()
+    }));
+}
+
+#[test]
+fn suggests_exact_map_or_replacements_as_maybe_incorrect() {
+    let found = sites(
+        r#"
+        fn pair(value: Option<&str>) -> (bool, &str) {
+            if let Some(inner) = value { (true, inner) } else { (false, "fallback") }
+        }
+        fn square(value: Option<u32>) -> u32 {
+            if let Some(x) = value {
+                //~^ option_if_let_else
+                let y = x * x;
+                y * y
+            } else {
+                13
+            }
+        }
+        "#,
+    );
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("u32".to_owned())],
+    };
+    let edits = found
+        .iter()
+        .filter_map(|site| {
+            site.check(&crate::option_transform::test_facts(site, true, option.clone()))
+                .map(|(_, edit)| edit.replacement.as_str())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "value.map_or((false, \"fallback\"), |inner| (true, inner))",
+            "value.map_or(13, |x| {\n                //~^ option_if_let_else\n                let y = x * x;\n                y * y\n            })",
+        ]
+    );
 }
 
 #[test]

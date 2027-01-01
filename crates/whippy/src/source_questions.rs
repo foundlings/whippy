@@ -1882,6 +1882,14 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::questions),
         );
         questions.extend(
+            file.option_if_let_else
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::option_if_let_else::LINT)
+                })
+                .flat_map(whippy_resolved_rules::option_if_let_else::Site::questions),
+        );
+        questions.extend(
             file.exits
                 .iter()
                 .filter(|site| {
