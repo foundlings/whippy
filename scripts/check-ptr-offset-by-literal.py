@@ -5,7 +5,7 @@ import tempfile
 
 from nagz_differential import Finding, require
 from project_edits import scan_groups
-from rule_controls import check, driver, edits, package
+from rule_controls import check, driver, edits, package, primary_ranges
 
 LINT = "clippy::ptr_offset_by_literal"
 NAMES = {LINT}
@@ -109,15 +109,17 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
     names = expected(SOURCE)
     expected_groups = expected_edits(SOURCE)
     pinned_groups = Counter()
-    pinned = driver(directory, SOURCE, NAMES, suggestions=pinned_groups)
+    pinned_ranges = Counter()
+    pinned = driver(directory, SOURCE, NAMES, suggestions=pinned_groups, primary_ranges=pinned_ranges)
     require("pinned primary locations, levels and messages", names, pinned)
     require("pinned exact machine edits", expected_groups, pinned_groups)
     for compatibility in (False, True):
         report = check(root, SOURCE, NAMES, names, messages=True, clippy=compatibility)
+        require("Whippy full primary spans", pinned_ranges, primary_ranges(report, NAMES))
         require("Whippy exact machine edits", expected_groups, observed_edits(report))
-        changed = SOURCE.replace("pointer.offset(-5isize)", "pointer.sub(5)", 1)
+        changed = SOURCE.replace("pointer.offset(-5)", "pointer.sub(5)", 1)
         edited_expected = names.copy()
-        edited_expected[Finding(LINT, "main.rs", *position(SOURCE, SOURCE.index("pointer.offset(-5isize)")), "warning"), "use of `offset` with a literal"] -= 1
+        edited_expected[Finding(LINT, "main.rs", *position(SOURCE, SOURCE.index("pointer.offset(-5)")), "warning"), "use of `offset` with a literal"] -= 1
         edited_expected += Counter()
         clean = check(root, SOURCE, NAMES, names, messages=True, clippy=compatibility)
         edited = check(root, changed, NAMES, edited_expected, messages=True, clippy=compatibility)

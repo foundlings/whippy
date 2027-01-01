@@ -820,6 +820,13 @@ impl<'a> Active<'a> {
             .iter()
             .filter(|site| self.enabled(site.range, site.lint))
             .map(whippy_resolved_rules::iterator_map_site::Site::question);
+        let needless_for_each = file
+            .needless_for_each
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::needless_for_each::LINT)
+            })
+            .map(whippy_resolved_rules::needless_for_each::Site::question);
         let map_fallbacks = file
             .map_fallbacks
             .iter()
@@ -1724,6 +1731,7 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::mut_mutex_lock::Site::questions),
         );
         questions.extend(iterator_maps);
+        questions.extend(needless_for_each);
         questions.extend(explicit_iter_loops);
         questions.extend(
             file.delayed_clones
@@ -1848,6 +1856,18 @@ impl<'a> Active<'a> {
                     every || self.enabled(range, lint)
                 })
                 .flat_map(whippy_resolved_rules::system_calls::Site::questions),
+        );
+        questions.extend(
+            file.file_extension_comparisons
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::case_sensitive_file_extension_comparisons::LINT,
+                        )
+                })
+                .flat_map(whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::questions),
         );
         questions.extend(
             file.exits

@@ -507,10 +507,7 @@ fn offset_cast(sema: &Semantic<'_>, call: &ast::MethodCallExpr) -> Result<bool, 
     Ok(integer(&ty(sema, &input)?, "usize") && integer(&ty(sema, &cast.into())?, "isize"))
 }
 
-fn pointer_offset_literal(
-    sema: &Semantic<'_>,
-    call: &ast::MethodCallExpr,
-) -> Result<bool, Reason> {
+fn pointer_offset_literal(sema: &Semantic<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     if !matches!(
         call.name_ref().as_ref().map(|name| name.text()),
         Some("offset" | "wrapping_offset")

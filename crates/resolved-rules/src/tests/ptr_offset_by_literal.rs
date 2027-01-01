@@ -1,7 +1,8 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
-fn authored_positive_and_negative_literal_controls_include_exact_edits() -> Result<(), &'static str> {
+fn authored_positive_and_negative_literal_controls_include_exact_edits() -> Result<(), &'static str>
+{
     let source = "fn f() { unsafe { let _ = p.offset(5); let _ = p.offset(-5isize); } }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let calls = tree
@@ -18,16 +19,32 @@ fn authored_positive_and_negative_literal_controls_include_exact_edits() -> Resu
     let first = calls.first().ok_or("missing positive site")?;
     let first_edits = first.1.as_ref().ok_or("missing positive edits")?;
     if first_edits.changes.len() != 2
-        || first_edits.changes.first().map(|edit| edit.replacement.as_str()) != Some("add")
-        || first_edits.changes.get(1).map(|edit| edit.replacement.as_str()) != Some("5")
+        || first_edits
+            .changes
+            .first()
+            .map(|edit| edit.replacement.as_str())
+            != Some("add")
+        || first_edits
+            .changes
+            .get(1)
+            .map(|edit| edit.replacement.as_str())
+            != Some("5")
     {
         return Err("positive offset should replace method and preserve magnitude");
     }
     let second = calls.get(1).ok_or("missing negative site")?;
     let second_edits = second.1.as_ref().ok_or("missing negative edits")?;
     if second_edits.changes.len() != 2
-        || second_edits.changes.first().map(|edit| edit.replacement.as_str()) != Some("sub")
-        || second_edits.changes.get(1).map(|edit| edit.replacement.as_str()) != Some("5")
+        || second_edits
+            .changes
+            .first()
+            .map(|edit| edit.replacement.as_str())
+            != Some("sub")
+        || second_edits
+            .changes
+            .get(1)
+            .map(|edit| edit.replacement.as_str())
+            != Some("5")
     {
         return Err("negative suffix should become a magnitude and sub method");
     }
@@ -44,11 +61,20 @@ fn authored_zero_control_removes_the_complete_call_suffix() -> Result<(), &'stat
         .find_map(|node| super::lower(&node))
         .ok_or("expected zero literal offset site")?;
     let edit = edits.ok_or("expected zero removal edit")?;
-    let range_text = tree.syntax().text().slice(edit.changes.first().ok_or("missing removal")?.range).to_string();
+    let range_text = tree
+        .syntax()
+        .text()
+        .slice(edit.changes.first().ok_or("missing removal")?.range)
+        .to_string();
     if !range_text.starts_with(".wrapping_offset") || !site.range.contains_range(edit.call) {
         return Err("zero edit should remove the full call suffix inside the diagnostic");
     }
-    if edit.changes.first().map(|change| change.replacement.as_str()) != Some("") {
+    if edit
+        .changes
+        .first()
+        .map(|change| change.replacement.as_str())
+        != Some("")
+    {
         return Err("zero edit should replace the suffix with empty text");
     }
     Ok(())
@@ -63,7 +89,12 @@ fn authored_parentheses_suffixes_wrapping_and_underscore_controls() -> Result<()
         .descendants()
         .filter_map(|node| super::lower(&node))
         .collect::<Vec<_>>();
-    let expected = [("sub", "5"), ("wrapping_add", "5"), ("wrapping_sub", "5"), ("add", "5_0")];
+    let expected = [
+        ("sub", "5"),
+        ("wrapping_add", "5"),
+        ("wrapping_sub", "5"),
+        ("add", "5_0"),
+    ];
     if calls.len() != expected.len() {
         return Err("expected four parenthesized and suffixed literal sites");
     }
@@ -80,8 +111,10 @@ fn authored_parentheses_suffixes_wrapping_and_underscore_controls() -> Result<()
 }
 
 #[test]
-fn authored_comment_control_keeps_the_diagnostic_without_a_lossy_edit() -> Result<(), &'static str> {
-    let source = "fn f() { unsafe { let _ = p.offset((/* keep */ 5)); let _ = p.offset(/* keep */ 0); } }";
+fn authored_comment_control_keeps_the_diagnostic_without_a_lossy_edit() -> Result<(), &'static str>
+{
+    let source =
+        "fn f() { unsafe { let _ = p.offset((/* keep */ 5)); let _ = p.offset(/* keep */ 0); } }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let calls = tree
         .syntax()

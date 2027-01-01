@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Written method diagnostics
+
+PRs #1155, #1156 and #1157 implement literal raw-pointer offsets,
+case-sensitive file-extension comparisons, and direct Iterator
+for_each suggestions. The original controls match pinned Clippy
+diagnostics, suggestion groups and served reversals. The indexed
+replay recovered 12 pointer offsets, seven extension comparisons
+and 15 iterator sites for 8,997 matches and 1,441 misses. It retained
+all prior matches with zero extras, wrong levels or failed inputs.
+Generated code stays outside these written-source deliveries.
+
 ### Written floating-point arithmetic and integer division
 
 PR #1150, Qew `047823oba`, matches primitive float arithmetic,

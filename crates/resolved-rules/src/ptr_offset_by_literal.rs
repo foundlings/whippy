@@ -7,8 +7,8 @@ use crate::pointer_site::{Site, ungroup};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::ptr_offset_by_literal",
-    groups: &["clippy::all", "clippy::default", "clippy::style"],
-    default: Level::Warn,
+    groups: &["clippy::pedantic"],
+    default: Level::Allow,
 };
 
 pub const MESSAGE: &str = "use of a pointer offset method with a literal";
@@ -103,10 +103,7 @@ pub fn lower(node: &SyntaxNode) -> Option<(Site, Option<LiteralOffsetEdit>)> {
 fn contains_comment(node: &SyntaxNode, range: TextRange) -> bool {
     let start = range.start() - node.text_range().start();
     let end = range.end() - node.text_range().start();
-    let text = node
-        .text()
-        .slice(TextRange::new(start, end))
-        .to_string();
+    let text = node.text().slice(TextRange::new(start, end)).to_string();
     text.contains("//") || text.contains("/*")
 }
 

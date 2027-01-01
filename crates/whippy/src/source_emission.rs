@@ -94,6 +94,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::field_scoped_visibility_modifiers::LINT.name
                     || name == whippy_resolved_rules::copy_iterator::LINT.name
                     || name == whippy_arithmetic_rules::float_arithmetic::LINT.name
+                    || name == whippy_resolved_rules::ptr_offset_by_literal::LINT.name
                     || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
             ) {
                 Site::PrimaryRange
@@ -668,6 +669,40 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.needless_for_each {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::needless_for_each::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SuggestionGroups(site.changes(), site.maybe_incorrect()),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.file_extension_comparisons {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::case_sensitive_file_extension_comparisons::LINT,
+                    )
+                    && let Some((candidate, edit)) =
+                        site.check(facts, item.package.settings.msrv.as_deref(), manifest_msrv)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(std::slice::from_ref(&edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(
                 file.macro_paren_sites
@@ -1532,6 +1567,7 @@ enum Site<'a> {
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     MaybeIncorrectChanges(&'a [whippy_resolved_rules::SourceEdit]),
+    SuggestionGroups(&'a [Vec<whippy_resolved_rules::SourceEdit>], bool),
     ChangesWithPrimarySpans {
         spans: &'a [TextRange],
         edits: &'a [whippy_resolved_rules::SourceEdit],
@@ -1584,6 +1620,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1594,11 +1631,17 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => candidate.range.start(),
     };
+    let suggestion_groups = match &site {
+        Site::SuggestionGroups(groups, maybe_incorrect) => Some((*groups, *maybe_incorrect)),
+        _ => None,
+    };
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
-        Site::MaybeIncorrectChanges(_) => Some(std::slice::from_ref(&candidate.range)),
+        Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1648,6 +1691,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1668,6 +1712,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
@@ -1758,7 +1803,34 @@ fn emit<'a>(
                 .find(|edit| edit.call == candidate.range)
         })
         .flatten();
-    let suggestions = if let Some(edit) = pointer_offset.filter(|edit| !edit.changes.is_empty()) {
+    let grouped_suggestions = match suggestion_groups {
+        Some((groups, maybe_incorrect)) => groups
+            .iter()
+            .map(|group| {
+                group
+                    .iter()
+                    .map(|change| {
+                        Some(diagnostic::Edit {
+                            source: source_range(file, change.range, &site.path)?,
+                            replacement: change.replacement.clone(),
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()
+                    .map(|edits| diagnostic::Suggestion {
+                        applicability: if maybe_incorrect {
+                            diagnostic::Applicability::MaybeIncorrect
+                        } else {
+                            diagnostic::Applicability::MachineApplicable
+                        },
+                        edits,
+                    })
+            })
+            .collect::<Option<Vec<_>>>(),
+        None => None,
+    };
+    let suggestions = if let Some(groups) = grouped_suggestions {
+        groups
+    } else if let Some(edit) = pointer_offset.filter(|edit| !edit.changes.is_empty()) {
         edit.changes
             .iter()
             .map(|change| {

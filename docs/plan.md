@@ -1,5 +1,11 @@
 # Plan
 
+## Written method diagnostics
+
+- [x] #1153, PR #1155, Qew `04783aube`. Match literal raw-pointer offsets and exact machine edits.
+- [x] #1154, PR #1156, Qew `04783b2go`. Match written case-sensitive extension comparisons and MSRV-sensitive edits.
+- [x] #1152, PR #1157, Qew `04783bag2`. Match written standard Iterator for_each calls and applicable loop edits.
+
 ## Written arithmetic coverage
 
 - [x] #1148, PR #1150, Qew `047823oba`. Match 17 primitive float arithmetic diagnostics.

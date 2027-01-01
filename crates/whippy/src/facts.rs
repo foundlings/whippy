@@ -139,6 +139,7 @@ pub struct File {
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub delayed_clones: Vec<whippy_resolved_rules::iter_overeager_cloned::Delayed>,
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
+    pub needless_for_each: Vec<whippy_resolved_rules::needless_for_each::Site>,
     pub map_or_predicates: Vec<whippy_resolved_rules::unnecessary_map_or::Site>,
     pub ascii_comparisons: Vec<whippy_resolved_rules::manual_ignore_case_cmp::Site>,
     pub ascii_ranges: Vec<whippy_resolved_rules::manual_is_ascii_check::Site>,
@@ -161,6 +162,8 @@ pub struct File {
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub file_extension_comparisons:
+        Vec<whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
@@ -359,6 +362,7 @@ impl Extract for File {
         let mut numeric_fallbacks = Vec::new();
         let mut delayed_clones = Vec::new();
         let mut iterator_maps = Vec::new();
+        let mut needless_for_each = Vec::new();
         let mut map_or_predicates = Vec::new();
         let mut ascii_comparisons = Vec::new();
         let mut ascii_ranges = Vec::new();
@@ -378,6 +382,7 @@ impl Extract for File {
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut file_extension_comparisons = Vec::new();
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
@@ -914,6 +919,7 @@ impl Extract for File {
                     crate::iterator_maps::collect(
                         node,
                         &mut iterator_maps,
+                        &mut needless_for_each,
                         &mut delayed_clones,
                         &mut candidates,
                     );
@@ -933,6 +939,11 @@ impl Extract for File {
                         })
                     {
                         system_calls.push(site);
+                    }
+                    if ast::MethodCallExpr::can_cast(kind)
+                        && let Some(site) = whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::lower(node)
+                    {
+                        file_extension_comparisons.push(site);
                     }
                     if ast::CallExpr::can_cast(kind)
                         && let Some(site) = whippy_resolved_rules::exit::Site::lower(node)
@@ -1703,6 +1714,7 @@ impl Extract for File {
             numeric_fallbacks,
             delayed_clones,
             iterator_maps,
+            needless_for_each,
             map_or_predicates,
             ascii_comparisons,
             ascii_ranges,
@@ -1722,6 +1734,7 @@ impl Extract for File {
             duplicated_trait_bounds,
             file_options,
             system_calls,
+            file_extension_comparisons,
             exits,
             by_value,
             needless_mutable_vec_references,
