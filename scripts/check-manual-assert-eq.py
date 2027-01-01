@@ -12,6 +12,10 @@ SOURCE = '''#![allow(dead_code, clippy::eq_op)]
 #![warn(clippy::manual_assert_eq)]
 #[derive(PartialEq)]
 struct NoDebug(i32);
+struct ConstValue(i32);
+impl ConstValue { const fn value(&self) -> i32 { self.0 } }
+const CONST_LEFT: ConstValue = ConstValue(1);
+const CONST_RIGHT: ConstValue = ConstValue(2);
 fn positive(value: i32, other: i32) {
     let no_debug_left = NoDebug(1);
     let no_debug_right = NoDebug(2);
@@ -23,6 +27,10 @@ fn positive(value: i32, other: i32) {
     assert!(value != other); // assert ne
     debug_assert!(value == 4); // debug eq
     debug_assert!(value != other); // debug ne
+    let a = "a";
+    assert!(a != "a".to_ascii_uppercase()); // runtime method ne
+    debug_assert!(a != "a".to_ascii_uppercase()); // runtime debug method ne
+    assert!(CONST_LEFT.value() != CONST_RIGHT.value());
     assert!(same_package(value) == 4); // function eq
     assert!(same_package(value) != other_package(value)); // function ne
     assert!(req("^1") == req("^1")); // semver req eq
@@ -61,9 +69,10 @@ def expected(text, level):
         if marker in {
             "assert eq", "assert ne", "function eq", "function ne",
             "semver req eq", "semver hash eq", "semver req ne",
+            "runtime method ne",
         }:
             macro = "assert!"
-        elif marker in {"debug eq", "debug ne"}:
+        elif marker in {"debug eq", "debug ne", "runtime debug method ne"}:
             macro = "debug_assert!"
         else:
             continue
@@ -103,6 +112,14 @@ def main():
                              "assert_eq!(value, 4); // assert eq")
     changed = changed.replace("assert!(value != other); // assert ne",
                               "assert_ne!(value, other); // assert ne")
+    changed = changed.replace(
+        'assert!(a != "a".to_ascii_uppercase()); // runtime method ne',
+        'assert_ne!(a, "a".to_ascii_uppercase()); // runtime method ne',
+    )
+    changed = changed.replace(
+        'debug_assert!(a != "a".to_ascii_uppercase()); // runtime debug method ne',
+        'debug_assert_ne!(a, "a".to_ascii_uppercase()); // runtime debug method ne',
+    )
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
