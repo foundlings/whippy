@@ -2,6 +2,23 @@
 
 ## Current checkpoint
 
+### Underscore fields and nested exits
+
+PRs #1172 and #1173 recover six field accesses and one nested return.
+Run `python3 scripts/scan_ui.py --verify` with release binaries to
+verify 9,058 matches, 1,380 misses and zero extras, wrong levels or
+failed inputs. All preceding matches survived.
+
+`python3 scripts/check-fields-and-exits.py` compares whole projection
+and else ranges, levels, messages and served edits against clean runs.
+Clippy suggests three edits for the nested exits. Whippy emits the
+diagnostics only. Generated field uses, typed divergence and nested
+branches still need separate controls.
+
+The tuple evidence change also exposed incomplete test doubles.
+`cargo test --locked --release -p whippy-arithmetic-rules -p whippy-resolved-rules --lib`
+passed all 534 tests after the repair.
+
 ### Tuple conversions, impl blocks and test cfg
 
 PRs #1165 through #1167 recovered 15 repeated inherent impls and 13

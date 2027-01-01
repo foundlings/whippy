@@ -56,7 +56,7 @@ fn main() {
         _field: i32,
     }
     let record = Record { _field: 1 };
-    record._field; //~ clippy-only@record used_underscore_binding
+    record._field; //~ used_underscore_binding@record
 
     #[allow(clippy::used_underscore_binding)]
     let _allowed = 2;

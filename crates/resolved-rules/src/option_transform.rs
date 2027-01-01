@@ -301,7 +301,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
-                Want::ActiveCellInitializer | Want::UnsafeOperations => {
+                Want::TupleArrayConversion
+                | Want::ActiveCellInitializer
+                | Want::UnsafeOperations => {
                     Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                 },
                 Want::StandardItem(_)

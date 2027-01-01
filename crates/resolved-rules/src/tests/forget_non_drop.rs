@@ -15,7 +15,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
         .into_iter()
         .map(|ask| {
             let answer = match ask.want {
-                Want::ActiveCellInitializer | Want::UnsafeOperations => {
+                Want::TupleArrayConversion
+                | Want::ActiveCellInitializer
+                | Want::UnsafeOperations => {
                     Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                 },
                 Want::StandardItem(_) | Want::StandardSubMethod => Answer::Holds(standard),

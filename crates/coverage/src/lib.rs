@@ -2947,7 +2947,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::used_underscore_binding",
         status: Status::Partial {
-            gap: "Resolved written local and parameter path reads with one leading underscore are checked using Clippy's field projection and assignment rules. Underscore fields, items, macro or derived expansions, unresolved paths, unavailable adjustments and broader borrow or alias analysis remain unchecked",
+            gap: "Resolved written local and parameter path reads with one leading underscore are checked using Clippy's field projection and assignment rules. Written field accesses on local structs are checked except PhantomData. Items, macro or derived expansions, unresolved paths, unavailable adjustments and broader borrow or alias analysis remain unchecked",
         },
     },
     Lint {
@@ -3193,7 +3193,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_else",
         status: Status::Partial {
-            gap: "Written statement and block-tail if chains whose preceding branches end in direct return, break or continue. If-let, labeled blocks, typed divergence, nested control flow, expansions and suggestions are unchecked",
+            gap: "Written statement and block-tail if chains whose preceding branches end in return, break or continue, including through plain nested blocks. If-let, labeled blocks, typed divergence, nested branches, expansions and suggestions are unchecked",
         },
     },
     Lint {
