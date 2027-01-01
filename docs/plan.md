@@ -30,6 +30,9 @@
 - [x] #1276, PR #1279, Qew `0478scx3e`. Check unused Peekable bindings.
 - [x] #1277, PR #1280, Qew `0478sd43t`. Suggest empty iterators.
 - [x] #1278, PR #1281, Qew `0478sdb28`. Check string slice conversions.
+- [x] #1282, PR #1285, Qew `0478t5eeo`. Identify omitted default trait methods.
+- [x] #1283, PR #1286, Qew `0478t5ogw`. Suggest match for ordered comparisons.
+- [x] #1284, PR #1287, Qew `0478t5x9y`. Detect full drains of owned sequences.
 
 ## Result branches and floating-point expressions
 

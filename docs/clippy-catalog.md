@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 718 partial, 0 unsupported and 114 untracked.
+Of 832 driver lints, 0 are exact, 721 partial, 0 unsupported and 111 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -89,7 +89,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::collapsible_match` | warn | clippy::default, clippy::style | partial |
 | `clippy::collapsible_str_replace` | warn | clippy::default, clippy::perf | partial |
 | `clippy::collection_is_never_read` | allow | clippy::nursery | partial |
-| `clippy::comparison_chain` | allow | clippy::pedantic | untracked |
+| `clippy::comparison_chain` | allow | clippy::pedantic | partial |
 | `clippy::comparison_to_empty` | warn | clippy::default, clippy::style | partial |
 | `clippy::confusing_method_to_numeric_cast` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::const_is_empty` | warn | clippy::default, clippy::suspicious | partial |
@@ -286,7 +286,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::iter_overeager_cloned` | warn | clippy::default, clippy::perf | partial |
 | `clippy::iter_skip_next` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_skip_zero` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::iter_with_drain` | allow | clippy::nursery | untracked |
+| `clippy::iter_with_drain` | allow | clippy::nursery | partial |
 | `clippy::iter_without_into_iter` | allow | clippy::pedantic | untracked |
 | `clippy::iterator_step_by_zero` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::join_absolute_paths` | warn | clippy::default, clippy::suspicious | partial |
@@ -427,7 +427,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::missing_panics_doc` | allow | clippy::pedantic | partial |
 | `clippy::missing_safety_doc` | warn | clippy::default, clippy::style | partial |
 | `clippy::missing_spin_loop` | warn | clippy::default, clippy::perf | partial |
-| `clippy::missing_trait_methods` | allow | clippy::restriction | untracked |
+| `clippy::missing_trait_methods` | allow | clippy::restriction | partial |
 | `clippy::missing_transmute_annotations` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::mistyped_literal_suffixes` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::mixed_attributes_style` | warn | clippy::default, clippy::style | partial |

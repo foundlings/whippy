@@ -317,6 +317,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::comparison_chain",
+        status: Status::Partial {
+            gap: "Selected ordered comparison chains with repeated operands. General expression equivalence and expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::create_dir",
         status: Status::Partial {
             gap: "Written standard create_dir calls with direct or module imports. Renamed functions, indirect calls and expansions remain unchecked",
@@ -392,6 +398,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_on_empty_collections",
         status: Status::Partial {
             gap: "Selected empty array and Option iterator calls including written assertion arguments. General type unification and generated calls remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::iter_with_drain",
+        status: Status::Partial {
+            gap: "Full ranges on owned Vec and VecDeque locals. General constant evaluation and expansions remain incomplete",
         },
     },
     Lint {
@@ -1076,6 +1088,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mismatching_type_param_order",
         status: Status::Partial {
             gap: "Simple impl type arguments on structs, enums and unions. Qualified targets, macro expansion and const generics remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::missing_trait_methods",
+        status: Status::Partial {
+            gap: "Selected explicit trait implementations and scoped Ord versions. Generated implementations and general stability history remain incomplete",
         },
     },
     Lint {

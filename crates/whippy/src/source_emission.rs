@@ -972,6 +972,59 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.missing_trait_methods_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::missing_trait_methods::LINT,
+                    )
+                {
+                    for (candidate, message) in
+                        site.check(facts, item.package.settings.msrv.as_deref(), manifest_msrv)
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryMessage(&message),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.comparison_chain_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::comparison_chain::LINT)
+                {
+                    if let Some((candidate, edit)) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PlaceholderEdit(edit),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.iter_with_drain_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::iter_with_drain::LINT)
+                {
+                    if let Some((candidate, edit)) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::MaybeIncorrectChanges(std::slice::from_ref(&edit)),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.deref_methods {
                 if item.includes(site.range)
                     && item.enabled(

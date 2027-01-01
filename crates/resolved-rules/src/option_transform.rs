@@ -339,6 +339,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::RedundantOwnedClone
                 | Want::CreateDir
                 | Want::DerefMethod
+                | Want::MissingTraitMethods
+                | Want::ComparisonChain
+                | Want::FullDrain
                 | Want::UnusedPeekable
                 | Want::EmptyIterator
                 | Want::StrToString

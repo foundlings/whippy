@@ -340,6 +340,9 @@ pub enum Want {
     ExplicitAutoDeref,
     /// Whether a written call resolves to the standard Deref or DerefMut method.
     DerefMethod,
+    MissingTraitMethods,
+    ComparisonChain,
+    FullDrain,
     UnusedPeekable,
     EmptyIterator,
     StrToString,
@@ -1032,6 +1035,8 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    MissingTraitMethods(Vec<ProvidedMethod>),
+    FullDrain(Option<DrainSequence>),
     UnwrapInResult(Option<ReturnContainer>),
     TryErr(Option<ErrorReturn>),
     DerefMethod(Option<DerefAdjustment>),
@@ -1454,6 +1459,8 @@ impl Facts {
             Answer::Type(value) => Some(value),
             Answer::Definition(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
@@ -1502,6 +1509,8 @@ impl Facts {
             Answer::ManualPopIf(_)
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -1548,6 +1557,8 @@ impl Facts {
             Answer::Expansion(value) => Some(value),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1605,6 +1616,8 @@ impl Facts {
                 | Answer::TryErr(_)
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
+                | Answer::MissingTraitMethods(_)
+                | Answer::FullDrain(_)
                 | Answer::Definition(_)
                 | Answer::ManualPopIf(_)
                 | Answer::Constant(_)
@@ -1655,6 +1668,8 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1706,6 +1721,8 @@ impl Facts {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1753,6 +1770,8 @@ impl Facts {
             Answer::Constant(value) => Some(*value),
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Expansion(_)
@@ -1845,4 +1864,17 @@ pub enum ErrorShape {
 pub struct ErrorReturn {
     pub shape: ErrorShape,
     pub convert: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DrainSequence {
+    Vec,
+    VecDeque,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProvidedMethod {
+    pub name: String,
+    pub since: Option<(u32, u32)>,
 }
