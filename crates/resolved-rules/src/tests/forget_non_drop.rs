@@ -106,6 +106,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::SelfNeedsMustUse
                 | Want::ByteSliceCount
                 | Want::FormatToString
+                | Want::OptionMapper
+                | Want::JoinedStrings
+                | Want::PathBufferPush
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

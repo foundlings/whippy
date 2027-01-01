@@ -412,6 +412,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::SelfNeedsMustUse
                 | Want::ByteSliceCount
                 | Want::FormatToString
+                | Want::OptionMapper
+                | Want::JoinedStrings
+                | Want::PathBufferPush
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
