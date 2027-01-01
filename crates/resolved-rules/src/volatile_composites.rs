@@ -22,11 +22,15 @@ impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let range = if let Some(call) = ast::CallExpr::cast(node.clone()) {
             let path = ast::PathExpr::cast(call.expr()?.syntax().clone())?;
-            if !standard_volatile_function(path.path()?.syntax()) {
+            let function = path.path()?.syntax();
+            if !standard_volatile_function(function) {
                 return None;
             }
+            let expected_args = usize::from(function.text().to_string().contains("write_volatile")) + 1;
             let mut args = call.arg_list()?.args();
-            args.next()?;
+            for _ in 0..expected_args {
+                args.next()?;
+            }
             if args.next().is_some() {
                 return None;
             }
