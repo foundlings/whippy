@@ -100,6 +100,8 @@ pub mod endian_bytes;
 pub mod cast_sign_loss;
 pub mod clone_on_copy;
 pub mod redundant_clone;
+pub mod iter_without_into_iter;
+pub mod into_iter_without_iter;
 pub mod copy_iterator;
 pub mod assigning_clones;
 pub mod redundant_closure;

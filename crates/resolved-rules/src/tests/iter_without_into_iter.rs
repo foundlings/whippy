@@ -2,7 +2,7 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
 #[test]
-fn asks_about_written_shared_and_mutable_iterator_methods() -> anyhow::Result<()> {
+fn asks_about_written_shared_and_mutable_iterator_methods() -> Result<(), &'static str> {
     let source = SourceFile::parse(
         "pub struct Items; impl Items { pub fn iter(&self) -> std::vec::IntoIter<u8> { Vec::new().into_iter() } pub fn iter_mut(&mut self) -> std::vec::IntoIter<u8> { Vec::new().into_iter() } }",
         Edition::Edition2024,
@@ -13,7 +13,7 @@ fn asks_about_written_shared_and_mutable_iterator_methods() -> anyhow::Result<()
         .descendants()
         .filter_map(ast::Impl::cast)
         .next()
-        .ok_or_else(|| anyhow::anyhow!("control includes an impl"))?;
+        .ok_or("control includes an impl")?;
     let methods = implementation
         .assoc_item_list()
         .into_iter()
@@ -25,11 +25,17 @@ fn asks_about_written_shared_and_mutable_iterator_methods() -> anyhow::Result<()
         .filter_map(|method| super::Site::lower(&implementation, &method))
         .collect::<Vec<_>>();
     let mut sites = methods.into_iter();
-    let shared = sites.next().ok_or_else(|| anyhow::anyhow!("control includes iter"))?;
-    let mutable = sites.next().ok_or_else(|| anyhow::anyhow!("control includes iter_mut"))?;
+    let shared = sites.next().ok_or("control includes iter")?;
+    let mutable = sites.next().ok_or("control includes iter_mut")?;
     assert!(sites.next().is_none());
-    assert_eq!(shared.message(), "`iter` method without an `IntoIterator` impl for `&Items`");
-    assert_eq!(mutable.message(), "`iter_mut` method without an `IntoIterator` impl for `&mut Items`");
+    assert_eq!(
+        shared.message(),
+        "`iter` method without an `IntoIterator` impl for `&Items`"
+    );
+    assert_eq!(
+        mutable.message(),
+        "`iter_mut` method without an `IntoIterator` impl for `&mut Items`"
+    );
     for site in [shared, mutable] {
         let fact = Fact {
             ask: site.ask(),
@@ -48,7 +54,11 @@ fn rejects_methods_with_negative_or_missing_worker_evidence() {
         Edition::Edition2024,
     )
     .tree();
-    let implementation = source.syntax().descendants().filter_map(ast::Impl::cast).next();
+    let implementation = source
+        .syntax()
+        .descendants()
+        .filter_map(ast::Impl::cast)
+        .next();
     let method = implementation
         .as_ref()
         .into_iter()

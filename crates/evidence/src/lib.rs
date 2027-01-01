@@ -453,6 +453,7 @@ pub enum Want {
     StringReference,
     BorrowedComparison(Span),
     SwapVector,
+    IterWithoutIntoIter,
     SwapRecord,
     /// Whether a struct or enum is reachable through public names outside its crate.
     ExportedAdt,
@@ -610,6 +611,7 @@ pub enum FutureCheck {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum ImplementationCheck {
+    IntoIterWithoutIter,
     CopyIterator,
     CloneOnCopy,
     PartialOrdOnOrd,

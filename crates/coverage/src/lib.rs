@@ -845,6 +845,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_without_into_iter",
+        status: Status::Partial {
+            gap: "Written inherent iterator methods on exported types with a resolved Iterator return and no corresponding borrowed IntoIterator implementation. Generated methods, unresolved projections and suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::into_iter_without_iter",
+        status: Status::Partial {
+            gap: "Written borrowed standard IntoIterator implementations on exported types without the corresponding inherent iterator method. Generated implementations, unresolved deref chains and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::copy_iterator",
         status: Status::Partial {
             gap: "Written direct Iterator implementations on concrete local types with worker-proven Copy, including renamed standard Iterator imports and derived or explicit Copy implementations. Generic self types, generated implementations, unresolved traits or types, and diagnostic notes are unchecked",

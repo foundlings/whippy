@@ -134,6 +134,8 @@ mod unit_result;
 mod non_borrowing_call_outputs;
 mod template;
 mod template_cast;
+mod iter_without_into_iter;
+mod into_iter_without_iter;
 mod trait_impls;
 mod trait_bound_duplicates;
 mod formatting_borrow;

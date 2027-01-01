@@ -1,5 +1,5 @@
 //! Detect borrowed iterator methods without matching borrowed iteration support.
-use ra_ap_syntax::{AstNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, TextRange, ast::HasName, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -12,19 +12,26 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    name: String,
+    name: &'static str,
     borrowed_type: String,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(implementation: &ast::Impl, method: &ast::Fn) -> Option<Self> {
-        let name = method.name()?.text().to_string();
-        if name != "iter" && name != "iter_mut" {
+        let (name, prefix) = match method.name()?.text() {
+            "iter" => ("iter", "&"),
+            "iter_mut" => ("iter_mut", "&mut "),
+            _ => return None,
+        };
+        let receiver = method.param_list()?.self_param()?;
+        receiver.amp_token()?;
+        if receiver.colon_token().is_some()
+            || receiver.mut_token().is_some() != (name == "iter_mut")
+        {
             return None;
         }
-        let self_type = implementation.self_ty()?.syntax().text().to_string();
-        let prefix = if name == "iter_mut" { "&mut " } else { "&" };
+        let self_type = implementation.self_ty()?;
         Some(Self {
             range: method.syntax().text_range(),
             name,
@@ -39,12 +46,18 @@ impl Site {
 
     #[must_use]
     pub fn message(&self) -> String {
-        format!("`{}` method without an `IntoIterator` impl for `{}`", self.name, self.borrowed_type)
+        format!(
+            "`{}` method without an `IntoIterator` impl for `{}`",
+            self.name, self.borrowed_type
+        )
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !matches!(facts.answer(self.ask().span, Want::IterWithoutIntoIter), Some(Answer::Holds(true))) {
+        if !matches!(
+            facts.answer(self.ask().span, Want::IterWithoutIntoIter),
+            Some(Answer::Holds(true))
+        ) {
             return None;
         }
         Some(Candidate {

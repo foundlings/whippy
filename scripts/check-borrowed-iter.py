@@ -33,6 +33,15 @@ struct Private(Vec<u8>);
 impl Private { pub fn iter(&self) -> std::slice::Iter<'_, u8> { self.0.iter() } }
 pub struct NonSlice(Vec<u8>);
 impl NonSlice { pub fn iter(&self) -> std::vec::IntoIter<u8> { self.0.clone().into_iter() } }
+pub struct Collection(Vec<u8>);
+impl Collection { pub fn iter(&self) -> Vec<u8> { self.0.clone() } }
+pub struct Suppressed(Vec<u8>);
+impl Suppressed {
+    #[allow(clippy::iter_without_into_iter)]
+    pub fn iter(&self) -> std::slice::Iter<'_, u8> { self.0.iter() }
+}
+pub struct Typed;
+impl Typed { pub fn iter(self: &Self) -> std::iter::Empty<u8> { std::iter::empty() } }
 fn main() {}
 '''
 
@@ -63,7 +72,7 @@ def main():
             require(f"{level} borrowed iter messages, spans and levels", oracle, expected)
             for clippy in (False, True):
                 report = check(root, source, NAMES, expected, messages=True, clippy=clippy)
-                require(f"{level} Whippy whole impl ranges", ranges, primary_ranges(report, NAMES))
+                require(f"{level} Whippy whole method ranges", ranges, primary_ranges(report, NAMES))
 
         initial = leveled(SOURCE, "warn")
         changed = initial.replace("pub struct Shared", "struct Shared", 1)
