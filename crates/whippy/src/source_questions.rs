@@ -1868,6 +1868,7 @@ impl<'a> Active<'a> {
                 .filter(|site| every || self.enabled(site.range, site.lint))
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
+        questions.extend(file.redundant_clones.iter().flat_map(whippy_resolved_rules::redundant_clone::Site::asks));
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

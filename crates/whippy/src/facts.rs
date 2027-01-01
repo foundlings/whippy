@@ -21,6 +21,7 @@ pub(crate) enum CandidateDetail {
 }
 
 pub struct File {
+    pub redundant_clones: Vec<whippy_resolved_rules::redundant_clone::Site>,
     pub wrapped_bool_guards: Vec<whippy_syntax_rules::needless_bool::WrappedGuard>,
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) await_sites: Vec<whippy_resolved_rules::await_holding_invalid_type::Site>,
@@ -405,6 +406,7 @@ impl Extract for File {
         let mut or_fun_calls = Vec::new();
         let mut assigning_clones = Vec::new();
         let mut owned_views = Vec::new();
+        let mut redundant_clones = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
@@ -692,20 +694,8 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
                     candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
                     candidates.extend(whippy_syntax_rules::owned_cow::check(node));
-                    if let Some(site) = whippy_syntax_rules::redundant_clone::lower(node) {
-                        let index = candidates.len();
-                        candidates.push(site.candidate);
-                        candidate_details.insert(
-                            index,
-                            CandidateDetail::MachineEditsWithPrimarySpans {
-                                primary_spans: vec![candidates[index].range],
-                                edits: vec![whippy_resolved_rules::SourceEdit {
-                                    range: TextRange::new(site.receiver_end, candidates[index].range.end()),
-                                    replacement: String::new(),
-                                }],
-                                message: "redundant clone".to_owned(),
-                            },
-                        );
+                    if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
+                        redundant_clones.push(site);
                     }
                     candidates.extend(whippy_syntax_rules::boxed_local::check(node));
                     for site in [
@@ -1734,6 +1724,7 @@ impl Extract for File {
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         Self {
+            redundant_clones,
             wrapped_bool_guards,
             dormant_tuple_items: dormant_items.finish(),
             source_range: parsed.file.syntax().text_range(),

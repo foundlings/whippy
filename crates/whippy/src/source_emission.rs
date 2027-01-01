@@ -1779,6 +1779,13 @@ pub(crate) fn append<'a>(
             item.visit.target.mode == whippy_targets::Mode::Test
                 || !file.in_test_scope(candidate.range)
         });
+        let resolved_clone_candidates = file.redundant_clones.iter().filter_map(|site| {
+            let candidate = site.check(observations.get(
+                item.source.physical.strip_prefix(root).ok()?,
+                item.unit(),
+            )?)?;
+            Some((candidate, site.edit()))
+        }).collect::<Vec<_>>();
         let written = file
             .candidates
             .iter()
@@ -1822,7 +1829,14 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::CompatibilityOnly) | None => source_site(candidate),
                 };
                 Some((candidate, site))
-            });
+            })
+            .chain(resolved_clone_candidates.iter().map(|(candidate, edit)| {
+                (candidate, Site::ChangesWithPrimarySpans {
+                    spans: std::slice::from_ref(&candidate.range),
+                    edits: std::slice::from_ref(edit),
+                    message: candidate.message,
+                })
+            }));
         let configured_notice = item.configured_restriction_notice();
         let other = semantic
             .iter()
