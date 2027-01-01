@@ -239,6 +239,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ExhaustiveType
                         | Want::ExplicitAutoDeref
                         | Want::ExplicitWrite
+                        | Want::ExportedTraitMethod
+                        | Want::ExportedAdt
                         | Want::ExportedFunction
                         | Want::FileIo(_)
                         | Want::FormatCapture(_)

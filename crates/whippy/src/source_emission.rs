@@ -105,6 +105,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
+                    || name == whippy_syntax_rules::partial_pub_fields::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
@@ -1145,6 +1146,41 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    }
+                }
+            }
+            for site in &file.exhaustive_items_sites {
+                if item.includes(site.range) && item.enabled(site.range, site.lint) {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::MaybeIncorrectChanges(&[site.edit()]),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            if !item.visit.target.target.is_proc_macro() {
+                for site in &file.missing_inline_in_public_items_sites {
+                    if item.includes(site.range)
+                        && item.enabled(
+                            site.range,
+                            &whippy_resolved_rules::missing_inline_in_public_items::LINT,
+                        )
+                    {
+                        if let Some(candidate) = site.check(facts) {
+                            emit(
+                                root,
+                                item,
+                                &candidate,
+                                Site::PrimaryRange,
+                                diagnostics,
+                                &mut emitted,
+                            );
+                        }
                     }
                 }
             }

@@ -1,5 +1,8 @@
 //! Mixed public and private fields in written structs.
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasVisibility};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasName, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -52,14 +55,11 @@ struct FieldSite {
     range: TextRange,
 }
 
-fn site(
-    field: &(impl HasVisibility + AstNode),
-    fallback: Option<TextRange>,
-) -> Option<FieldSite> {
+fn site(field: &(impl HasVisibility + AstNode), fallback: Option<TextRange>) -> Option<FieldSite> {
     let visibility = field.visibility();
     let is_public = visibility
         .as_ref()
-        .is_some_and(|visibility| visibility.visibility_inner().is_none());
+        .is_some_and(|visibility| matches!(visibility.kind(), ast::VisibilityKind::Pub));
     let range = visibility
         .map(|visibility| visibility.syntax().text_range())
         .or_else(|| fallback.map(|range| TextRange::empty(range.start())))?;

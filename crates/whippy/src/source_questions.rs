@@ -2045,6 +2045,26 @@ impl<'a> Active<'a> {
                 .map(|s| s.question()),
         );
         questions.extend(
+            file.exhaustive_items_sites
+                .iter()
+                .filter(|s| every || self.enabled(s.range, s.lint))
+                .map(|s| s.question()),
+        );
+        if !self.visit.target.target.is_proc_macro() {
+            questions.extend(
+                file.missing_inline_in_public_items_sites
+                    .iter()
+                    .filter(|s| {
+                        every
+                            || self.enabled(
+                                s.range,
+                                &whippy_resolved_rules::missing_inline_in_public_items::LINT,
+                            )
+                    })
+                    .map(|s| s.question()),
+            );
+        }
+        questions.extend(
             file.let_underscore_untyped_sites
                 .iter()
                 .filter(|s| {

@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 737 partial, 0 unsupported and 95 untracked.
+Of 832 driver lints, 0 are exact, 741 partial, 0 unsupported and 91 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -167,8 +167,8 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::error_impl_error` | allow | clippy::restriction | untracked |
 | `clippy::excessive_nesting` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::excessive_precision` | warn | clippy::default, clippy::style | partial |
-| `clippy::exhaustive_enums` | allow | clippy::restriction | untracked |
-| `clippy::exhaustive_structs` | allow | clippy::restriction | untracked |
+| `clippy::exhaustive_enums` | allow | clippy::restriction | partial |
+| `clippy::exhaustive_structs` | allow | clippy::restriction | partial |
 | `clippy::exit` | allow | clippy::restriction | partial |
 | `clippy::expect_fun_call` | warn | clippy::default, clippy::perf | partial |
 | `clippy::expect_used` | allow | clippy::restriction | partial |
@@ -423,7 +423,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::missing_enforced_import_renames` | warn | clippy::default, clippy::style | partial |
 | `clippy::missing_errors_doc` | allow | clippy::pedantic | partial |
 | `clippy::missing_fields_in_debug` | allow | clippy::pedantic | untracked |
-| `clippy::missing_inline_in_public_items` | allow | clippy::restriction | untracked |
+| `clippy::missing_inline_in_public_items` | allow | clippy::restriction | partial |
 | `clippy::missing_panics_doc` | allow | clippy::pedantic | partial |
 | `clippy::missing_safety_doc` | warn | clippy::default, clippy::style | partial |
 | `clippy::missing_spin_loop` | warn | clippy::default, clippy::perf | partial |
@@ -534,7 +534,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::panic_in_result_fn` | allow | clippy::restriction | partial |
 | `clippy::panicking_overflow_checks` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::panicking_unwrap` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::partial_pub_fields` | allow | clippy::restriction | untracked |
+| `clippy::partial_pub_fields` | allow | clippy::restriction | partial |
 | `clippy::partialeq_ne_impl` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::partialeq_to_none` | warn | clippy::default, clippy::style | partial |
 | `clippy::path_buf_push_overwrite` | allow | clippy::nursery | untracked |

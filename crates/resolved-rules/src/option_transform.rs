@@ -468,6 +468,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PatternAdjustment
                 | Want::UnderscoreBindingUse
                 | Want::MustUseCandidate
+                | Want::ExportedTraitMethod
+                | Want::ExportedAdt
                 | Want::ExportedFunction
                 | Want::ResultReturn
                 | Want::PanicAny
