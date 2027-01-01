@@ -47,7 +47,14 @@ pub fn check(initial: &ast::IfExpr) -> Option<Candidate> {
 }
 
 fn exits(block: &ast::BlockExpr) -> bool {
-    if block.label().is_some() {
+    if block.label().is_some()
+        || block.async_token().is_some()
+        || block.const_token().is_some()
+        || block.gen_token().is_some()
+        || block.move_token().is_some()
+        || block.unsafe_token().is_some()
+        || block.try_block_modifier().is_some()
+    {
         return false;
     }
     let Some(body) = block.stmt_list() else {
@@ -59,10 +66,11 @@ fn exits(block: &ast::BlockExpr) -> bool {
         };
         statement.expr()
     });
-    matches!(
-        last,
-        Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_))
-    )
+    match last {
+        Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_)) => true,
+        Some(ast::Expr::BlockExpr(nested)) => exits(&nested),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
