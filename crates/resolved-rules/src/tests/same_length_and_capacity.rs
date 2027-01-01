@@ -17,7 +17,7 @@ fn lowers_only_matching_simple_lengths_and_capacities() -> Result<(), &'static s
         .filter_map(ast::CallExpr::cast)
         .filter_map(|call| super::Site::lower(call.syntax()))
         .collect();
-    assert_eq!(sites.len(), 3);
+    assert_eq!(sites.len(), 4);
     assert!(sites.iter().all(|site| site.ask().want == Want::Definition));
     Ok(())
 }
