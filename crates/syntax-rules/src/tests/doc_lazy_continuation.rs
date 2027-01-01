@@ -94,7 +94,8 @@ fn reports_each_consecutive_block_doc_continuation() -> Result<(), Box<dyn std::
 }
 
 #[test]
-fn returns_exact_ordered_and_unordered_indentation_insertions() -> Result<(), Box<dyn std::error::Error>> {
+fn returns_exact_ordered_and_unordered_indentation_insertions()
+-> Result<(), Box<dyn std::error::Error>> {
     let source = "/// - unordered item\n/// continuation\n/// 1. ordered item\n/// continuation\n/**\n1. block ordered item\nblock continuation\n*/\nfn f() {}";
     let parsed = SourceFile::parse(source, Edition::Edition2024);
     let Some(document) = parsed
@@ -116,12 +117,14 @@ fn returns_exact_ordered_and_unordered_indentation_insertions() -> Result<(), Bo
     for edit in edits {
         assert_eq!(edit.insertion.len(), 0.into());
         assert_eq!(
-            source.get(
-                usize::from(edit.insertion.start())..usize::from(edit.insertion.end())
-            ),
+            source.get(usize::from(edit.insertion.start())..usize::from(edit.insertion.end())),
             Some("")
         );
-        assert!(candidates.iter().any(|candidate| candidate.range == edit.candidate));
+        assert!(
+            candidates
+                .iter()
+                .any(|candidate| candidate.range == edit.candidate)
+        );
     }
     Ok(())
 }

@@ -2,7 +2,10 @@ use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
 use ra_ap_syntax::TextRange;
-use crate::{doc_markup, doc_markup::{Markup, Role}};
+use crate::{
+    doc_markup,
+    doc_markup::{Markup, Role},
+};
 
 /// Source-mapped insertion for a diagnosed list continuation.
 pub struct IndentationEdit {
@@ -20,10 +23,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-pub fn check(
-    markup: &Markup<'_>,
-    candidates: &mut Vec<Candidate>,
-) -> Vec<IndentationEdit> {
+pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) -> Vec<IndentationEdit> {
     let mut continuation = 0usize;
     let mut edits = Vec::new();
     for (line, role) in markup.lines.iter().zip(&markup.roles) {
