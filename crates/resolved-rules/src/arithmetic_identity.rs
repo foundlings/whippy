@@ -1,10 +1,10 @@
 //! Operand evidence shared by the integer identity and erasure checks.
 use ra_ap_syntax::{
-    AstNode, TextRange,
+    AstNode, SyntaxKind, TextRange,
     ast::{self, ArithOp, Expr},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Item, Type, Want};
 use whippy_levels::Lint;
 
 use crate::{erasing_op, identity_op, neg_multiply};
@@ -18,6 +18,8 @@ pub struct Arithmetic {
     negated: bool,
     identity: bool,
     erasure: bool,
+    named_operand: Option<(TextRange, String)>,
+    comments_absent: bool,
 }
 
 struct Operand {
@@ -81,6 +83,21 @@ impl Arithmetic {
         let negated = operation == ArithOp::Mul && neg_multiply::has_negated_unit(lhs, rhs);
         let left = Operand::lower(lhs);
         let right = Operand::lower(rhs);
+        let named_operand = match (&left.constant, &right.constant) {
+            (Some(Value::Named(range)), _)
+                if ast::PathExpr::can_cast(lhs.syntax().kind()) =>
+            {
+                Some((*range, lhs.syntax().text().to_string()))
+            },
+            (_, Some(Value::Named(range))) if ast::PathExpr::can_cast(rhs.syntax().kind()) => {
+                Some((*range, rhs.syntax().text().to_string()))
+            },
+            _ => None,
+        };
+        let comments_absent = !bin
+            .syntax()
+            .descendants_with_tokens()
+            .any(|element| element.kind() == SyntaxKind::COMMENT);
         let identity = match operation {
             ArithOp::Add | ArithOp::BitOr | ArithOp::BitXor => {
                 left.maybe_zero() || right.maybe_zero()
@@ -110,6 +127,65 @@ impl Arithmetic {
             negated,
             identity,
             erasure,
+            named_operand,
+            comments_absent,
+        })
+    }
+
+    pub(crate) fn identity_edit(&self, facts: &Facts) -> Option<crate::SourceEdit> {
+        if self.operation != ArithOp::Mul || !self.comments_absent {
+            return None;
+        }
+        let one = |operand: &Operand| {
+            matches!(
+                operand.constant.as_ref(),
+                Some(Value::IntegerLiteral {
+                    magnitude: 1,
+                    sign: LiteralSign::Positive,
+                })
+            )
+        };
+        let named_range = if one(&self.lhs) {
+            match self.rhs.constant.as_ref() {
+                Some(Value::Named(range)) => *range,
+                _ => return None,
+            }
+        } else if one(&self.rhs) {
+            match self.lhs.constant.as_ref() {
+                Some(Value::Named(range)) => *range,
+                _ => return None,
+            }
+        } else {
+            return None;
+        };
+        let (Some(named_operand), Some(lhs_type), Some(rhs_type)) = (
+            self.named_operand.as_ref(),
+            read_type(facts, self.lhs.range),
+            read_type(facts, self.rhs.range),
+        ) else {
+            return None;
+        };
+        let (Some(lhs_type), Some(rhs_type)) = (
+            IntegerType::from_type(bare_type(lhs_type)),
+            IntegerType::from_type(bare_type(rhs_type)),
+        ) else {
+            return None;
+        };
+        if lhs_type != rhs_type {
+            return None;
+        }
+        if !matches!(
+            facts.answer(crate::ask(named_range, Want::Definition).span, Want::Definition),
+            Some(Answer::Definition(Definition::Item(Item::Value)))
+        ) || !matches!(
+            facts.answer(crate::ask(named_range, Want::DirectConstant).span, Want::DirectConstant),
+            Some(Answer::Constant(Constant::Integer(_) | Constant::Unknown))
+        ) {
+            return None;
+        }
+        Some(crate::SourceEdit {
+            range: self.range,
+            replacement: named_operand.1.clone(),
         })
     }
 

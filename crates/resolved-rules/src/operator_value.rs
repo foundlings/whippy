@@ -256,7 +256,10 @@ impl Value {
             Self::BuiltinBoundary { range, .. } => {
                 questions.push(crate::ask(*range, Want::IntegerBoundary));
             },
-            Self::Named(range) => questions.push(crate::ask(*range, Want::DirectConstant)),
+            Self::Named(range) => {
+                questions.push(crate::ask(*range, Want::DirectConstant));
+                questions.push(crate::ask(*range, Want::Definition));
+            },
             Self::Negated(value) | Self::Not(value) => value.asks(questions),
             Self::Calculated { lhs, rhs, .. } => {
                 lhs.asks(questions);

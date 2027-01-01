@@ -2989,18 +2989,32 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
-    candidates.extend(
-        file.operators
-            .iter()
-            .filter(|site| site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv))
-            .flat_map(|site| {
-                site.check(
-                    facts,
-                    item.profile.clamp_bound_order(),
-                    item.package.settings.allow_comparison_to_zero,
-                )
-            }),
-    );
+    for site in file
+        .operators
+        .iter()
+        .filter(|site| site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv))
+    {
+        for candidate in site.check(
+            facts,
+            item.profile.clamp_bound_order(),
+            item.package.settings.allow_comparison_to_zero,
+        ) {
+            if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
+                && let Some(edit) = site.identity_edit(facts)
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::SourceEdit(candidate.message, &edit.replacement),
+                    diagnostics,
+                    &mut emitted,
+                );
+            } else {
+                candidates.push(candidate);
+            }
+        }
+    }
     candidates.extend(
         file.diverging_sub_expressions
             .iter()
