@@ -40,10 +40,12 @@ def driver(folder, name, source, options):
         messages[message["message"]] += 1
         ordered.append((site, primary["line_end"], primary["column_end"], message["message"],
                         bool(message.get("children"))))
-    if len(ordered) != (10 if name == "impl.rs" else (5 if options else 2)):
+    expected_count = 10 if name == "impl.rs" else (5 if options else 2)
+    if len(ordered) != expected_count:
         raise ValueError((name, options, ordered))
-    if any(entry[-1] for entry in ordered):
-        raise ValueError(("unexpected fix or note", ordered))
+    if any(span.get("suggested_replacement") is not None for raw in run.stderr.splitlines()
+           for span in json.loads(raw).get("spans", [])):
+        raise ValueError(("unexpected machine edit", ordered))
     return found, messages, ordered
 
 
@@ -78,15 +80,28 @@ def verify(folder):
         '[[bin]]\nname="multipleimpl"\npath="main.rs"\n')
     (root / "Cargo.lock").write_text(
         'version = 4\n[[package]]\nname="multipleimpl"\nversion="0.1.0"\n')
-    for filename, source, options, expected, _ in observations:
-        if options:
+    for filename, source, options, expected, pinned_order in observations:
+        if filename != "impl.rs" and not options:
             continue
         report = scan(root, "main.rs", source, expected)
+        actual_order = [
+            (row["line"], row["column"], row["primary_spans"][0]["end_line"],
+             row["primary_spans"][0]["end_column"], row["severity"], row["message"])
+            for row in report["diagnostics"] if row["code"] == LINT
+        ]
+        expected_order = [
+            (site.line, site.column, end_line, end_column, site.level, message)
+            for site, end_line, end_column, message, _ in pinned_order
+        ]
+        require("ordered full primary spans, levels and messages", expected_order, actual_order)
+        if any(row.get("suggestions") for row in report["diagnostics"] if row["code"] == LINT):
+            raise ValueError("Whippy exposed a fix for multiple_inherent_impl")
         if filename == "impl.rs":
             original = (source, report)
     source, clean = original
-    edited = source.replace("impl MyStruct {\n    //~^ multiple_inherent_impl", "impl MyStruct {\n    //~^ multiple_inherent_impl", 1)
-    edited_report = scan(root, "main.rs", edited, observations[0][3])
+    edited = source.replace("fn first() {}", "fn first() { let _ = 1; }", 1)
+    edited_expected, _, _ = driver(folder, "impl.rs", edited, [])
+    edited_report = scan(root, "main.rs", edited, edited_expected)
     compare_served(BINARY, root, folder / "served-cache", root / "main.rs",
                    [(source, clean), (edited, edited_report), (source, clean)], profile="clippy")
     print("Pinned impl and cfg controls, exact messages and served reversal matched.")
