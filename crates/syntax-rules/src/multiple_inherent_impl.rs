@@ -1,5 +1,5 @@
 //! Written same-file multiple inherent implementation blocks for local types.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasAttrs, ast::HasName};
 use whippy_candidate::Candidate;
@@ -163,7 +163,7 @@ fn implementation_key(
 #[must_use]
 pub fn check(root: &SyntaxNode) -> Vec<Candidate> {
     let local_types = local_type_names(root);
-    let mut first = HashMap::<ImplKey, TextRange>::new();
+    let mut seen = HashSet::<ImplKey>::new();
     let mut candidates = Vec::new();
     for implementation in root.descendants().filter_map(ast::Impl::cast) {
         let syntax = implementation.syntax();
@@ -174,14 +174,12 @@ pub fn check(root: &SyntaxNode) -> Vec<Candidate> {
             continue;
         };
         let start = crate::item_span(syntax).map_or_else(|| syntax.text_range().start(), |span| span.start());
-        if first.contains_key(&key) {
+        if !seen.insert(key) {
             candidates.push(Candidate {
                 lint: &LINT,
                 range: TextRange::new(start, syntax.text_range().end()),
                 message: "multiple implementations of this structure",
             });
-        } else {
-            first.insert(key, TextRange::new(start, syntax.text_range().end()));
         }
     }
     candidates
