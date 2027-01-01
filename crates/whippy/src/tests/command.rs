@@ -84,6 +84,24 @@ fn valid_syntax_is_incomplete_and_does_not_trigger_a_build() -> TestResult {
 }
 
 #[test]
+fn accepts_workspace_wide_no_default_features_for_clean_scans() -> TestResult {
+    let dir = project()?;
+    let mut out = Vec::new();
+    let status = super::run(
+        [
+            dir.path().as_os_str().to_owned(),
+            OsString::from("--no-default-features"),
+            OsString::from("--message-format=json"),
+        ]
+        .into_iter(),
+        &mut out,
+    )?;
+    assert_eq!(status, ExitCode::from(3), "{}", String::from_utf8_lossy(&out));
+    assert!(!dir.path().join("target").exists());
+    Ok(())
+}
+
+#[test]
 fn setup_errors_include_coverage_and_their_code() -> TestResult {
     let dir = project()?;
     fs::write(dir.path().join("Cargo.toml"), "[package")?;
