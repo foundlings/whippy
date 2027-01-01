@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Full-range borrows, record updates and signed conversions
+
+PRs #1245, #1246 and #1247 add 28 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,319 matches, 1,119 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 703 partial lints,
+129 untracked and zero exact.
+
+- `python3 scripts/check-deref-slices.py` compares reference depth and mutable reborrows. Custom dereference targets remain open.
+- `python3 scripts/check-record-rebuild.py` checks owned locals and borrow guards. Temporary sources and desugared ranges remain open.
+- `python3 scripts/check-conversion-bounds.py` compares signed bounds and the Rust 1.34 threshold. Macro operands remain open.
+
 ### Unsigned powers, newline splitting, mutexes and shadowing
 
 PRs #1236 through #1239 add 52 indexed matches.

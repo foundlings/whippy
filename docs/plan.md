@@ -9,6 +9,9 @@
 - [x] #1230, PR #1237, Qew `0478izg1u`. Check literal newline splits on trimmed strings.
 - [x] #1234, PR #1238, Qew `0478j625m`. Compare standard mutex payloads and atomic suggestions.
 - [x] #1235, PR #1239, Qew `0478j6j64`. Classify same, reused and unrelated written let bindings.
+- [x] #1240, PR #1245, Qew `0478k4jbg`. Check full-range borrows and reborrows.
+- [x] #1241, PR #1246, Qew `0478k4s45`. Detect record reconstruction from one local.
+- [x] #1242, PR #1247, Qew `0478k4zh3`. Recognize signed conversion bounds.
 
 ## Result branches and floating-point expressions
 
