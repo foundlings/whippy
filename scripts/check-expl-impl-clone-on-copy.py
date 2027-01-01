@@ -52,6 +52,7 @@ impl<T: Copy> Clone for Packed<T> {
 }
 #[derive(Copy, Clone)]
 struct Derived;
+fn main() {}
 '''
 
 DEFAULT = '''struct Quiet(f64);
