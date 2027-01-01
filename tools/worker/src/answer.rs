@@ -438,6 +438,18 @@ pub fn answer(
             ask.span,
             &mut context.exported.borrow_mut(),
         ),
+        Want::ExportedTraitMethod => crate::documentation::exported_trait_method(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
+        Want::ExportedAdt => crate::documentation::exported_adt(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
         Want::ExportedFunction => crate::documentation::exported_function(
             sema,
             source,

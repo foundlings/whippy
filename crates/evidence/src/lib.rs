@@ -442,6 +442,10 @@ pub enum Want {
     PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
+    /// Whether a struct or enum is reachable through public names outside its crate.
+    ExportedAdt,
+    /// Whether both the trait and implementing type are exported.
+    ExportedTraitMethod,
     /// Whether a function is reachable through public names outside its crate.
     ExportedFunction,
     /// Whether this written return type resolves to the standard Result.

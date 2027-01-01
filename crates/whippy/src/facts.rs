@@ -192,6 +192,9 @@ pub struct File {
     pub filetype_is_file_sites: Vec<whippy_resolved_rules::filetype_is_file::Site>,
     pub option_as_ref_cloned_sites: Vec<whippy_resolved_rules::option_as_ref_cloned::Site>,
     pub unused_result_ok_sites: Vec<whippy_resolved_rules::unused_result_ok::Site>,
+    pub exhaustive_items_sites: Vec<whippy_resolved_rules::exhaustive_items::Site>,
+    pub missing_inline_in_public_items_sites:
+        Vec<whippy_resolved_rules::missing_inline_in_public_items::Site>,
     pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
@@ -450,6 +453,8 @@ impl Extract for File {
         let mut filetype_is_file_sites = Vec::new();
         let mut option_as_ref_cloned_sites = Vec::new();
         let mut unused_result_ok_sites = Vec::new();
+        let mut exhaustive_items_sites = Vec::new();
+        let mut missing_inline_in_public_items_sites = Vec::new();
         let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
         let mut deref_methods = Vec::new();
@@ -730,6 +735,13 @@ impl Extract for File {
                             candidate_details.insert(candidates.len(), CandidateDetail::PlaceholderEdit(edit));
                             candidates.push(candidate);
                         }
+                    }
+                    if ast::Struct::can_cast(node.kind()) || ast::Enum::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::partial_pub_fields::check(node));
+                        exhaustive_items_sites.extend(whippy_resolved_rules::exhaustive_items::Site::lower(node));
+                    }
+                    if ast::Fn::can_cast(node.kind()) {
+                        missing_inline_in_public_items_sites.extend(whippy_resolved_rules::missing_inline_in_public_items::Site::lower(node));
                     }
                     candidates.extend(whippy_syntax_rules::question_mark_used::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
@@ -2030,6 +2042,8 @@ impl Extract for File {
             filetype_is_file_sites,
             option_as_ref_cloned_sites,
             unused_result_ok_sites,
+            exhaustive_items_sites,
+            missing_inline_in_public_items_sites,
             let_underscore_untyped_sites,
             panic_in_result_fn_sites,
             deref_methods,

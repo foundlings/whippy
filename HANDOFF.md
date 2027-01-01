@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Public visibility
+
+PRs #1324, #1325 and #1326 add 14 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,576 matches, 862 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 741 partial lints, 91 untracked and zero exact.
+
+- `python3 scripts/check-field-visibility.py` compares the first differing field and empty visibility spans.
+- `python3 scripts/check-exhaustive-items.py` checks non_exhaustive suggestions and removing and restoring reexports.
+- `python3 scripts/check-public-inline.py` compares exported methods and checks a procedural macro target offline.
+
+The stable live comparison omits the nightly default-field declaration. The indexed replay checks the original fixture.
+
 ### Standard receiver types
 
 PRs #1318, #1319 and #1320 add eight indexed matches using existing type queries.

@@ -186,6 +186,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PatternAdjustment
                 | Want::UnderscoreBindingUse
                 | Want::MustUseCandidate
+                | Want::ExportedTraitMethod
+                | Want::ExportedAdt
                 | Want::ExportedFunction
                 | Want::ResultReturn
                 | Want::PanicAny

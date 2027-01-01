@@ -353,6 +353,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::exhaustive_enums",
+        status: Status::Partial {
+            gap: "Written exported enums. Conditional attributes and generated declarations remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::exhaustive_structs",
+        status: Status::Partial {
+            gap: "Written exported structs with public fields. Generated and conditional fields remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::explicit_deref_methods",
         status: Status::Partial {
             gap: "Selected written dereference calls and macro arguments. Complex dereference chains and generated calls remain incomplete",
@@ -1133,6 +1145,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_inline_in_public_items",
+        status: Status::Partial {
+            gap: "Written exported functions and selected local implementations. Generated and foreign trait methods remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::missing_trait_methods",
         status: Status::Partial {
             gap: "Selected explicit trait implementations and scoped Ord versions. Generated implementations and general stability history remain incomplete",
@@ -1172,6 +1190,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::panic_in_result_fn",
         status: Status::Partial {
             gap: "Selected direct panic and assertion calls in Result functions. Generated code and secondary notes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::partial_pub_fields",
+        status: Status::Partial {
+            gap: "Written structs without conditional fields. Generated fields and help notes remain incomplete",
         },
     },
     Lint {
