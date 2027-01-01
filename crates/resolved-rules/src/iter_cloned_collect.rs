@@ -5,7 +5,7 @@ use whippy_evidence::{Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::iter_cloned_collect",
-    groups: &["clippy::perf", "clippy::default", "clippy::all"],
+    groups: &["clippy::style", "clippy::default", "clippy::all"],
     default: whippy_levels::Level::Warn,
 };
 
