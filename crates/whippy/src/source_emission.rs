@@ -1484,6 +1484,27 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        for binding in &file.single_bindings {
+            if !binding.is_array_length()
+                || !item.includes(binding.range)
+                || !item.enabled(binding.range, &whippy_syntax_rules::match_single_binding::LINT)
+            {
+                continue;
+            }
+            if let Some(candidate) = binding.check(facts)
+                && let Some((range, replacement)) = binding.array_length_edit()
+            {
+                let edits = [whippy_resolved_rules::SourceEdit { range, replacement }];
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::MaybeIncorrectChanges(&edits),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         let attributes = file.attribute_candidates.iter().filter(|candidate| {
             item.visit.target.mode == whippy_targets::Mode::Test
                 || !file.in_test_scope(candidate.range)
@@ -1493,6 +1514,13 @@ pub(crate) fn append<'a>(
             .iter()
             .enumerate()
             .filter_map(|(index, candidate)| {
+                if candidate.lint.name == whippy_syntax_rules::match_single_binding::LINT.name
+                    && file.single_bindings.iter().any(|binding| {
+                        binding.is_array_length() && binding.range == candidate.range
+                    })
+                {
+                    return None;
+                }
                 use crate::facts::CandidateDetail;
                 if item.profile == crate::profile::Profile::Native
                     && matches!(

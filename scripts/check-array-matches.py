@@ -31,8 +31,8 @@ def main():
         root = package(folder)
         original_driver = driver(driver_folder, SOURCE, NAMES)
         expected = Counter({
-            Finding(LINT, "main.rs", 3, 34, "warning"): 1,
-            Finding(LINT, "main.rs", 4, 35, "warning"): 1,
+            Finding(LINT, "main.rs", 3, 29, "warning"): 1,
+            Finding(LINT, "main.rs", 4, 31, "warning"): 1,
         })
         require("pinned positive and exclusion sites", expected, locations(original_driver))
         edited_driver = driver(driver_folder, EDITED, NAMES)
