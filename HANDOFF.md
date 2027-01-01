@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Trait methods, comparison chains and full drains
+
+PRs #1285, #1286 and #1287 add 20 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks the recorded replay with
+9,493 matches, 945 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 721 partial lints,
+111 untracked and zero exact.
+
+- `python3 scripts/check-default-methods.py` compares overlapping diagnostics and scoped Rust versions.
+- `python3 scripts/check-ordered-chains.py` checks fixed and transposed comparisons.
+- `python3 scripts/check-full-drains.py` checks full ranges and receiver ownership.
+
 ### Iterator bindings and string conversions
 
 PRs #1279, #1280 and #1281 add 22 indexed matches.
