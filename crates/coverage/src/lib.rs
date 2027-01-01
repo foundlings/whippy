@@ -2515,7 +2515,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mutable_key_type",
         status: Status::Partial {
-            gap: "Top-level standard map or set types in signatures, annotations and inferred constructor calls whose written key contains a resolved standard Cell, RefCell or atomic type. References are included and pointer keys are skipped. Custom type fields, aliases and macro expansion are unchecked",
+            gap: "Top-level standard map or set types in signatures, annotations and inferred constructor calls whose written key contains a resolved standard Cell, RefCell or atomic type. References are included and pointer keys are skipped. Direct fields of local nongeneric structs are checked, including tuple elements. Nested wrappers and macro expansion remain incomplete",
         },
     },
     Lint {
@@ -4405,7 +4405,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zombie_processes",
         status: Status::Partial {
-            gap: "Written Command::spawn results and directly discarded calls returning builtin Child are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
+            gap: "Written Command::spawn results and directly discarded calls returning builtin Child are checked for a same-block wait call. Simple if branches and explicit early returns are checked. Nested control flow, aliases and macro expansion remain incomplete",
         },
     },
     Lint {

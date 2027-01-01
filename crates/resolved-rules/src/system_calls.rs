@@ -12,14 +12,19 @@ pub mod read_line_without_trim;
 pub mod suspicious_command_arg_space;
 pub mod zombie_processes;
 
-pub fn lower(node: &SyntaxNode, supports: impl Fn((u32, u32)) -> bool) -> Option<Site> {
-    zombie_processes::lower(node)
-        .or_else(|| suspicious_command_arg_space::lower(node))
+pub fn lower<F: Fn((u32, u32)) -> bool>(
+    node: &SyntaxNode,
+    supports: F,
+) -> impl Iterator<Item = Site> + use<F> {
+    // A discarded call may return Child or be a constructor checked by another rule.
+    let child = zombie_processes::lower(node);
+    let other = suspicious_command_arg_space::lower(node)
         .or_else(|| read_line_without_trim::lower(node))
         .or_else(|| io_other_error::lower(node, &supports))
         .or_else(|| join_absolute_paths::lower(node))
         .or_else(|| path_ends_with_ext::lower(node))
-        .or_else(|| manual_main_separator_str::lower(node, &supports))
+        .or_else(|| manual_main_separator_str::lower(node, &supports));
+    child.into_iter().chain(other)
 }
 
 pub struct Site {

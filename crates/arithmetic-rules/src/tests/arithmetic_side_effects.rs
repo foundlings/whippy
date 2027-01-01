@@ -45,7 +45,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     ask,
                     provenance: Provenance::Source,
                     answer: match ask.want {
-                        Want::TupleArrayConversion
+                        Want::CollectionWriteOnly
+                        | Want::TupleArrayConversion
                         | Want::DormantTupleItem
                         | Want::ActiveCellInitializer
                         | Want::UnsafeOperations
@@ -70,6 +71,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::MatchesCalls
                         | Want::ImpliedBy
                         | Want::ZeroSizedMapValue
+                        | Want::MutableKeyFields
                         | Want::SharedMatchTail
                         | Want::MovableFallbackInput(_)
                         | Want::CopyValue

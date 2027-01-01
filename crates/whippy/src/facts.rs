@@ -963,14 +963,13 @@ impl Extract for File {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
                         });
                     }
-                    if (ast::MethodCallExpr::can_cast(kind)
+                    if ast::MethodCallExpr::can_cast(kind)
                         || ast::CallExpr::can_cast(kind)
-                        || ast::TryExpr::can_cast(kind))
-                        && let Some(site) = whippy_resolved_rules::system_calls::lower(node, |minimum| {
-                            whippy_syntax_rules::msrv::supports_at(node, minimum)
-                        })
+                        || ast::TryExpr::can_cast(kind)
                     {
-                        system_calls.push(site);
+                        system_calls.extend(whippy_resolved_rules::system_calls::lower(node, |minimum| {
+                            whippy_syntax_rules::msrv::supports_at(node, minimum)
+                        }));
                     }
                     if ast::MethodCallExpr::can_cast(kind)
                         && let Some(site) = whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::lower(node)
