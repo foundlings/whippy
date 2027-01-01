@@ -1,0 +1,24 @@
+use crate::{answer::node, definition, iterator_maps::Sema};
+use ra_ap_hir::{ModuleDef, Type};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
+use whippy_evidence::{Answer, Reason, Span};
+
+fn standard_collection(sema: &Sema<'_>, ty: &Type<'_>) -> bool {
+    let ty = ty.strip_references();
+    let Some(adt) = ty.as_adt() else {
+        return false;
+    };
+    matches!(
+        definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref(),
+        Some("collections::hash::map::HashMap" | "collections::hash::set::HashSet")
+    )
+}
+
+pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    if ty.is_unknown() || ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(standard_collection(sema, &ty)))
+}
