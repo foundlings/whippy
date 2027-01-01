@@ -28,3 +28,35 @@ fn reports_unindented_continuation_and_keeps_blank_paragraphs_quiet()
     );
     Ok(())
 }
+
+#[test]
+fn reports_each_consecutive_unindented_continuation() -> Result<(), Box<dyn std::error::Error>> {
+    let source = "/// - An item with a long description.\n/// First unindented continuation.\n/// Second unindented continuation.\n/// Third unindented continuation.\nfn f() {}";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let Some(document) = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| crate::documentation::Document::lower(&node))
+    else {
+        return Err("written docs missing".into());
+    };
+    let mut candidates = Vec::new();
+    super::check(
+        &crate::doc_markup::Markup::lower(&document),
+        &mut candidates,
+    );
+    let expected = [
+        "First unindented continuation.",
+        "Second unindented continuation.",
+        "Third unindented continuation.",
+    ];
+    let actual: Vec<_> = candidates
+        .iter()
+        .filter_map(|candidate| {
+            source.get(usize::from(candidate.range.start())..usize::from(candidate.range.end()))
+        })
+        .collect();
+    assert_eq!(actual, expected);
+    Ok(())
+}
