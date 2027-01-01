@@ -21,7 +21,7 @@ mod nested {
     pub struct Local { pub(in self::nested) field: u8 }
     pub mod child { pub struct Child { pub(in super::nested) field: u8 } }
 }
-enum E { Variant { pub(crate) field: u8 } }
+    enum E { Variant { field: u8 } }
 union U { field: u8 }
 mod ordinary { pub(crate) struct Module; }
 fn main() {}
@@ -39,7 +39,7 @@ def main():
         baseline = leveled(SOURCE, "warn")
         ranges = Counter()
         oracle = driver(folder, baseline, NAMES, primary_ranges=ranges)
-        require("pinned warning field count", 5, sum(locations(oracle).values()))
+    require("pinned warning field count", 6, sum(locations(oracle).values()))
         for level in ("warn", "deny", "allow"):
             source = leveled(SOURCE, level)
             expected = driver(folder, source, NAMES)
