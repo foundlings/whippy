@@ -71,8 +71,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
             None,
         );
     }
-    let (binding, some) = variant_binding(&pattern, "Some")?;
-    let scrutinee = condition.expr()?;
+    let (binding, some) = option_variant_binding(&pattern)?;
+    let written_scrutinee = condition.expr()?;
+    let (scrutinee, borrow) = option_receiver(&written_scrutinee)?;
     if !matches!(scrutinee, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) {
         return None;
     }
@@ -80,23 +81,44 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let ast::ElseBranch::Block(else_branch) = expression.else_branch()? else {
         return None;
     };
-    let then_value = lower_then(&then_branch, &binding)?;
+    let then_value = lower_then(&then_branch, &binding.name)?;
     let fallback = lower_fallback(&else_branch)?;
+    let (as_ref, as_mut) = match binding.mode {
+        BindingMode::Value => match borrow {
+            OptionBorrow::Shared => (true, false),
+            OptionBorrow::Mutable => (false, true),
+            OptionBorrow::None => (false, false),
+        },
+        BindingMode::Ref => (true, false),
+        BindingMode::RefMut => (false, true),
+        BindingMode::Mut => (false, false),
+    };
+    let receiver = format!(
+        "{}{}",
+        scrutinee.syntax().text(),
+        if as_mut { ".as_mut()" } else if as_ref { ".as_ref()" } else { "" }
+    );
     let edit_body = then_value.closure_body;
     let replacement = format!(
-        "{}.map_or({}, |{}| {})",
-        scrutinee.syntax().text(),
+        "{}.map_or({}, |{}{}| {})",
+        receiver,
         fallback.syntax().text(),
-        binding,
+        if binding.mode == BindingMode::Mut { "mut " } else { "" },
+        binding.name,
         edit_body
     );
+    let option_type = if matches!(written_scrutinee, ast::Expr::PrefixExpr(_)) {
+        &written_scrutinee
+    } else {
+        &scrutinee
+    };
     let proof = crate::option_transform::Site::new(
         expression.syntax(),
         &LINT,
         "use Option::map_or instead of an if let/else",
         [
             Proof::variant(some, StandardVariant::OptionSome),
-            Proof::option_type(&scrutinee),
+            Proof::option_type(option_type),
             Proof::same_option_types(&then_value.value, &fallback),
         ],
     );
@@ -126,6 +148,59 @@ fn variant_binding<'a>(
     let mut fields = pattern.fields();
     let name = simple_binding(fields.next()?)?;
     fields.next().is_none().then_some((name, pattern))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BindingMode {
+    Value,
+    Mut,
+    Ref,
+    RefMut,
+}
+
+struct OptionBinding {
+    name: String,
+    mode: BindingMode,
+}
+
+#[derive(Clone, Copy)]
+enum OptionBorrow {
+    None,
+    Shared,
+    Mutable,
+}
+
+fn option_variant_binding(pattern: &ast::Pat) -> Option<(OptionBinding, &ast::TupleStructPat)> {
+    let ast::Pat::TupleStructPat(tuple) = pattern else {
+        return None;
+    };
+    if tuple.path()?.segment()?.name_ref()?.text() != "Some" {
+        return None;
+    }
+    let mut fields = tuple.fields();
+    let ast::Pat::IdentPat(binding) = fields.next()? else {
+        return None;
+    };
+    if binding.pat().is_some() || fields.next().is_some() {
+        return None;
+    }
+    let mode = match (binding.ref_token().is_some(), binding.mut_token().is_some()) {
+        (false, false) => BindingMode::Value,
+        (false, true) => BindingMode::Mut,
+        (true, false) => BindingMode::Ref,
+        (true, true) => BindingMode::RefMut,
+    };
+    Some((OptionBinding { name: binding.name()?.text().to_owned(), mode }, tuple))
+}
+
+fn option_receiver(expression: &ast::Expr) -> Option<(ast::Expr, OptionBorrow)> {
+    match expression {
+        ast::Expr::RefExpr(reference) => Some((reference.expr()?, if reference.mut_token().is_some() { OptionBorrow::Mutable } else { OptionBorrow::Shared })),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
+            Some((prefix.expr()?, OptionBorrow::None))
+        }
+        _ => Some((expression.clone(), OptionBorrow::None)),
+    }
 }
 
 fn simple_binding(pattern: ast::Pat) -> Option<String> {
@@ -159,13 +234,34 @@ fn closed_expression(expr: &ast::Expr, locals: &[String]) -> bool {
             .is_some_and(|value| closed_expression(&value, locals)),
         ast::Expr::BinExpr(binary) => {
             !locals.is_empty()
-                && matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
-                && binary
-                    .lhs()
-                    .is_some_and(|value| closed_expression(&value, locals))
-                && binary
-                    .rhs()
-                    .is_some_and(|value| closed_expression(&value, locals))
+                && match binary.op_kind() {
+                    Some(ast::BinaryOp::ArithOp(_)) => binary
+                        .lhs()
+                        .is_some_and(|value| closed_expression(&value, locals))
+                        && binary
+                            .rhs()
+                            .is_some_and(|value| closed_expression(&value, locals)),
+                    Some(ast::BinaryOp::Assignment { .. }) => binary
+                        .lhs()
+                        .is_some_and(|value| local_place(&value, locals))
+                        && binary
+                            .rhs()
+                            .is_some_and(|value| closed_expression(&value, locals)),
+                    _ => false,
+                }
+        },
+        ast::Expr::RefExpr(reference) => reference
+            .expr()
+            .is_some_and(|value| matches!(value, ast::Expr::Literal(_))),
+        _ => false,
+    }
+}
+
+fn local_place(expression: &ast::Expr, locals: &[String]) -> bool {
+    match expression {
+        ast::Expr::PathExpr(_) => closed_expression(expression, locals),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
+            prefix.expr().is_some_and(|inner| closed_expression(&inner, locals))
         },
         _ => false,
     }
@@ -174,14 +270,23 @@ fn closed_expression(expr: &ast::Expr, locals: &[String]) -> bool {
 fn lower_then(block: &ast::BlockExpr, binding: &str) -> Option<ThenValue> {
     let list = block.stmt_list()?;
     let mut locals = vec![binding.to_owned()];
+    let has_statements = list.statements().next().is_some();
     for statement in list.statements() {
-        let ast::Stmt::LetStmt(local) = statement else {
-            return None;
-        };
-        if local.let_else().is_some() || !closed_expression(&local.initializer()?, &locals) {
-            return None;
+        match statement {
+            ast::Stmt::LetStmt(local) => {
+                if local.let_else().is_some() || !closed_expression(&local.initializer()?, &locals) {
+                    return None;
+                }
+                locals.push(simple_binding(local.pat()?)?);
+            },
+            ast::Stmt::ExprStmt(statement) => {
+                let value = statement.expr()?;
+                if !matches!(value, ast::Expr::BinExpr(_)) || !closed_expression(&value, &locals) {
+                    return None;
+                }
+            },
+            _ => return None,
         }
-        locals.push(simple_binding(local.pat()?)?);
     }
     let value = list.tail_expr()?;
     if !closed_expression(&value, &locals) {
@@ -189,7 +294,7 @@ fn lower_then(block: &ast::BlockExpr, binding: &str) -> Option<ThenValue> {
     }
     // Clippy spaces the outer operator but preserves each operand's written
     // grouping. A multi-statement closure keeps its entire block.
-    let closure_body = if locals.len() > 1 {
+    let closure_body = if has_statements {
         block.syntax().text().to_string()
     } else {
         let tail = crate::extraction::ungroup(value.clone())?;
