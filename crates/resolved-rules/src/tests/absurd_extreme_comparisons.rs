@@ -22,7 +22,13 @@ fn reports(expr: &str) -> usize {
                     answer: Answer::Type(Type::Integer(String::from("u8"))),
                 })
                 .collect();
-            site.check(&facts, crate::manual_clamp::BoundOrder::Strict, true)
+            site.check(
+                &facts,
+                crate::manual_clamp::BoundOrder::Strict,
+                true,
+                None,
+                None,
+            )
         })
         .filter(|candidate| candidate.lint.name == LINT.name)
         .count()

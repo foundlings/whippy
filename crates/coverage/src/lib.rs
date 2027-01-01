@@ -1781,6 +1781,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::literal_string_with_formatting_args",
+        status: Status::Partial {
+            gap: "Written strings with local captures and format specifiers, including grouped placeholders. Nested format fields, malformed syntax, macro expansion and exact MIR local visibility remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::lossy_float_literal",
         status: Status::Partial {
             gap: "Written non-exponential f32 and f64 literals rounding to a different whole-number spelling. Expanded literals and fixes are unchecked",

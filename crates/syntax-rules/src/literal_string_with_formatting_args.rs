@@ -1,5 +1,8 @@
 //! Written string literals containing format arguments outside format macros.
-use ra_ap_syntax::{AstNode, AstToken, Edition, SyntaxNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{
+    AstNode, AstToken, Edition, SyntaxNode, TextRange, ast,
+    ast::{HasName, IsString},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -49,17 +52,31 @@ pub struct Site {
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Site> {
-    let token = node
-        .children_with_tokens()
-        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
-        .find(|token| token.kind() == ra_ap_syntax::SyntaxKind::STRING);
-    let Some(token) = token.and_then(ast::String::cast) else {
-        return None;
+    let token = if let Some(call) = ast::MacroCall::cast(node.clone()) {
+        let path = call.path()?;
+        if !matches!(
+            &*path.as_single_name_ref()?.text(),
+            "assert" | "debug_assert"
+        ) {
+            return None;
+        }
+        // Only inspect a written leading expression. Message arguments are format strings.
+        let tree = call.token_tree()?;
+        let first = tree
+            .syntax()
+            .children_with_tokens()
+            .skip(1)
+            .find(|part| !part.kind().is_trivia())?
+            .into_token()?;
+        ast::String::cast(first)?
+    } else {
+        let literal = ast::Literal::cast(node.clone())?;
+        let ast::LiteralKind::String(token) = literal.kind() else {
+            return None;
+        };
+        token
     };
-    if node
-        .ancestors()
-        .any(|parent| ast::MacroCall::can_cast(parent.kind()))
-    {
+    if !token.text().contains('{') {
         return None;
     }
     let Some(decoded) = Decoded::new(&token) else {
@@ -113,9 +130,11 @@ pub fn check(node: &SyntaxNode) -> Option<Site> {
         let (name, has_specifier) = if let Some(colon) = colon {
             // Preserve Clippy's current relative-offset behavior for specifier fields.
             let ident_start = start.saturating_add(1);
-            let Some(ident_end) = start.checked_add(colon) else {
-                break;
-            };
+            let ident_end = colon;
+            if body.get(colon + 1..)?.starts_with("..") {
+                cursor = end;
+                continue;
+            }
             let name = decoded.text.get(ident_start..ident_end);
             (name.filter(|name| is_identifier(name)), true)
         } else {
@@ -141,8 +160,7 @@ pub fn check(node: &SyntaxNode) -> Option<Site> {
         } else {
             has_specifier
         };
-        let eligible = captured_local;
-        if eligible && !(body.trim().is_empty() && !has_specifier) {
+        if captured_local && !(body.trim().is_empty() && !has_specifier) {
             if let Some(range) = decoded.range(start, end.saturating_sub(start)) {
                 primary_spans.push(range);
             }

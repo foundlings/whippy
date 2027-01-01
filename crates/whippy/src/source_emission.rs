@@ -616,7 +616,11 @@ pub(crate) fn append<'a>(
                             root,
                             item,
                             &candidate,
-                            Site::SourceEdit(candidate.message, &edit.replacement),
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
                             diagnostics,
                             &mut emitted,
                         );
