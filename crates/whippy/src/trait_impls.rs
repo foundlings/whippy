@@ -3,8 +3,7 @@ use ra_ap_syntax::{AstNode, ast, ast::HasName};
 use whippy_resolved_rules::{
     derive_ord_xor_partial_ord::{self, WrittenOrder},
     copy_iterator, derived_hash_with_manual_eq, from_over_into, infallible_try_from,
-    non_canonical_clone_impl,
-    non_canonical_partial_ord_impl, to_string_trait_impl,
+    non_canonical_clone_impl, non_canonical_partial_ord_impl, to_string_trait_impl,
     trait_impl::Site,
 };
 

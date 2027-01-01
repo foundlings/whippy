@@ -91,6 +91,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_invocation_rules::manual_assert_eq::LINT.name
+                    || name == whippy_syntax_rules::field_scoped_visibility_modifiers::LINT.name
+                    || name == whippy_resolved_rules::copy_iterator::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name

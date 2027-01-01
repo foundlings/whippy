@@ -90,6 +90,6 @@ fn main() {}"#;
     anyhow::ensure!(facts.answer(written, asks[1].want) == Some(&Answer::Holds(true)));
     anyhow::ensure!(facts.answer(not_copy, asks[2].want) == Some(&Answer::Holds(false)));
     anyhow::ensure!(facts.answer(custom, asks[3].want) == Some(&Answer::Holds(false)));
-    anyhow::ensure!(facts.answer(generic, asks[4].want).is_none());
+    anyhow::ensure!(facts.answer(generic, asks[4].want) == Some(&Answer::Holds(false)));
     Ok(())
 }

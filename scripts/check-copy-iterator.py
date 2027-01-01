@@ -3,8 +3,8 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from nagz_differential import Finding, locations, require
-from rule_controls import check, driver, edits, package, primary_ranges
+from nagz_differential import Finding, require
+from rule_controls import check, driver, edits, locations, package, primary_ranges
 
 LINT = "clippy::copy_iterator"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
@@ -46,22 +46,24 @@ WITHOUT_DERIVE = SOURCE.replace("#[derive(Clone, Copy)]\nstruct Derived", "#[der
 
 
 def leveled(source, level):
-    return source.replace("#![warn(clippy::copy_iterator)]", f"#![{level}(clippy::copy_iterator)]", 1)
+    attribute = "" if level == "default" else f"#![{level}(clippy::copy_iterator)]"
+    return source.replace("#![warn(clippy::copy_iterator)]", attribute, 1)
 
 
 def main():
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
-        for level in ("warn", "deny", "allow"):
+        for level in ("warn", "deny", "allow", "default"):
             source = leveled(SOURCE, level)
             ranges = Counter()
             oracle = driver(folder, source, NAMES, primary_ranges=ranges)
-            severity = {"warn": "warning", "deny": "error", "allow": ""}[level]
+            severity = {"warn": "warning", "deny": "error"}.get(level)
             expected = Counter()
             if severity:
                 starts = [i for i, line in enumerate(source.splitlines(), 1)
-                          if line.startswith("impl StandardIterator for ")]
+                          if line in {"impl StandardIterator for Derived {",
+                                      "impl StandardIterator for Written {"}]
                 for line in starts:
                     expected[Finding(LINT, "main.rs", line, 1, severity)] += 1
             observed = locations(oracle)

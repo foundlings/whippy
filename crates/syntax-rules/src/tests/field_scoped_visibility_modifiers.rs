@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn reports_only_scoped_visibility_on_struct_fields() {
@@ -12,12 +12,15 @@ fn reports_only_scoped_visibility_on_struct_fields() {
         .flat_map(|node| super::check(&node))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect();
-    assert_eq!(spans, [
-        "pub(crate)",
-        "pub(super)",
-        "pub(in crate::allowed)",
-        "pub(crate)",
-        "pub(in super)",
-        "pub(in super)",
-    ]);
+    assert_eq!(
+        spans,
+        [
+            "pub(crate)",
+            "pub(super)",
+            "pub(in crate::allowed)",
+            "pub(crate)",
+            "pub(in super)",
+            "pub(in super)",
+        ]
+    );
 }

@@ -46,11 +46,13 @@ def main():
         require("pinned warning field count", 6, sum(locations(oracle).values()))
         for level in ("warn", "deny", "allow"):
             source = leveled(SOURCE, level)
-            expected = driver(folder, source, NAMES)
-            report = check(root, source, NAMES, expected)
-            require(f"{level} Whippy exact primary visibility ranges", primary_ranges(expected, NAMES), primary_ranges(report, NAMES))
+            pinned_ranges = Counter()
+            expected = driver(folder, source, NAMES, primary_ranges=pinned_ranges)
+            for clippy in (False, True):
+                report = check(root, source, NAMES, expected, clippy=clippy)
+                require(f"{level} Whippy exact primary visibility ranges", pinned_ranges, primary_ranges(report, NAMES))
             if level == "warn":
-                require("pinned exact primary visibility ranges", ranges, primary_ranges(expected, NAMES))
+                require("pinned exact primary visibility ranges", ranges, pinned_ranges)
 
         no_visibility = baseline.replace("pub(crate) crate_field", "crate_field")
         no_visibility_driver = driver(folder, no_visibility, NAMES)

@@ -20,9 +20,8 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
         CloneOnCopy, CopyIterator, DerivedHash, DerivedOrd, DirectInto, DirectToString,
-        InfallibleTryFrom,
-        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdBodyEdit,
-        PartialOrdOnOrd, FormattingTrait,
+        InfallibleTryFrom, InherentToString, InherentToStringShadowDisplay, ManualOrd,
+        PartialOrdBodyEdit, PartialOrdOnOrd, FormattingTrait,
     };
     let syntax = crate::answer::node::<ast::Impl>(source, at).ok_or(Reason::NoNode)?;
     let imp = sema.to_def(&syntax).ok_or(Reason::Unresolved)?;
@@ -32,7 +31,7 @@ pub fn of(
     }
     let trait_ref = imp.trait_ref(db).ok_or(Reason::Unresolved)?;
     let expected = match check {
-        CopyIterator => "iter::Iterator",
+        CopyIterator => "iter::traits::iterator::Iterator",
         CloneOnCopy => "clone::Clone",
         PartialOrdOnOrd | PartialOrdBodyEdit | DerivedOrd => "cmp::PartialOrd",
         ManualOrd => "cmp::Ord",

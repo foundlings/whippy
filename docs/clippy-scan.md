@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 618 names are registered in this build
-and 131 are untracked. Untracked names account for 1,015
+749 distinct Clippy names. 620 names are registered in this build
+and 129 are untracked. Untracked names account for 1,011
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,900 | 0 | 1,538 | 0 | 0 |
+| 8,904 | 0 | 1,534 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,7 +83,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 243 |
-| `untracked` | 183 |
+| `untracked` | 181 |
 | `unchecked_expectation` | 174 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
@@ -167,7 +167,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::comparison_to_empty` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::confusing_method_to_numeric_cast` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::const_is_empty` | yes | 11 | 0 | 0 | 0 | 0 |
-| `clippy::copy_iterator` | no | 0 | 0 | 1 | 0 | 0 |
+| `clippy::copy_iterator` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::crate_in_macro_def` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::create_dir` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::crosspointer_transmute` | yes | 4 | 0 | 0 | 0 | 0 |
@@ -244,7 +244,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::extra_unused_type_parameters` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::fallible_impl_from` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::field_reassign_with_default` | yes | 11 | 0 | 0 | 0 | 0 |
-| `clippy::field_scoped_visibility_modifiers` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::field_scoped_visibility_modifiers` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::filetype_is_file` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::filter_map_bool_then` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::filter_map_identity` | yes | 22 | 0 | 0 | 0 | 0 |

@@ -18,12 +18,14 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
         return Vec::new();
     };
     match fields {
-        ast::FieldList::RecordFieldList(fields) => {
-            fields.fields().filter_map(|member| field(&member)).collect()
-        },
-        ast::FieldList::TupleFieldList(fields) => {
-            fields.fields().filter_map(|member| field(&member)).collect()
-        },
+        ast::FieldList::RecordFieldList(fields) => fields
+            .fields()
+            .filter_map(|member| field(&member))
+            .collect(),
+        ast::FieldList::TupleFieldList(fields) => fields
+            .fields()
+            .filter_map(|member| field(&member))
+            .collect(),
     }
 }
 
@@ -31,14 +33,7 @@ fn field(field: &impl HasVisibility) -> Option<Candidate> {
     let visibility = field.visibility()?;
     let inner = visibility.visibility_inner()?;
     let path = inner.path()?;
-    let first_segment = path
-        .syntax()
-        .text()
-        .to_string()
-        .split("::")
-        .next()
-        .map(str::trim);
-    if first_segment == Some("self") {
+    if matches!(path.first_segment()?.kind()?, ast::PathSegmentKind::SelfKw) {
         return None;
     }
     Some(Candidate {
