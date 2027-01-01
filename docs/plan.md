@@ -100,6 +100,8 @@
 - [x] #1414, PR #1416, Qew `0479fkx4t`. Check reference bindings that add a reference.
 - [x] #1417, PR #1419, Qew `0479gn82r`. Check active cell variants through associated constants.
 - [x] #1418, PR #1420, Qew `0479gnhc6`. Check NonNull conversions through identity macros.
+- [x] #1421, PR #1423, Qew `0479het8t`. Check large Copy arguments.
+- [x] #1422, PR #1424, Qew `0479hf6bb`. Check wildcard Result arms that panic.
 
 ## Result branches and floating-point expressions
 
