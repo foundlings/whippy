@@ -1537,6 +1537,32 @@ impl<'a> Active<'a> {
                         ),
                 )
                 .chain(
+                    file.manual_logs
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self
+                                    .enabled(site.range, &whippy_resolved_rules::manual_ilog2::LINT)
+                        })
+                        .map(|site| site.question()),
+                )
+                .chain(
+                    file.explicit_clones
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::expl_impl_clone_on_copy::LINT,
+                                )
+                                || self.context.pending().any(|target| {
+                                    target.name
+                                        == whippy_resolved_rules::expl_impl_clone_on_copy::LINT.name
+                                })
+                        })
+                        .map(|site| site.ask()),
+                )
+                .chain(
                     file.slice_bindings
                         .iter()
                         .filter(|site| {

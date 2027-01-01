@@ -53,7 +53,8 @@ fn recognizes_literal_ilog_and_matching_unsigned_leading_zero_forms() {
         "access!(word).ilog2()",
         "signed.ilog2()",
     ];
-    for (site, (type_name, replacement)) in found.iter().zip(expected.into_iter().zip(replacement)) {
+    for (site, (type_name, replacement)) in found.iter().zip(expected.into_iter().zip(replacement))
+    {
         let evidence = facts(site, type_name);
         assert!(site.check(&evidence).is_some());
         assert_eq!(site.edit().replacement, replacement);

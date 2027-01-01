@@ -90,6 +90,7 @@ mod float_log;
 mod float_mul_add;
 mod float_abs;
 mod index_refutable_slice;
+mod expl_impl_clone_on_copy;
 mod float_cmp;
 mod pointer_format;
 mod float_cmp_const;
@@ -447,3 +448,7 @@ mod underscore_binding_tests;
 #[cfg(test)]
 #[path = "tests/tuple_array_conversion.rs"]
 mod tuple_array_conversion_tests;
+
+#[cfg(test)]
+#[path = "tests/expl_impl_clone_on_copy.rs"]
+mod expl_impl_clone_on_copy_tests;

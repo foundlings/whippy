@@ -1697,6 +1697,42 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.manual_logs {
+                if item.enabled(site.range, &whippy_resolved_rules::manual_ilog2::LINT)
+                    && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&site.edit()),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.explicit_clones {
+                if item.includes(site.range)
+                    && let Some(finding) = site.check(facts)
+                    && item.includes(finding.declaration)
+                    && matches!(item.context.record(finding.declaration, &item.package.levels, finding.candidate.lint),
+                        whippy_scopes::Decision::Set(level) if level != whippy_levels::Level::Allow)
+                {
+                    emit(
+                        root,
+                        item,
+                        &finding.candidate,
+                        Site::PrimaryMessage(finding.candidate.message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.slice_bindings {
                 if item.includes(site.range)
                     && item.enabled(

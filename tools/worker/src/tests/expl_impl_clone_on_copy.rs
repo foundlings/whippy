@@ -6,6 +6,10 @@ fn span(source: &str, text: &str) -> anyhow::Result<Span> {
     let start = source
         .find(text)
         .ok_or_else(|| anyhow::anyhow!("missing control text {text}"))?;
+    let text = source
+        .get(start..)
+        .and_then(|tail| tail.lines().next())
+        .ok_or_else(|| anyhow::anyhow!("missing impl"))?;
     let start = u32::try_from(start)?;
     let end = start
         .checked_add(u32::try_from(text.len())?)
@@ -25,7 +29,7 @@ impl Clone for Array { fn clone(&self) -> Self { *self } }
 impl Clone for Callback { fn clone(&self) -> Self { *self } }
 #[derive(Copy)] struct Generic<T>(T);
 impl<T: Clone> Clone for Generic<T> { fn clone(&self) -> Self { Self(self.0.clone()) } }
-union Union { value: u8 }
+#[derive(Copy)] union Union { value: u8 }
 impl Clone for Union { fn clone(&self) -> Self { Self { value: 0 } } }
 struct NotCopy(String);
 impl Clone for NotCopy { fn clone(&self) -> Self { Self(self.0.clone()) } }
@@ -34,7 +38,7 @@ impl<T> Clone for MissingBound<T> { fn clone(&self) -> Self { unimplemented!() }
 #[repr(packed)] #[derive(Copy)] struct Packed<T>(T);
 impl<T: Copy> Clone for Packed<T> { fn clone(&self) -> Self { *self } }
 trait LocalClone { fn clone(&self) -> Self; }
-#[derive(Copy)] struct Custom;
+#[derive(Copy,Clone)] struct Custom;
 impl LocalClone for Custom { fn clone(&self) -> Self { *self } }
 fn main() {}"#;
     let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch"))?;
@@ -74,7 +78,7 @@ fn main() {}"#;
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
     let mut snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
-    let reply = snapshot.observe(&Query {
+    let query = Query {
         unit: Unit {
             package: "control".into(),
             target: "control".into(),
@@ -84,17 +88,21 @@ fn main() {}"#;
         path: "src/main.rs".into(),
         digest: blake3::hash(source.as_bytes()),
         targets: Default::default(),
-        asks: asks.iter().copied(),
-    });
+        asks,
+    };
+    let reply = snapshot.observe(&query);
     let Response::Facts { facts } = reply else {
         anyhow::bail!("no explicit Clone-on-Copy evidence: {reply:?}")
     };
     let facts = facts.into_iter().collect::<whippy_evidence::Facts>();
-    for ((_, expected), ask) in cases.iter().zip(asks) {
+    for ((_, expected), ask) in cases.iter().zip(query.asks) {
         let Some(Answer::Spans(spans)) = facts.answer(ask.span, ask.want) else {
             anyhow::bail!("missing typed answer for {ask:?}")
         };
-        anyhow::ensure!(!spans.is_empty() == *expected, "unexpected span result for {ask:?}");
+        anyhow::ensure!(
+            spans.is_empty() != *expected,
+            "unexpected span result for {ask:?}"
+        );
     }
     Ok(())
 }

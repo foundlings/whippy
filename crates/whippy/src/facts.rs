@@ -103,6 +103,8 @@ pub struct File {
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
+    pub manual_logs: Vec<whippy_resolved_rules::manual_ilog2::Site>,
+    pub explicit_clones: Vec<whippy_resolved_rules::expl_impl_clone_on_copy::Implementation>,
     pub slice_bindings: Vec<whippy_resolved_rules::index_refutable_slice::Site>,
     pub strict_float_sites: Vec<whippy_resolved_rules::float_cmp::Site>,
     pub float_const_comparisons: Vec<whippy_resolved_rules::float_cmp_const::Comparison>,
@@ -391,6 +393,8 @@ impl Extract for File {
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
+        let mut manual_logs = Vec::new();
+        let mut explicit_clones = Vec::new();
         let mut slice_bindings = Vec::new();
         let mut strict_float_sites = Vec::new();
         let mut float_const_comparisons = Vec::new();
@@ -663,6 +667,7 @@ impl Extract for File {
                         );
                     }
                     if ast::BinExpr::can_cast(node.kind()) || ast::MethodCallExpr::can_cast(node.kind()) {
+                        manual_logs.extend(whippy_resolved_rules::manual_ilog2::Site::lower(node));
                         needless_nonzero_get.extend(
                             whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
                         );
@@ -1820,6 +1825,7 @@ impl Extract for File {
                     }
                     inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
+                        explicit_clones.extend(whippy_resolved_rules::expl_impl_clone_on_copy::Implementation::lower(node));
                         crate::trait_impls::collect(&implementation, &mut trait_impls, &mut iter_without_into_iter, &mut same_name_method_sites);
                     }
                     if let Some(structure) = ast::Struct::cast(node.clone())
@@ -2056,6 +2062,8 @@ impl Extract for File {
             float_literals,
             float_errors,
             float_comparisons,
+            manual_logs,
+            explicit_clones,
             slice_bindings,
             strict_float_sites,
             float_const_comparisons,

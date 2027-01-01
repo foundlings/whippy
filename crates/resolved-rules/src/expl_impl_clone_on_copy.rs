@@ -1,4 +1,5 @@
 use ra_ap_syntax::{AstNode, TextRange, SyntaxNode, ast};
+use ra_ap_syntax::ast::HasName;
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
@@ -18,11 +19,11 @@ impl Implementation {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let implementation = ast::Impl::cast(node.clone())?;
-        let has_clone_method = implementation
-            .assoc_item_list()?
-            .assoc_items()
-            .any(|item| matches!(item, ast::AssocItem::Fn(method)
-                if method.name().is_some_and(|name| name.text() == "clone")));
+        implementation.trait_()?;
+        let has_clone_method = implementation.assoc_item_list()?.assoc_items().any(|item| {
+            matches!(item, ast::AssocItem::Fn(method)
+                if method.name().is_some_and(|name| name.text() == "clone"))
+        });
         if !has_clone_method {
             return None;
         }

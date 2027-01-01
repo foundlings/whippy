@@ -1,12 +1,15 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, Expr, HasArgList, HasName},
+    ast::{self, ArithOp, BinaryOp, Expr, HasArgList},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::{operator_site::location, operator_value::{literal_integer, strip}};
+use crate::{
+    operator_site::location,
+    operator_value::{literal_integer, strip},
+};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::manual_ilog2",
@@ -20,7 +23,9 @@ enum Form {
         width: u32,
         msrv: crate::written_msrv::Msrv,
     },
-    Ilog { ask: Ask },
+    Ilog {
+        ask: Ask,
+    },
 }
 
 pub struct Site {
@@ -53,7 +58,7 @@ impl Site {
         if call.name_ref()?.text() != "leading_zeros" || call.arg_list()?.args().next().is_some() {
             return None;
         }
-        let written_receiver = call.receiver();
+        let written_receiver = call.receiver()?;
         let receiver_text = parenthesize_cast(&written_receiver);
         let receiver = strip(written_receiver)?;
         let width = match value {
@@ -64,9 +69,6 @@ impl Site {
             127 => 128,
             _ => return None,
         };
-        if value != u128::from(width - 1) {
-            return None;
-        }
         let receiver_range = receiver.syntax().text_range();
         Some(Self {
             range: location(binary.syntax()),
@@ -88,7 +90,7 @@ impl Site {
         if arguments.next().is_some() || literal_integer(argument)?.0 != 2 {
             return None;
         }
-        let written_receiver = call.receiver();
+        let written_receiver = call.receiver()?;
         let receiver_text = parenthesize_cast(&written_receiver);
         let receiver = strip(written_receiver)?;
         let receiver_range = receiver.syntax().text_range();
@@ -111,15 +113,16 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
-        let Some(Answer::Type(Type::Integer(name))) = facts.answer(question.span, question.want) else {
+        let Some(Answer::Type(Type::Integer(name))) = facts.answer(question.span, question.want)
+        else {
             return None;
         };
         match &self.form {
-            Form::LeadingZeros { width, .. }
-                if fixed_unsigned_width(name) != Some(*width) => return None,
-            Form::LeadingZeros { .. } => {},
+            Form::LeadingZeros { width, .. } if fixed_unsigned_width(name) != Some(*width) => {
+                return None;
+            },
             Form::Ilog { .. } if !is_integer(name) => return None,
-            Form::Ilog { .. } => {},
+            Form::LeadingZeros { .. } | Form::Ilog { .. } => {},
         }
         Some(Candidate {
             lint: &LINT,
@@ -165,8 +168,17 @@ fn fixed_unsigned_width(name: &str) -> Option<u32> {
 fn is_integer(name: &str) -> bool {
     matches!(
         name,
-        "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "i8" | "i16" | "i32"
-            | "i64" | "i128" | "isize"
+        "u8" | "u16"
+            | "u32"
+            | "u64"
+            | "u128"
+            | "usize"
+            | "i8"
+            | "i16"
+            | "i32"
+            | "i64"
+            | "i128"
+            | "isize"
     )
 }
 

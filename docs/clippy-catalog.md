@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 761 partial, 0 unsupported and 71 untracked.
+Of 832 driver lints, 0 are exact, 763 partial, 0 unsupported and 69 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -172,7 +172,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::exit` | allow | clippy::restriction | partial |
 | `clippy::expect_fun_call` | warn | clippy::default, clippy::perf | partial |
 | `clippy::expect_used` | allow | clippy::restriction | partial |
-| `clippy::expl_impl_clone_on_copy` | allow | clippy::pedantic | untracked |
+| `clippy::expl_impl_clone_on_copy` | allow | clippy::pedantic | partial |
 | `clippy::explicit_auto_deref` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_counter_loop` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_deref_methods` | allow | clippy::pedantic | partial |
@@ -338,7 +338,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::manual_flatten` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_hash_one` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_ignore_case_cmp` | warn | clippy::default, clippy::perf | partial |
-| `clippy::manual_ilog2` | allow | clippy::pedantic | untracked |
+| `clippy::manual_ilog2` | allow | clippy::pedantic | partial |
 | `clippy::manual_inspect` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_instant_elapsed` | allow | clippy::pedantic | partial |
 | `clippy::manual_is_ascii_check` | warn | clippy::default, clippy::style | partial |

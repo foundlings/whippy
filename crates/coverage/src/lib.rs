@@ -1589,6 +1589,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_ilog2",
+        status: Status::Partial {
+            gap: "Written integer ilog calls and unsigned fixed-width leading-zero subtraction. Generated operations and complex receiver expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::expl_impl_clone_on_copy",
+        status: Status::Partial {
+            gap: "Written Clone implementations on Copy types declared in the same file. Generated implementations, cross-file declarations and complex generic obligations remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_cmp_const",
         status: Status::Partial {
             gap: "Scalar equality and inequality with named literal float constants. Arrays, assertion macros and computed constants remain incomplete",
