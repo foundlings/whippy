@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 683 partial, 0 unsupported and 149 untracked.
+Of 832 driver lints, 0 are exact, 685 partial, 0 unsupported and 147 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -417,7 +417,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::misrefactored_assign_op` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::missing_assert_message` | allow | clippy::restriction | untracked |
 | `clippy::missing_asserts_for_indexing` | allow | clippy::restriction | untracked |
-| `clippy::missing_const_for_fn` | allow | clippy::nursery | untracked |
+| `clippy::missing_const_for_fn` | allow | clippy::nursery | partial |
 | `clippy::missing_const_for_thread_local` | warn | clippy::default, clippy::perf | partial |
 | `clippy::missing_docs_in_private_items` | allow | clippy::restriction | untracked |
 | `clippy::missing_enforced_import_renames` | warn | clippy::default, clippy::style | partial |
@@ -486,7 +486,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::needless_return` | warn | clippy::default, clippy::style | partial |
 | `clippy::needless_return_with_question_mark` | warn | clippy::default, clippy::style | partial |
 | `clippy::needless_splitn` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::needless_type_cast` | allow | clippy::nursery | untracked |
+| `clippy::needless_type_cast` | allow | clippy::nursery | partial |
 | `clippy::needless_update` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::neg_cmp_op_on_partial_ord` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::neg_multiply` | warn | clippy::default, clippy::style | partial |

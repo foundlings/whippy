@@ -36,6 +36,15 @@ fn main() {
     let x: u8 = 6;
     let _ = x as i32;
     let _ = x as i32;
+    let v: u8 = 1;
+    let _ = v as i32;
+    println!("{v}");
+    let y: u8 = 3;
+    let _ = generic(y as i32 + 1);
+    let _ = y as i32;
+    let z: u8 = 4;
+    let _ = Some(z as i32);
+    let _ = z as i32;
 }
 """,
 'missing_const_for_fn': """#![warn(clippy::missing_const_for_fn)]
