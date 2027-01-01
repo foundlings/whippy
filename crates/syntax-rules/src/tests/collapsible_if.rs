@@ -46,8 +46,15 @@ fn plain_nested_if_has_three_machine_edits() {
         super::check(node, false).is_some()
     });
     assert!(node.is_some());
-    let edit_count = node.and_then(|node| super::machine_edits(&node, false)).map(|edits| edits.len());
-    assert_eq!(edit_count, Some(3));
+    let edits = node.and_then(|node| super::machine_edits(&node, false));
+    assert_eq!(edits.as_ref().map(Vec::len), Some(3));
+    if let Some(edits) = edits {
+        let parts: Vec<_> = edits
+            .iter()
+            .map(|edit| (source.get(std::ops::Range::<usize>::from(edit.range)), edit.replacement.as_str()))
+            .collect();
+        assert_eq!(parts, vec![(Some(" {"), ""), (Some("\n    }"), ""), (Some("if"), "&&")]);
+    }
 }
 
 #[test]
@@ -63,5 +70,21 @@ fn unsafe_shapes_have_no_machine_edits() {
                 assert!(super::machine_edits(&node, false).is_none());
             }
         }
+    }
+}
+
+#[test]
+fn disjunctions_are_parenthesized_before_short_circuit_joining() {
+    let source = "fn f() {\n    if a || b {\n        if c || d { run(); }\n    }\n}";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let edits = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| super::check(&node, false).and_then(|_| super::machine_edits(&node, false)));
+    assert_eq!(edits.as_ref().map(Vec::len), Some(7));
+    if let Some(edits) = edits {
+        let replacements: Vec<_> = edits.iter().map(|edit| edit.replacement.as_str()).collect();
+        assert_eq!(replacements, vec!["", "", "&&", "(", ")", "(", ")"]);
     }
 }

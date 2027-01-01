@@ -1307,6 +1307,7 @@ pub(crate) fn append<'a>(
                         edits,
                         message,
                     },
+                    Some(CandidateDetail::MachineEdits(edits)) => Site::Changes(edits),
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },

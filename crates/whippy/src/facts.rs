@@ -12,6 +12,7 @@ pub(crate) enum CandidateDetail {
         edits: Vec<whippy_resolved_rules::SourceEdit>,
         message: String,
     },
+    MachineEdits(Vec<whippy_resolved_rules::SourceEdit>),
     CompatibilityOnly,
     TestRename(String),
 }
@@ -1319,7 +1320,21 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
                     candidates.extend(whippy_syntax_rules::semicolon_inside_block::check(node));
                     candidates.extend(whippy_syntax_rules::semicolon_outside_block::check(node));
-                    candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    if let Some(candidate) = whippy_syntax_rules::collapsible_if::check(node, chains) {
+                        let index = candidates.len();
+                        candidates.push(candidate);
+                        if let Some(edits) = whippy_syntax_rules::collapsible_if::machine_edits(node, chains) {
+                            candidate_details.insert(
+                                index,
+                                CandidateDetail::MachineEdits(
+                                    edits.into_iter().map(|edit| whippy_resolved_rules::SourceEdit {
+                                        range: edit.range,
+                                        replacement: edit.replacement,
+                                    }).collect(),
+                                ),
+                            );
+                        }
+                    }
                     if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
