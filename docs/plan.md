@@ -14,6 +14,8 @@
 - [x] #1242, PR #1247, Qew `0478k4zh3`. Recognize signed conversion bounds.
 - [x] #1243, PR #1248, Qew `0478kwh0s`. Check pointer casts from named references and tuple fields.
 - [x] #1244, PR #1249, Qew `0478kwr0t`. Compare scalar floats with named literal constants.
+- [x] #1250, PR #1252, Qew `0478nhb0i`. Compare impl argument positions with declared type parameters.
+- [x] #1251, PR #1253, Qew `0478nhi4o`. Suggest String::new() for empty literal conversions.
 
 ## Result branches and floating-point expressions
 

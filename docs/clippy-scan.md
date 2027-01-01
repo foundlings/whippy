@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 654 names are registered in this build
-and 95 are untracked. Untracked names account for 561
+749 distinct Clippy names. 656 names are registered in this build
+and 93 are untracked. Untracked names account for 542
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,337 | 0 | 1,101 | 0 | 0 |
+| 9,356 | 0 | 1,082 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 168 |
-| `untracked` | 139 |
+| `untracked` | 137 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -417,7 +417,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_slice_size_calculation` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::manual_split_once` | yes | 17 | 0 | 2 | 0 | 0 |
 | `clippy::manual_str_repeat` | yes | 10 | 0 | 0 | 0 | 0 |
-| `clippy::manual_string_new` | no | 0 | 0 | 9 | 0 | 0 |
+| `clippy::manual_string_new` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::manual_swap` | yes | 20 | 0 | 3 | 0 | 0 |
 | `clippy::manual_take` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_try_fold` | yes | 2 | 0 | 2 | 0 | 0 |
@@ -455,7 +455,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::min_ident_chars` | yes | 54 | 0 | 0 | 0 | 0 |
 | `clippy::min_max` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::mismatched_bit_width_type` | yes | 40 | 0 | 0 | 0 | 0 |
-| `clippy::mismatching_type_param_order` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::mismatching_type_param_order` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::misnamed_getters` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::misrefactored_assign_op` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::missing_asserts_for_indexing` | yes | 15 | 0 | 0 | 0 | 0 |
