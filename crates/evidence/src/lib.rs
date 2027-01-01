@@ -336,6 +336,8 @@ pub enum Want {
     DefaultEquivalentBorrow,
     BorrowDerefRef,
     ExplicitAutoDeref,
+    /// Whether a written call resolves to the standard Deref or DerefMut method.
+    DerefMethod,
     UnnecessaryToOwned,
     ClonedRefToSliceRefs,
     ForwardingClosure,

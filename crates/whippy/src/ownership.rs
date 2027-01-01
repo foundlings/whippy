@@ -2,7 +2,7 @@ use ra_ap_syntax::{SyntaxKind, SyntaxNode};
 use whippy_evidence::Ask;
 use whippy_resolved_rules::{
     borrow_deref_ref, clone_on_ref_ptr, cloned_ref_to_slice_refs, default_trait_access,
-    explicit_auto_deref, implicit_clone, ownership_site::Site, suspicious_to_owned,
+    explicit_auto_deref, explicit_deref_methods, implicit_clone, ownership_site::Site, suspicious_to_owned,
     unnecessary_to_owned,
 };
 
@@ -18,11 +18,13 @@ pub(crate) fn lower(
         node, names,
     ));
     if kind == SyntaxKind::METHOD_CALL_EXPR {
+        sites.extend(explicit_deref_methods::lower(node));
         sites.extend(clone_on_ref_ptr::lower(node));
         sites.extend(implicit_clone::lower(node));
         sites.extend(suspicious_to_owned::lower(node));
         sites.extend(unnecessary_to_owned::lower(node));
     } else if kind == SyntaxKind::CALL_EXPR {
+        sites.extend(explicit_deref_methods::lower(node));
         sites.extend(default_trait_access::lower(node));
     } else if kind == SyntaxKind::REF_EXPR {
         sites.extend(borrow_deref_ref::lower(node));

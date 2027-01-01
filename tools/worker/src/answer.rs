@@ -315,6 +315,7 @@ pub fn answer(
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
         Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
+        Want::DerefMethod => crate::explicit_deref_method::of(sema, source, ask.span),
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
