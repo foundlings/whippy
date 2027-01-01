@@ -18,11 +18,14 @@ mod custom {
     use Other::Some;
     fn check(x: Other) { let _ = if let Some(v) = &x { v } else { &3 }; }
 }
+fn via_pointer(address: *const Option<u32>) -> u32 {
+    unsafe { if let Some(n) = *address { n } else { 5 } }
+}
 fn main() {}
 """
 
 if __name__ == "__main__":
-    lines = (3, 4, 5, 6, 7, 8)
+    lines = (3, 4, 5, 6, 7, 8, 18)
     changed = SOURCE.replace("if let Some(word) = *words { word.len() } else { 1 }",
                              "words.map_or(1, |word| word.len())")
     reversal(LINT, SOURCE, lines, changed, lines[1:], applicability="MaybeIncorrect")
