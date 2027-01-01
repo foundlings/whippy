@@ -6,14 +6,14 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::needless_type_cast",
-    groups: &["clippy::complexity", "clippy::default", "clippy::all"],
-    default: Level::Warn,
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
 };
 
 #[derive(Clone, Copy)]
 pub struct Site {
     pub range: TextRange,
-    type_range: TextRange,
+
     initializer: Initializer,
     source: &'static str,
     target_question: Ask,
@@ -29,9 +29,20 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let statement = ast::LetStmt::cast(node.clone())?;
-        if statement.syntax().ancestors().any(|ancestor| {
-            ast::MacroCall::can_cast(ancestor.kind())
-        }) {
+        if statement
+            .syntax()
+            .ancestors()
+            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
+        {
+            return None;
+        }
+        let ast::Pat::IdentPat(binding) = statement.pat()? else {
+            return None;
+        };
+        if binding.ref_token().is_some()
+            || binding.pat().is_some()
+            || statement.let_else().is_some()
+        {
             return None;
         }
         let ty = statement.ty()?;
@@ -55,11 +66,19 @@ impl Site {
         let question = ask(statement.syntax().text_range(), Want::IntegerCastTarget);
         Some(Self {
             range: ty.syntax().text_range(),
-            type_range: ty.syntax().text_range(),
+
             initializer,
             source: source_name,
             target_question: question,
         })
+    }
+
+    #[must_use]
+    pub fn message(&self, target: &str) -> String {
+        format!(
+            "this binding is defined as `{}` but is always cast to `{target}`",
+            self.source
+        )
     }
 
     #[must_use]
@@ -69,45 +88,45 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, SourceEdit)> {
-        let Answer::Type(target @ Type::Integer(_)) = facts.answer(
-            self.target_question.span,
-            self.target_question.want,
-        )?
+        let Answer::Type(target @ Type::Integer(_)) =
+            facts.answer(self.target_question.span, self.target_question.want)?
         else {
             return None;
         };
         let Type::Integer(target_name) = target else {
             return None;
         };
-        if target_name == self.source || !self.fits(target_name) {
+        if target_name == self.source || !self.fits(target) {
             return None;
         }
         Some((
             Candidate {
                 lint: &LINT,
-                range: self.type_range,
+                range: self.range,
                 message: "this binding is always cast to another integer type",
             },
             SourceEdit {
-                range: self.type_range,
+                range: self.range,
                 replacement: target_name.clone(),
             },
         ))
     }
 
-    fn fits(&self, target: &str) -> bool {
-        let (sign, bits) =
-            if let Some((sign, bits)) = fixed_integer(&Type::Integer(target.to_owned())) {
-                (sign, bits)
-            } else {
-                match target {
-                    // The smallest pointer width supported by Rust is 16 bits.
-                    // A portable suggestion must fit that target as well.
-                    "usize" => (crate::cast_lossless::Signedness::Unsigned, 16),
-                    "isize" => (crate::cast_lossless::Signedness::Signed, 16),
-                    _ => return false,
-                }
-            };
+    fn fits(&self, target: &Type) -> bool {
+        let Type::Integer(name) = target else {
+            return false;
+        };
+        let (sign, bits) = if let Some((sign, bits)) = fixed_integer(target) {
+            (sign, bits)
+        } else {
+            match name.as_str() {
+                // The smallest pointer width supported by Rust is 16 bits.
+                // A portable suggestion must fit that target as well.
+                "usize" => (crate::cast_lossless::Signedness::Unsigned, 16),
+                "isize" => (crate::cast_lossless::Signedness::Signed, 16),
+                _ => return false,
+            }
+        };
         if self.initializer.negative {
             if sign == crate::cast_lossless::Signedness::Unsigned {
                 return false;

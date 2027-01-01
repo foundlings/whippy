@@ -127,6 +127,7 @@ mod unsigned;
 mod inference;
 mod nullary_consumer;
 mod numeric_fallback;
+mod integer_cast_target;
 mod dormant_tuple_item;
 mod numeric_vector;
 mod numeric_parameter;

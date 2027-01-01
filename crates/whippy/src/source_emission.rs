@@ -586,6 +586,19 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in &file.integer_casts {
+                if let Some((candidate, edit)) = site.check(facts) {
+                    let message = site.message(&edit.replacement);
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(&message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in file.operators.iter().filter(|site| {
                 site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
             }) {

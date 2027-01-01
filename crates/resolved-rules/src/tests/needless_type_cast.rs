@@ -38,30 +38,15 @@ fn rejects_out_of_range_literals_and_accepts_pointer_integer_targets_when_portab
         .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
-    let facts: Facts = [
-        Fact {
-            ask: sites[0].target_question(),
-            answer: Answer::Type(Type::Integer("u8".to_owned())),
+    let facts: Facts = sites
+        .iter()
+        .zip(["u8", "usize", "usize", "isize"])
+        .map(|(site, name)| Fact {
+            ask: site.target_question(),
+            answer: Answer::Type(Type::Integer(name.to_owned())),
             provenance: Provenance::Source,
-        },
-        Fact {
-            ask: sites[1].target_question(),
-            answer: Answer::Type(Type::Integer("usize".to_owned())),
-            provenance: Provenance::Source,
-        },
-        Fact {
-            ask: sites[2].target_question(),
-            answer: Answer::Type(Type::Integer("usize".to_owned())),
-            provenance: Provenance::Source,
-        },
-        Fact {
-            ask: sites[3].target_question(),
-            answer: Answer::Type(Type::Integer("isize".to_owned())),
-            provenance: Provenance::Source,
-        },
-    ]
-    .into_iter()
-    .collect();
+        })
+        .collect();
     assert_eq!(
         sites
             .iter()
