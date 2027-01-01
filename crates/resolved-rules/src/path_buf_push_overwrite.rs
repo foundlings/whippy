@@ -19,6 +19,12 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if node
+            .ancestors()
+            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()) || ast::MacroRules::can_cast(ancestor.kind()))
+        {
+            return None;
+        }
         let call = ast::MethodCallExpr::cast(node.clone())?;
         if call.name_ref()?.text() != "push" {
             return None;
@@ -42,7 +48,7 @@ impl Site {
         let range = literal.syntax().text_range();
         Some(Self {
             range,
-            question: crate::ask(call.syntax().text_range(), Want::PathBufPush),
+            question: crate::ask(call.syntax().text_range(), Want::PathBufferPush),
             replacement,
         })
     }
@@ -55,7 +61,7 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
         if !matches!(
-            facts.answer(self.question.span, Want::PathBufPush)?,
+            facts.answer(self.question.span, Want::PathBufferPush)?,
             Answer::Holds(true)
         ) {
             return None;

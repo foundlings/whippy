@@ -5,7 +5,7 @@ use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 #[test]
 fn lowers_only_rooted_string_literals_and_edits_the_literal() -> Result<(), &'static str> {
     let source = SourceFile::parse(
-        r#"fn f() { path.push("/cache"); path.push(r"///tmp"); path.push("/"); path.push("tmp"); let value = "/tmp"; path.push(value); }"#,
+        r#"macro_rules! m { ($path:expr) => { $path.push("/macro"); } } fn f() { path.push("/cache"); path.push(r"///tmp"); path.push("/"); path.push("tmp"); let value = "/tmp"; path.push(value); m!(path); }"#,
         Edition::Edition2024,
     );
     let sites = source
@@ -17,7 +17,7 @@ fn lowers_only_rooted_string_literals_and_edits_the_literal() -> Result<(), &'st
     if sites.len() != 3 {
         return Err("expected three rooted literal sites");
     }
-    if sites.iter().any(|site| site.ask().want != Want::PathBufPush) {
+    if sites.iter().any(|site| site.ask().want != Want::PathBufferPush) {
         return Err("site asks for the wrong evidence");
     }
     for (site, expected) in sites.iter().zip(["\"cache\"", "\"tmp\"", "\"\""]) {
