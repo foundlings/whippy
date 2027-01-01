@@ -101,6 +101,7 @@ impl Site {
                 | Answer::Offsets(_)
                 | Answer::Spans(_)
                 | Answer::IteratorArgument
+                | Answer::ReceiverAdjustment(_)
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
                 | Answer::DefaultMethod(_)

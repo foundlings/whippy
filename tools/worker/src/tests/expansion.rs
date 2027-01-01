@@ -81,6 +81,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::ReceiverAdjustment(_)
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::DefaultMethod(_)

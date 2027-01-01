@@ -10,6 +10,8 @@ The written struct field-name check adapts Clippy's [underscore-delimited affix 
 
 The files enumerated by `corpus/clippy/blobs.json` are unmodified Clippy UI tests, configurations and compiler output from [rust-lang/rust](https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests), licensed under the MIT option. Check content against the pinned Git blob identifiers with `python3 scripts/clippy-corpus.py`. The same notice covers the full [test inventory](docs/clippy-suite.md) and optional test data retrieved by `python3 scripts/clippy_suite.py --fetch`.
 
+The notice also covers the [explicit IntoIterator loop UI fixture](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests/ui/explicit_into_iter_loop.rs) used in the rule's development history. The current differential control uses original Rust cases.
+
 MIT License
 
 Copyright (c) The Rust Project Contributors

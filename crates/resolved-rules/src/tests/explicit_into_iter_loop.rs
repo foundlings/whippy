@@ -8,9 +8,7 @@ fn sites(source: &str) -> Vec<super::super::iterator_steps::Site> {
         .syntax()
         .descendants()
         .filter_map(ast::ForExpr::cast)
-        .filter_map(|expression| {
-            super::super::iterator_steps::explicit_into_iter_loop(&expression)
-        })
+        .filter_map(|expression| super::lower(&expression))
         .collect()
 }
 
@@ -34,7 +32,11 @@ fn direct_into_iter_loop_preserves_an_unadjusted_receiver() {
         .collect::<Facts>();
         let candidate = site.check(&facts);
         assert!(candidate.is_some());
-        assert_eq!(site.source_edit(&facts).map(|edit| edit.replacement.as_str()), Some(replacement));
+        assert_eq!(
+            site.source_edit(&facts)
+                .map(|edit| edit.replacement.as_str()),
+            Some(replacement)
+        );
     }
 }
 
@@ -53,7 +55,11 @@ fn borrowed_trait_implementation_preserves_the_required_receiver_borrow() {
         .into_iter()
         .collect::<Facts>();
         assert!(site.check(&facts).is_some());
-        assert_eq!(site.source_edit(&facts).map(|edit| edit.replacement.as_str()), Some("&value"));
+        assert_eq!(
+            site.source_edit(&facts)
+                .map(|edit| edit.replacement.as_str()),
+            Some("&value")
+        );
     }
 }
 

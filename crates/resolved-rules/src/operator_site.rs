@@ -37,6 +37,13 @@ pub enum Site {
 }
 
 impl Site {
+    pub fn identity_edit(&self, facts: &Facts) -> Option<crate::SourceEdit> {
+        match self {
+            Self::Arithmetic(site) => site.identity_edit(facts),
+            _ => None,
+        }
+    }
+
     /// Whether package and configuration MSRV settings permit this operator lint.
     #[must_use]
     pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {

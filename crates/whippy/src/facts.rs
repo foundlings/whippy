@@ -12,6 +12,9 @@ pub(crate) enum CandidateDetail {
         edits: Vec<whippy_resolved_rules::SourceEdit>,
         message: String,
     },
+    MachineEdits(Vec<whippy_resolved_rules::SourceEdit>),
+    MachineEditsWithRange(Vec<whippy_resolved_rules::SourceEdit>),
+    MaybeIncorrectEdits(Vec<whippy_resolved_rules::SourceEdit>),
     CompatibilityOnly,
     TestRename(String),
 }
@@ -1097,6 +1100,21 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     candidates.extend(whippy_syntax_rules::while_immutable_condition::check(node));
+                    if let Some(site) = whippy_syntax_rules::mut_mut::check(node) {
+                        let index = candidates.len();
+                        candidates.push(site.candidate);
+                        if let Some(edit) = site.edit {
+                            candidate_details.insert(
+                                index,
+                                CandidateDetail::MaybeIncorrectEdits(vec![
+                                    whippy_resolved_rules::SourceEdit {
+                                        range: edit.range,
+                                        replacement: edit.replacement,
+                                    },
+                                ]),
+                            );
+                        }
+                    }
                     if let Some(operation) = whippy_syntax_rules::discarded_expression::Discard::lower(node, &discarded_constructors) {
                         candidates.extend(whippy_syntax_rules::no_effect::check(&operation));
                         candidates.extend(whippy_syntax_rules::unnecessary_operation::check(&operation));
@@ -1319,7 +1337,21 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
                     candidates.extend(whippy_syntax_rules::semicolon_inside_block::check(node));
                     candidates.extend(whippy_syntax_rules::semicolon_outside_block::check(node));
-                    candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    if let Some(candidate) = whippy_syntax_rules::collapsible_if::check(node, chains) {
+                        let index = candidates.len();
+                        candidates.push(candidate);
+                        if let Some(edits) = whippy_syntax_rules::collapsible_if::machine_edits(node) {
+                            candidate_details.insert(
+                                index,
+                                CandidateDetail::MachineEdits(
+                                    edits.into_iter().map(|edit| whippy_resolved_rules::SourceEdit {
+                                        range: edit.range,
+                                        replacement: edit.replacement,
+                                    }).collect(),
+                                ),
+                            );
+                        }
+                    }
                     if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
@@ -1360,6 +1392,20 @@ impl Extract for File {
                         candidates.extend(
                             whippy_resolved_rules::unnecessary_literal_bound::lower(&function),
                         );
+                        if let Some(site) =
+                            whippy_syntax_rules::inline_trait_bounds::check(&function)
+                        {
+                            candidate_details.insert(
+                                candidates.len(),
+                                CandidateDetail::MachineEditsWithRange(
+                                    site.edits.into_iter().map(|edit| whippy_resolved_rules::SourceEdit {
+                                        range: edit.range,
+                                        replacement: edit.replacement,
+                                    }).collect(),
+                                ),
+                            );
+                            candidates.push(site.candidate);
+                        }
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
                         for finding in binding_findings.drain(..) {
                             candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(finding.primary_spans));

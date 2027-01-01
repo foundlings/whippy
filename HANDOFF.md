@@ -2,6 +2,43 @@
 
 ## Current checkpoint
 
+### Inline bounds and mutable reference chains
+
+PR #1146, Qew `047807025`, matches the written function inline-bound
+diagnostics and machine edits. PR #1147, Qew `047808bg2`, matches
+written mutable borrow and type-reference chains and preserves the
+pinned review applicability. Both original controls pass with pinned
+Clippy locations, edits, levels and served reversal. The ordinary
+indexed replay recovered 14 inline-bound sites and 11 mutable-chain
+sites for 8,929 matches and 1,509 misses, with zero extras, wrong
+levels or failed inputs. Inferred reborrows and macro-generated syntax
+remain outside these deliveries.
+
+### Nested-if edits, integer identity edits and fixture repair
+
+PRs #1140, #1141 and #1143 track the two edit paths and the dormant
+question fixtures. The checksum-verified memchr 2.8.4 library comparison
+matched all 152 diagnostics and all 152 edit parts in each feature mode.
+The original nested-if and integer-product controls also passed their
+pinned comparisons and served reversals. The full ordinary indexed replay
+retained all 8,904 matches and 1,534 misses, with no extras or wrong
+levels. It reports two additional unanswered evidence gaps.
+
+### Explicit IntoIterator in for loops
+
+PR #1142, Qew `0477y1ue2`, proves the required receiver adjustment for
+written standard `IntoIterator` calls. The worker's usual lookup misses
+reference impls for block-local types because the reference lookup key
+drops the referent definition. The block declaration query exposes
+those same impls. The worker uses that evidence when the nominal type,
+standard trait, active impl and receiver adaptation all resolve. It
+skips competing methods, ambiguous cases and macro receivers.
+`python3 scripts/check-explicit-into-iter-loop.py` matched the pinned
+spans and edits, and the served edit and reversal matched clean scans.
+The full ordinary replay recovered all six written scoped sites for
+8,935 matches and 1,503 misses with zero extras, wrong levels or failed
+inputs. The indexed macro receiver remains unmatched.
+
 ### Scoped field visibility and Copy iterators
 
 PR #1133 joins #1134. The original controls
@@ -36,11 +73,6 @@ PR #1130, Qew `0477vk2d7`, restores the builtin type question to the
 mode-reply fixture. The focused controls and all 147 Python unit tests
 passed with `python3 -m unittest discover -s scripts`. The default gate
 passed on the integrated branch.
-
-Qew `0477tt2g4` (#1121) remains open. Its local
-`qew-0477tt2g4-dormant-red` bookmark preserves the original rustc control,
-which reports the dormant tuple struct and method that Whippy misses.
-The implementation needs resolved reachability across local modules.
 
 ### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 

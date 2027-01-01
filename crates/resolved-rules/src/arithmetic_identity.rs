@@ -1,10 +1,10 @@
 //! Operand evidence shared by the integer identity and erasure checks.
 use ra_ap_syntax::{
-    AstNode, TextRange,
+    AstNode, SyntaxKind, TextRange,
     ast::{self, ArithOp, Expr},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Answer, Ask, Definition, Facts, Item, Type, Want};
 use whippy_levels::Lint;
 
 use crate::{erasing_op, identity_op, neg_multiply};
@@ -18,6 +18,7 @@ pub struct Arithmetic {
     negated: bool,
     identity: bool,
     erasure: bool,
+    named_operand: Option<(TextRange, String)>,
 }
 
 struct Operand {
@@ -39,6 +40,16 @@ impl Operand {
 
     fn maybe_one(&self) -> bool {
         self.maybe(|magnitude, sign| magnitude == 1 && sign == LiteralSign::Positive)
+    }
+
+    fn is_literal_one(&self) -> bool {
+        matches!(
+            self.constant,
+            Some(Value::IntegerLiteral {
+                magnitude: 1,
+                sign: LiteralSign::Positive,
+            })
+        )
     }
 
     fn maybe_all_bits(&self) -> bool {
@@ -81,6 +92,27 @@ impl Arithmetic {
         let negated = operation == ArithOp::Mul && neg_multiply::has_negated_unit(lhs, rhs);
         let left = Operand::lower(lhs);
         let right = Operand::lower(rhs);
+        let named = if operation == ArithOp::Mul {
+            match (lhs, rhs) {
+                (Expr::PathExpr(_), _) if right.is_literal_one() => Some(lhs),
+                (_, Expr::PathExpr(_)) if left.is_literal_one() => Some(rhs),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let named_operand = named
+            .filter(|_| {
+                !bin.syntax()
+                    .descendants_with_tokens()
+                    .any(|element| element.kind() == SyntaxKind::COMMENT)
+            })
+            .map(|operand| {
+                (
+                    operand.syntax().text_range(),
+                    operand.syntax().text().to_string(),
+                )
+            });
         let identity = match operation {
             ArithOp::Add | ArithOp::BitOr | ArithOp::BitXor => {
                 left.maybe_zero() || right.maybe_zero()
@@ -110,6 +142,35 @@ impl Arithmetic {
             negated,
             identity,
             erasure,
+            named_operand,
+        })
+    }
+
+    pub(crate) fn identity_edit(&self, facts: &Facts) -> Option<crate::SourceEdit> {
+        let (named_range, replacement) = self.named_operand.as_ref()?;
+        let lhs_type = read_type(facts, self.lhs.range)?;
+        let rhs_type = read_type(facts, self.rhs.range)?;
+        let (Some(lhs_type), Some(rhs_type)) = (
+            IntegerType::from_type(lhs_type),
+            IntegerType::from_type(rhs_type),
+        ) else {
+            return None;
+        };
+        if lhs_type != rhs_type {
+            return None;
+        }
+        if !matches!(
+            facts.answer(
+                crate::ask(*named_range, Want::Definition).span,
+                Want::Definition
+            ),
+            Some(Answer::Definition(Definition::Item(Item::Value)))
+        ) {
+            return None;
+        }
+        Some(crate::SourceEdit {
+            range: self.range,
+            replacement: replacement.clone(),
         })
     }
 
@@ -130,6 +191,12 @@ impl Arithmetic {
             {
                 constant.asks(&mut questions);
             }
+        }
+        if self.identity
+            && enabled(&identity_op::LINT)
+            && let Some((range, _)) = self.named_operand.as_ref()
+        {
+            questions.push(crate::ask(*range, Want::Definition));
         }
         if self.erasure
             && enabled(&erasing_op::LINT)

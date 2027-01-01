@@ -515,6 +515,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource
+                | Want::DormantTupleItem
                 | Want::RedundantPubCrate => Answer::Holds(false),
             },
             provenance: Provenance::Source,

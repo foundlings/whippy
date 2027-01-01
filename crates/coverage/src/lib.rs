@@ -685,7 +685,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
-            gap: "Source only; macro arguments and definitions are not checked",
+            gap: "Written nested if statements, with machine-applicable edits for plain multiline conditions. Macro expansions and edits for let chains and ambiguous source layout remain unchecked",
         },
     },
     Lint {
@@ -1145,6 +1145,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_into_iter_loop",
+        status: Status::Partial {
+            gap: "Written standard IntoIterator method calls used directly as for iterables with proven receiver adjustments, including explicit shared or mutable reference implementations in the receiver type's declaration block. Macro receivers, UFCS, chained calls and uncertain adjustments remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_iter_loop",
         status: Status::Partial {
             gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Custom IntoIterator projections, Box, generated receivers, alternate reborrow settings and fixes are unchecked",
@@ -1309,7 +1315,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::identity_op",
         status: Status::Partial {
-            gap: "Written primitive integer arithmetic and bitwise identities with direct operands. Expanded operators, named constants, target-dependent limits and fixes are incomplete",
+            gap: "Written primitive integer arithmetic and bitwise identities with direct operands, including multiplication-by-one edits retaining resolved constant paths. Expanded operators, target-dependent limits and other fixes remain incomplete",
         },
     },
     Lint {
@@ -1484,6 +1490,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::inline_fn_without_body",
         status: Status::Partial {
             gap: "Written inline attributes on bodyless trait methods. Generated methods, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inline_trait_bounds",
+        status: Status::Partial {
+            gap: "Nonempty inline trait bounds on type and lifetime parameters of written free functions and associated methods, with multipart machine edits into an existing or new where clause. Foreign declarations, automatically derived ancestry, expanded macros and bounds on other item kinds are excluded",
         },
     },
     Lint {
@@ -2408,6 +2420,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mut_from_ref",
         status: Status::Partial {
             gap: "Shared reference inputs tied to mutable returns by named lifetimes, elided shared receivers or a single input reference. Includes unsafe functions, written unsafe blocks and trait declarations. Nested lifetime relationships, typed receivers and macro expansions are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mut_mut",
+        status: Status::Partial {
+            gap: "Written consecutive mutable borrow expressions and mutable reference types, with MaybeIncorrect prefix edits when removal preserves comments. Inferred mutable reborrows, macro expansions, raw pointers and shared-reference breaks are unchecked",
         },
     },
     Lint {

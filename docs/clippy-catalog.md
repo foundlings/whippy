@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 670 partial, 0 unsupported and 162 untracked.
+Of 832 driver lints, 0 are exact, 673 partial, 0 unsupported and 159 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -176,7 +176,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::explicit_auto_deref` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_counter_loop` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_deref_methods` | allow | clippy::pedantic | untracked |
-| `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | untracked |
+| `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_write` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::extend_with_drain` | warn | clippy::default, clippy::perf | partial |
@@ -253,7 +253,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::inline_asm_x86_intel_syntax` | allow | clippy::restriction | untracked |
 | `clippy::inline_fn_without_body` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::inline_modules` | allow | clippy::restriction | untracked |
-| `clippy::inline_trait_bounds` | allow | clippy::restriction | untracked |
+| `clippy::inline_trait_bounds` | allow | clippy::restriction | partial |
 | `clippy::inspect_for_each` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::int_plus_one` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::integer_division` | allow | clippy::restriction | partial |
@@ -446,7 +446,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::must_use_candidate` | allow | clippy::pedantic | partial |
 | `clippy::must_use_unit` | warn | clippy::default, clippy::style | partial |
 | `clippy::mut_from_ref` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::mut_mut` | allow | clippy::pedantic | untracked |
+| `clippy::mut_mut` | allow | clippy::pedantic | partial |
 | `clippy::mut_mutex_lock` | warn | clippy::default, clippy::style | partial |
 | `clippy::mut_range_bound` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::mutable_key_type` | warn | clippy::default, clippy::suspicious | partial |

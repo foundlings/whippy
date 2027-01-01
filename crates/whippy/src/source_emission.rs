@@ -564,16 +564,46 @@ pub(crate) fn append<'a>(
                 if let Some(edit) = site.source_edit(facts)
                     && edit.range == candidate.range
                 {
-                    emit(
-                        root,
-                        item,
-                        &candidate,
-                        Site::SourceEdit(candidate.message, &edit.replacement),
-                        diagnostics,
-                        &mut emitted,
-                    );
+                    let location = if candidate.lint.name
+                        == whippy_resolved_rules::explicit_into_iter_loop::LINT.name
+                    {
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(edit),
+                            message: candidate.message,
+                        }
+                    } else {
+                        Site::SourceEdit(candidate.message, &edit.replacement)
+                    };
+                    emit(root, item, &candidate, location, diagnostics, &mut emitted);
                 } else {
                     semantic.push(candidate);
+                }
+            }
+            for site in file.operators.iter().filter(|site| {
+                site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+            }) {
+                for candidate in site.check(
+                    facts,
+                    item.profile.clamp_bound_order(),
+                    item.package.settings.allow_comparison_to_zero,
+                ) {
+                    if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
+                        && item.includes(candidate.range)
+                        && let Some(edit) = site.identity_edit(facts)
+                        && edit.range == candidate.range
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, &edit.replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
                 }
             }
         }
@@ -1307,6 +1337,17 @@ pub(crate) fn append<'a>(
                         edits,
                         message,
                     },
+                    Some(CandidateDetail::MachineEdits(edits)) => Site::Changes(edits),
+                    Some(CandidateDetail::MachineEditsWithRange(edits)) => {
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits,
+                            message: candidate.message,
+                        }
+                    },
+                    Some(CandidateDetail::MaybeIncorrectEdits(edits)) => {
+                        Site::MaybeIncorrectChanges(edits)
+                    },
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1488,6 +1529,7 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
+    MaybeIncorrectChanges(&'a [whippy_resolved_rules::SourceEdit]),
     ChangesWithPrimarySpans {
         spans: &'a [TextRange],
         edits: &'a [whippy_resolved_rules::SourceEdit],
@@ -1539,6 +1581,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1553,6 +1596,7 @@ fn emit<'a>(
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
+        Site::MaybeIncorrectChanges(_) => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1570,11 +1614,12 @@ fn emit<'a>(
         | Site::WithDeclaration(_) => None,
     };
     let changes = match &site {
-        Site::Changes(changes) | Site::ChangesWithPrimarySpans { edits: changes, .. } => {
-            Some(*changes)
-        },
+        Site::Changes(changes)
+        | Site::MaybeIncorrectChanges(changes)
+        | Site::ChangesWithPrimarySpans { edits: changes, .. } => Some(*changes),
         _ => None,
     };
+    let maybe_incorrect_changes = matches!(&site, Site::MaybeIncorrectChanges(_));
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
         Site::Removal(Removal::Machine(range) | Removal::Review(range))
@@ -1600,6 +1645,7 @@ fn emit<'a>(
         },
         Site::Source(_)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1619,6 +1665,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
@@ -1739,7 +1786,11 @@ fn emit<'a>(
             })
             .collect::<Option<Vec<_>>>()
             .map(|edits| diagnostic::Suggestion {
-                applicability: diagnostic::Applicability::MachineApplicable,
+                applicability: if maybe_incorrect_changes {
+                    diagnostic::Applicability::MaybeIncorrect
+                } else {
+                    diagnostic::Applicability::MachineApplicable
+                },
                 edits,
             })
             .into_iter()
@@ -2168,13 +2219,6 @@ fn resolved_candidates(
         return Vec::new();
     };
     let file = &item.source.facts;
-    let manifest_msrv = item
-        .visit
-        .target
-        .package
-        .rust_version
-        .as_ref()
-        .map(|version| (version.major, version.minor));
     let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     if let Some(facts) = available {
@@ -2988,18 +3032,6 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             ),
-    );
-    candidates.extend(
-        file.operators
-            .iter()
-            .filter(|site| site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv))
-            .flat_map(|site| {
-                site.check(
-                    facts,
-                    item.profile.clamp_bound_order(),
-                    item.package.settings.allow_comparison_to_zero,
-                )
-            }),
     );
     candidates.extend(
         file.diverging_sub_expressions

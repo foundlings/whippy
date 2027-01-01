@@ -204,6 +204,7 @@ mod option_map_unit_fn;
 mod question_mark_if_let;
 mod option_mapping;
 mod iterator_steps;
+mod into_iter_adjustment;
 mod for_unbounded_range;
 mod while_let_on_iterator;
 mod subgraph;

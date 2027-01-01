@@ -49,7 +49,9 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
             if let Some(expression) = ast::ForExpr::cast(node.clone()) {
                 sites.extend(iter_next_loop::lower(&expression));
                 sites.extend(for_unbounded_range::lower(&expression));
-                if let Some(site) = whippy_resolved_rules::iterator_steps::explicit_into_iter_loop(&expression) {
+                if let Some(site) =
+                    whippy_resolved_rules::explicit_into_iter_loop::lower(&expression)
+                {
                     sites.push(site);
                 }
             }
