@@ -1381,6 +1381,22 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.collection_is_never_read {
+                if item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::collection_is_never_read::LINT,
+                ) && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for format in file
                 .format_literals
                 .iter()

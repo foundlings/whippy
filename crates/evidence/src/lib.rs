@@ -440,6 +440,8 @@ pub enum Want {
     MovableFallbackInput(Span),
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
+    /// Whether a simple local standard collection is only modified and never read.
+    CollectionWriteOnly,
     /// Whether a written standard map type has a zero-sized value.
     ZeroSizedMapValue,
     /// The sizes of an enum's variants.

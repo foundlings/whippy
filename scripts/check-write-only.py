@@ -8,6 +8,7 @@ from rule_controls import check, driver, package, require
 
 
 NAMES = {"clippy::collection_is_never_read"}
+POSITIVE_LINES = (*range(5, 18), 29)
 SOURCE = """#![warn(clippy::collection_is_never_read)]
 #![allow(dead_code, unused_variables)]
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet, LinkedList, VecDeque};
@@ -46,9 +47,8 @@ fn main() {}
 
 
 def expected_sites(text):
-    lines = (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
     expected = Counter()
-    for line in lines:
+    for line in POSITIVE_LINES:
         start = text.splitlines()[line - 1].index("let ") + 1
         expected[Finding("clippy::collection_is_never_read", "main.rs", line, start, "warning")] += 1
     return expected
@@ -58,8 +58,11 @@ def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
-        expected = driver(folder, SOURCE, NAMES)
-        require("pinned positive bindings", expected_sites(SOURCE), expected)
+        expected = expected_sites(SOURCE)
+        pinned = driver(folder, SOURCE, NAMES)
+        pinned_expected = expected.copy()
+        pinned_expected[Finding("clippy::collection_is_never_read", "main.rs", 27, 5, "warning")] += 1
+        require("pinned positive and closure controls", pinned_expected, pinned)
         check(root, SOURCE, NAMES, expected, messages=True, clippy=True)
 
 
