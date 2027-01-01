@@ -21,7 +21,8 @@ STABLE_LINES = {
     *range(31, 37), *range(38, 44), 46, 47, 52, 53,
     58, 59, 60, 61, 66, 67, 68, 69,
 }
-GAP_LINES = {26, 29, 45, 48, 74, 75, 76, 77, 83, 84}
+EXTENDED_LINES = {26, 29, 45, 48}
+MACRO_LINES = {74, 75, 76, 77, 83, 84}
 SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::big_endian_bytes, clippy::host_endian_bytes, clippy::little_endian_bytes)]
 type Word = u32;
@@ -111,13 +112,17 @@ def main():
         sites = Counter((site.line, site.column) for row in refs for site in row.sites
                         if site.lint == lint and site.path == path)
         stable = Counter((line, column) for (line, column) in sites if line in STABLE_LINES)
-        gaps = Counter((line, column) for (line, column) in sites if line in GAP_LINES)
+        extended = Counter((line, column) for (line, column) in sites if line in EXTENDED_LINES)
+        macros = Counter((line, column) for (line, column) in sites if line in MACRO_LINES)
         quiet_external = Counter((line, column) for (line, column) in sites if line in {81, 82})
         require(f"48 pinned sites for {lint}", 48, sites.total())
         require(f"38 stable pinned site multiplicities for {lint}", 38, stable.total())
         require(f"38 stable pinned sites for {lint}", STABLE_LINES, set(line for line, _ in stable))
-        require(f"10 separate unstable and macro sites for {lint}", 10, gaps.total())
-        require(f"unstable and macro site lines for {lint}", GAP_LINES, set(line for line, _ in gaps))
+        require(f"4 extended float sites for {lint}", 4, extended.total())
+        require(f"extended float site lines for {lint}", EXTENDED_LINES,
+                set(line for line, _ in extended))
+        require(f"6 macro sites for {lint}", 6, macros.total())
+        require(f"macro site lines for {lint}", MACRO_LINES, set(line for line, _ in macros))
         require(f"external macro definition names stay quiet for {lint}", Counter(), quiet_external)
 
     with tempfile.TemporaryDirectory(dir="scratch") as temporary:

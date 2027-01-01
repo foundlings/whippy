@@ -457,19 +457,19 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::big_endian_bytes",
         status: Status::Partial {
-            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+            gap: "Written primitive byte conversions including f16 and f128. Macro-origin identifiers remain incomplete",
         },
     },
     Lint {
         name: "clippy::host_endian_bytes",
         status: Status::Partial {
-            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+            gap: "Written primitive byte conversions including f16 and f128. Macro-origin identifiers remain incomplete",
         },
     },
     Lint {
         name: "clippy::little_endian_bytes",
         status: Status::Partial {
-            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+            gap: "Written primitive byte conversions including f16 and f128. Macro-origin identifiers remain incomplete",
         },
     },
     Lint {
@@ -1073,6 +1073,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_instant_elapsed",
+        status: Status::Partial {
+            gap: "Written Instant now subtraction and Sub calls with selected local macro operands. Generated operators and general coercions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::manual_is_power_of_two",
         status: Status::Partial {
             gap: "Written unsigned count and bit-mask tests. Expanded operators and macro receivers remain incomplete",
@@ -1082,6 +1088,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_string_new",
         status: Status::Partial {
             gap: "Empty literal conversions with standard String results. Macro expansion and aliases remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mem_forget",
+        status: Status::Partial {
+            gap: "Concrete calls to standard forget on drop types or drop fields. Generic drop behavior and generated calls remain incomplete",
         },
     },
     Lint {
@@ -4250,6 +4262,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_sort_by",
         status: Status::Partial {
             gap: "Standard stable and unstable sort closures using direct integer ordering or symmetric integer keys, including copied fields, or calls returning owned String. Mirrored destructuring supports copied bindings and integer arithmetic. Rest patterns, other key types and fixes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::while_float",
+        status: Status::Partial {
+            gap: "Direct binary while conditions with floating point operands. Expanded conditions remain incomplete",
         },
     },
     Lint {

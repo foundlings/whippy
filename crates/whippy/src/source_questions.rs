@@ -1988,6 +1988,34 @@ impl<'a> Active<'a> {
                 })
                 .map(|s| s.question()),
         );
+        questions.extend(
+            file.while_float_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::while_float::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.manual_instant_elapsed_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(
+                            s.range,
+                            &whippy_resolved_rules::manual_instant_elapsed::LINT,
+                        )
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.mem_forget_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::mem_forget::LINT)
+                })
+                .map(|s| s.question()),
+        );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

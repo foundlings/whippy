@@ -59,6 +59,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RedundantOwnedClone
                         | Want::CreateDir
                         | Want::DerefMethod
+                        | Want::FloatLoop
+                        | Want::InstantElapsed
+                        | Want::ForgottenValue
                         | Want::MissingTraitMethods
                         | Want::ComparisonChain
                         | Want::FullDrain

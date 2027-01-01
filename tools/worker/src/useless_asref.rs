@@ -133,6 +133,7 @@ pub fn option_as_ref_clone(
         | Answer::UnwrapInResult(_)
         | Answer::TryErr(_)
         | Answer::AdtTypeParameterNames(_)
+        | Answer::ForgottenValue(_)
         | Answer::MissingTraitMethods(_)
         | Answer::FullDrain(_)
         | Answer::Definition(_)
