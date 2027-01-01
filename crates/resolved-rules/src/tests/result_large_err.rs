@@ -19,6 +19,7 @@ fn requires_standard_result_and_measured_error_layout() -> Result<(), &'static s
         Answer::Listed(Some("result::Result".into())),
         Answer::Holds(false),
         Answer::Holds(true),
+        Answer::Holds(false),
     ];
     let facts = site
         .questions()
@@ -39,6 +40,8 @@ fn requires_standard_result_and_measured_error_layout() -> Result<(), &'static s
                 whippy_evidence::Want::WrittenTypeSmallerThan(128 | u64::MAX)
             ) {
                 Answer::Holds(true)
+            } else if ask.want == whippy_evidence::Want::GenericErrorLarge {
+                Answer::Holds(false)
             } else {
                 Answer::Listed(Some("result::Result".into()))
             },
@@ -54,6 +57,8 @@ fn requires_standard_result_and_measured_error_layout() -> Result<(), &'static s
                 Answer::Holds(false)
             } else if ask.want == whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) {
                 Answer::Unavailable(Reason::UnknownLayout)
+            } else if ask.want == whippy_evidence::Want::GenericErrorLarge {
+                Answer::Holds(false)
             } else {
                 Answer::Listed(Some("result::Result".into()))
             },
@@ -81,6 +86,7 @@ fn checks_explicit_closure_result_return_types() -> Result<(), &'static str> {
         Answer::Listed(Some("result::Result".into())),
         Answer::Holds(false),
         Answer::Holds(true),
+        Answer::Holds(false),
     ];
     let facts = site
         .questions()
@@ -140,6 +146,7 @@ fn lowers_local_result_alias_returns() -> Result<(), &'static str> {
                 },
                 whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
                 whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
+                whippy_evidence::Want::GenericErrorLarge => Answer::Holds(false),
                 _ => Answer::Unavailable(Reason::Unresolved),
             },
             provenance: Provenance::Source,
@@ -171,6 +178,7 @@ fn lowers_explicit_ok_closure_result_arguments() -> Result<(), &'static str> {
                 },
                 whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
                 whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
+                whippy_evidence::Want::GenericErrorLarge => Answer::Holds(false),
                 whippy_evidence::Want::StandardItem(whippy_evidence::StandardItem::ResultOk) => {
                     Answer::Holds(true)
                 },
