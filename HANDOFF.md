@@ -16,16 +16,9 @@ passed with `python3 -m unittest discover -s scripts`. The default gate
 passed on the integrated branch.
 
 Qew `0477tt2g4` (#1121) remains open. Its local
-`qew-0477tt2g4-dormant-red` bookmark preserves the original rustc control.
-The current implementation adds semantic liveness questions for written
-non-generic tuple structs with private or crate-local visibility and private
-non-generic methods in a direct same-file inherent impl. Active uses resolve
-through IDE definitions; uses inside impls of that same struct count as
-internal, while other uses and reachable public exports keep the item live.
-Qualified or aliased impl self types and attributed declarations are excluded.
-Unclassified resolved references become coverage gaps. Proc-macro-generated
-uses outside the resolved usage index remain unverified. The lead has not yet
-run the differential control or gate on this implementation.
+`qew-0477tt2g4-dormant-red` bookmark preserves the original rustc control,
+which reports the dormant tuple struct and method that Whippy misses.
+The implementation needs resolved reachability across local modules.
 
 ### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 
