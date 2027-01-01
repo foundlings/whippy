@@ -23,6 +23,10 @@ fn main() {
     let _ = repeat(7).take_while(|_| true).next();
     let _ = Custom.any(|_| true);
 }
+mod finite {
+    fn repeat(n: u32) -> std::ops::Range<u32> { 0..n }
+    fn demo() { let _ = repeat(9).any(|n| n == 8); }
+}
 struct Custom;
 impl Custom { fn any(self, _: impl Fn(i32) -> bool) -> bool { false } }
 #[allow(clippy::maybe_infinite_iter)]
