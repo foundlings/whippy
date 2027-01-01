@@ -707,6 +707,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::collection_is_never_read",
+        status: Status::Partial {
+            gap: "Simple mutable standard collection bindings used only for direct discarded insert, push, push_front or clear calls. Other methods, assignments, captures and nested uses remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::comparison_to_empty",
         status: Status::Partial {
             gap: "Written equality, inequality and let conditions comparing standard strings or sequences with empty literals. Includes direct empty string comparisons in standard println arguments. Custom comparisons, generated expressions and fixes are unchecked",
@@ -2287,7 +2293,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::match_single_binding",
         status: Status::Partial {
-            gap: "One unguarded written arm with a wildcard, unit, simple binding, tuple or record pattern. Conditional arms, more complex nested patterns, expansion and fixes are unchecked",
+            gap: "One unguarded written arm with a wildcard, unit, simple binding, tuple or record pattern. Selected array length matches include let suggestions. Conditional arms, more complex nested patterns, expansion and other fixes remain unchecked",
         },
     },
     Lint {

@@ -35,6 +35,7 @@ mod assertion_emptiness;
 mod debug_assert_mutation;
 mod predicate_negation;
 mod collection_use;
+mod collection_write_only;
 mod length_comparison;
 mod integer_bound;
 mod legacy_numeric;

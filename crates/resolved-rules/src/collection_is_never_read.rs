@@ -1,0 +1,52 @@
+use crate::ask;
+use ra_ap_syntax::{AstNode, TextRange, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Facts, Want};
+
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::collection_is_never_read",
+    groups: &["clippy::nursery"],
+    default: whippy_levels::Level::Allow,
+};
+
+pub struct Site {
+    pub range: TextRange,
+    ask: whippy_evidence::Ask,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(statement: &ast::LetStmt) -> Option<Self> {
+        let ast::Pat::IdentPat(binding) = statement.pat()? else {
+            return None;
+        };
+        binding.mut_token()?;
+        let range = statement.syntax().text_range();
+        Some(Self {
+            range,
+            ask: ask(range, Want::CollectionWriteOnly),
+        })
+    }
+
+    #[must_use]
+    pub fn ask(&self) -> whippy_evidence::Ask {
+        self.ask
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        matches!(
+            facts.answer(self.ask.span, self.ask.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "collection is never read",
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/collection_is_never_read.rs"]
+mod tests;

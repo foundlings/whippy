@@ -445,6 +445,7 @@ pub fn answer(
         Want::SharedMatchTail => crate::shared_match_tail::of(sema, source, ask.span),
         Want::NeedsDrop => crate::needs_drop::of(sema, source, ask.span),
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
+        Want::CollectionWriteOnly => crate::collection_write_only::of(sema, source, ask.span),
         Want::ZeroSizedMapValue => crate::zero_sized_map_values::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
