@@ -1781,6 +1781,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::literal_string_with_formatting_args",
+        status: Status::Partial {
+            gap: "Written strings with local captures and format specifiers, including grouped placeholders. Nested format fields, malformed syntax, macro expansion and exact MIR local visibility remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::lossy_float_literal",
         status: Status::Partial {
             gap: "Written non-exponential f32 and f64 literals rounding to a different whole-number spelling. Expanded literals and fixes are unchecked",
@@ -1976,6 +1982,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_memcpy",
         status: Status::Partial {
             gap: "Bounded written loops with contiguous indexed copies or standard Clone calls on slices, arrays and Vec. Includes offsets, fixed nested projections, multiple assignments and trailing unit-step local counters. Other counter updates, generated code, custom collection types and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_midpoint",
+        status: Status::Partial {
+            gap: "Written primitive additions with division by two, unsigned right shift by one, or float multiplication by one-half, with uint/float and signed integer MSRV boundaries and machine edits. Macro operands are retained when their types resolve, and comments between operands are preserved; macro-produced additions or factors, overloaded operators, and unresolved or mismatched types remain unchecked",
         },
     },
     Lint {

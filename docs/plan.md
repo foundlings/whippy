@@ -1,5 +1,10 @@
 # Plan
 
+## Midpoint arithmetic and literal format arguments
+
+- [x] #1159, PR #1160, Qew `04784szax`. Compare 13 written midpoint spans and machine edits with pinned Clippy.
+- [x] #1158, PR #1161, Qew `04784tf6f`. Compare 13 formatting warnings and all 16 primary spans.
+
 ## Written method diagnostics
 
 - [x] #1153, PR #1155, Qew `04783aube`. Match literal raw-pointer offsets and exact machine edits.

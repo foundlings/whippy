@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 678 partial, 0 unsupported and 154 untracked.
+Of 832 driver lints, 0 are exact, 680 partial, 0 unsupported and 152 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -312,7 +312,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::lines_filter_map_ok` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::linkedlist` | allow | clippy::pedantic | partial |
 | `clippy::lint_groups_priority` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::literal_string_with_formatting_args` | allow | clippy::nursery | untracked |
+| `clippy::literal_string_with_formatting_args` | allow | clippy::nursery | partial |
 | `clippy::little_endian_bytes` | allow | clippy::restriction | partial |
 | `clippy::lossy_float_literal` | allow | clippy::restriction | partial |
 | `clippy::macro_metavars_in_unsafe` | warn | clippy::default, clippy::suspicious | partial |
@@ -352,7 +352,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::manual_main_separator_str` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_map` | warn | clippy::default, clippy::style | partial |
 | `clippy::manual_memcpy` | warn | clippy::default, clippy::perf | partial |
-| `clippy::manual_midpoint` | allow | clippy::pedantic | untracked |
+| `clippy::manual_midpoint` | allow | clippy::pedantic | partial |
 | `clippy::manual_next_back` | warn | clippy::default, clippy::style | partial |
 | `clippy::manual_non_exhaustive` | warn | clippy::default, clippy::style | partial |
 | `clippy::manual_noop_waker` | warn | clippy::complexity, clippy::default | partial |

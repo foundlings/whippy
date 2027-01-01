@@ -590,6 +590,8 @@ pub(crate) fn append<'a>(
                     facts,
                     item.profile.clamp_bound_order(),
                     item.package.settings.allow_comparison_to_zero,
+                    item.package.settings.msrv.as_deref(),
+                    manifest_msrv,
                 ) {
                     if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
                         && item.includes(candidate.range)
@@ -601,6 +603,24 @@ pub(crate) fn append<'a>(
                             item,
                             &candidate,
                             Site::SourceEdit(candidate.message, &edit.replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if candidate.lint.name
+                        == whippy_resolved_rules::manual_midpoint::LINT.name
+                        && item.includes(candidate.range)
+                        && let Some(edit) = site.midpoint_edit(facts)
+                        && edit.range == candidate.range
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
                             diagnostics,
                             &mut emitted,
                         );

@@ -27,6 +27,7 @@ pub enum Site {
     ManualIsMultipleOf(crate::manual_is_multiple_of::Site),
     ManualRemEuclid(crate::manual_rem_euclid::Site),
     ManualDivCeil(crate::manual_div_ceil::Site),
+    ManualMidpoint(crate::manual_midpoint::Site),
     ModuloArithmetic(crate::modulo_arithmetic::Site),
     ManualSaturatingArithmetic(crate::manual_saturating_arithmetic::Site),
     ManualAbsDiff(crate::manual_abs_diff::Site),
@@ -45,11 +46,19 @@ impl Site {
         }
     }
 
+    pub fn midpoint_edit(&self, facts: &Facts) -> Option<crate::SourceEdit> {
+        match self {
+            Self::ManualMidpoint(site) => site.edit(facts),
+            _ => None,
+        }
+    }
+
     /// Whether package and configuration MSRV settings permit this operator lint.
     #[must_use]
     pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
         match self {
             Self::ManualDivCeil(site) => site.supports_msrv(configured, manifest),
+            Self::ManualMidpoint(site) => site.supports_msrv(configured, manifest),
             _ => true,
         }
     }
@@ -106,6 +115,9 @@ impl Site {
                             crate::manual_div_ceil::Site::lower(&bin).map(Self::ManualDivCeil),
                         );
                     }
+                    questions.extend(
+                        crate::manual_midpoint::Site::lower(&bin).map(Self::ManualMidpoint),
+                    );
                 },
                 BinaryOp::CmpOp(CmpOp::Ord { ordering, strict }) => {
                     questions.extend(
@@ -208,6 +220,7 @@ impl Site {
             Self::ManualIsMultipleOf(site) => site.range,
             Self::ManualRemEuclid(site) => site.range,
             Self::ManualDivCeil(site) => site.range,
+            Self::ManualMidpoint(site) => site.range,
             Self::ModuloArithmetic(site) => site.range,
             Self::ManualSaturatingArithmetic(site) => site.range,
             Self::ManualAbsDiff(site) => site.range,
@@ -244,6 +257,7 @@ impl Site {
             Self::ManualRemEuclid(site) if enabled(&crate::manual_rem_euclid::LINT) => site.asks(),
             Self::ModuloArithmetic(site) if enabled(&crate::modulo_arithmetic::LINT) => site.asks(),
             Self::ManualDivCeil(site) if enabled(&crate::manual_div_ceil::LINT) => site.asks(),
+            Self::ManualMidpoint(site) if enabled(&crate::manual_midpoint::LINT) => site.asks(),
             Self::ManualSaturatingArithmetic(site)
                 if enabled(&crate::manual_saturating_arithmetic::LINT) =>
             {
@@ -272,6 +286,7 @@ impl Site {
             | Self::ManualIsMultipleOf(_)
             | Self::ManualRemEuclid(_)
             | Self::ManualDivCeil(_)
+            | Self::ManualMidpoint(_)
             | Self::ModuloArithmetic(_)
             | Self::ManualSaturatingArithmetic(_)
             | Self::ManualAbsDiff(_)
@@ -289,6 +304,8 @@ impl Site {
         facts: &Facts,
         clamp_bound_order: BoundOrder,
         allow_comparison_to_zero: bool,
+        configured_msrv: Option<&str>,
+        manifest_msrv: Option<(u64, u64)>,
     ) -> std::vec::IntoIter<Candidate> {
         let mut findings = Vec::new();
         match self {
@@ -311,6 +328,9 @@ impl Site {
             Self::ManualIsMultipleOf(site) => findings.extend(site.check(facts)),
             Self::ManualRemEuclid(site) => findings.extend(site.check(facts)),
             Self::ManualDivCeil(site) => findings.extend(site.check(facts)),
+            Self::ManualMidpoint(site) => {
+                findings.extend(site.check(facts, configured_msrv, manifest_msrv))
+            },
             Self::ModuloArithmetic(site) => {
                 findings.extend(site.check(facts, allow_comparison_to_zero))
             },

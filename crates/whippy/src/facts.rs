@@ -1253,6 +1253,13 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::byte_char_slices::check(node));
                     format_literals.extend(crate::format_literals::FormatLiterals::lower(node));
                     character_casts.extend(whippy_syntax_rules::char_lit_as_u8::Cast::lower(node));
+                    if (ast::Literal::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind()))
+                        && let Some(site) = whippy_syntax_rules::literal_string_with_formatting_args::check(node)
+                    {
+                        let index = candidates.len();
+                        candidates.push(site.candidate);
+                        candidate_details.insert(index, CandidateDetail::BindingPrimarySpans(site.primary_spans));
+                    }
                     if let Some(token) = whippy_syntax_rules::literal_spelling::token(node) {
                         whippy_syntax_rules::octal_escapes::check(&token, &mut candidates);
                         candidates.extend(whippy_syntax_rules::needless_raw_strings::check(&token));

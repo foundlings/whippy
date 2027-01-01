@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 628 names are registered in this build
-and 121 are untracked. Untracked names account for 914
+749 distinct Clippy names. 630 names are registered in this build
+and 119 are untracked. Untracked names account for 888
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,997 | 0 | 1,441 | 0 | 0 |
+| 9,023 | 0 | 1,415 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `unchecked_expectation` | 172 |
-| `untracked` | 171 |
+| `unchecked_expectation` | 171 |
+| `untracked` | 167 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -358,7 +358,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::let_with_type_underscore` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::lines_filter_map_ok` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::linkedlist` | yes | 9 | 0 | 0 | 0 | 0 |
-| `clippy::literal_string_with_formatting_args` | no | 0 | 0 | 13 | 0 | 0 |
+| `clippy::literal_string_with_formatting_args` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::little_endian_bytes` | yes | 38 | 0 | 10 | 0 | 0 |
 | `clippy::lossy_float_literal` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::macro_use_imports` | no | 0 | 0 | 4 | 0 | 0 |
@@ -395,7 +395,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_main_separator_str` | yes | 3 | 0 | 1 | 0 | 0 |
 | `clippy::manual_map` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::manual_memcpy` | yes | 29 | 0 | 0 | 0 | 0 |
-| `clippy::manual_midpoint` | no | 0 | 0 | 13 | 0 | 0 |
+| `clippy::manual_midpoint` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_next_back` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::manual_non_exhaustive` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::manual_ok_err` | yes | 13 | 0 | 0 | 0 | 0 |
