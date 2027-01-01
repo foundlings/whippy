@@ -1,7 +1,7 @@
 use std::collections::HashSet;
-use ra_ap_hir::Semantics;
+use ra_ap_hir::{ModuleDef, Semantics, Variant};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(
@@ -27,6 +27,7 @@ pub fn of(
         .map(|nested| nested.syntax().text_range())
         .collect::<Vec<_>>();
     let mut referenced_calls = HashSet::new();
+    let mut projections = Vec::new();
     for node in block.syntax().descendants() {
         if nested_blocks
             .iter()
@@ -56,7 +57,12 @@ pub fn of(
             && reference.raw_token().is_some()
             && matches!(reference.expr(), Some(ast::Expr::FieldExpr(_)))
         {
-            return Err(Reason::Unresolved);
+            let field = reference.expr().ok_or(Reason::NoNode)?;
+            let Some(base_range) = raw_struct_field_base(sema, &field)? else {
+                return Err(Reason::Unresolved);
+            };
+            projections.push(field.syntax().text_range());
+            referenced_calls.insert(base_range);
         }
         if ast::MacroCall::can_cast(node.kind()) || ast::AsmExpr::can_cast(node.kind()) {
             return Err(Reason::Unresolved);
@@ -67,7 +73,7 @@ pub fn of(
         .iter()
         .filter(|operation| {
             let range = operation.value.text_range();
-            !nested_blocks
+            !projections.iter().any(|projection| projection.contains_range(range)) && !nested_blocks
                 .iter()
                 .any(|nested| nested.contains_range(range))
         })
@@ -76,6 +82,53 @@ pub fn of(
         .collect::<HashSet<_>>()
         .len();
     Ok(Answer::UnsafeOperations(count))
+}
+
+/// Return the range of the explicit unsafe base for a resolved struct projection.
+/// The caller replaces HIR entries inside the projection with this one base.
+fn raw_struct_field_base(
+    sema: &Semantics<'_, RootDatabase>,
+    expression: &ast::Expr,
+) -> Result<Option<TextRange>, Reason> {
+    let mut cursor = expression.clone();
+    while let ast::Expr::FieldExpr(field) = cursor {
+        let resolved = sema.resolve_field(&field).and_then(|member| member.left()).ok_or(Reason::Unresolved)?;
+        if !matches!(resolved.parent_def(sema.db), Variant::Struct(_)) {
+            return Ok(None);
+        }
+        let receiver = field.expr().ok_or(Reason::NoNode)?;
+        if sema.expr_adjustments(&receiver).is_some_and(|steps| !steps.is_empty()) {
+            return Ok(None);
+        }
+        cursor = crate::vector::unparen(receiver).ok_or(Reason::NoNode)?;
+    }
+    let base_range = cursor.syntax().text_range();
+    match cursor {
+        ast::Expr::PrefixExpr(prefix)
+            if prefix.op_kind() == Some(ast::UnaryOp::Deref) =>
+        {
+            let operand = prefix.expr().ok_or(Reason::NoNode)?;
+            let ty = sema.type_of_expr(&operand).ok_or(Reason::UnknownType)?.original;
+            if ty.is_raw_ptr() && matches!(operand, ast::Expr::PathExpr(_)) {
+                Ok(Some(base_range))
+            } else {
+                Ok(None)
+            }
+        }
+        ast::Expr::PathExpr(path) => {
+            let resolution = sema.resolve_path(&path.path().ok_or(Reason::NoNode)?);
+            match resolution {
+                Some(ra_ap_hir::PathResolution::Def(ModuleDef::Static(item)))
+                    if item.is_mut(sema.db) =>
+                {
+                    Ok(Some(base_range))
+                }
+                Some(_) => Ok(None),
+                None => Err(Reason::Unresolved),
+            }
+        }
+        _ => Ok(None),
+    }
 }
 
 // HIR may omit the call when a function pointer requires a reference adjustment.
