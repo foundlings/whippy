@@ -35,11 +35,6 @@ impl Site {
     }
 
     #[must_use]
-    pub const fn ask(&self) -> Ask {
-        self.question
-    }
-
-    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         matches!(facts.answer(self.question.span, self.question.want), Some(Answer::Holds(true)))
             .then_some(Candidate {
