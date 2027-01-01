@@ -2585,6 +2585,14 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.macro_decimals
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::macro_precision::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

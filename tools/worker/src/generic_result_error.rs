@@ -20,7 +20,9 @@ pub fn of(
         return Err(Reason::UnknownType);
     }
     let mut remaining = MAX_WORK;
-    Ok(Answer::Holds(lower_bound(sema.db, &ty, MAX_DEPTH, &mut remaining)? >= 128))
+    Ok(Answer::Holds(
+        lower_bound(sema.db, &ty, MAX_DEPTH, &mut remaining)? >= 128,
+    ))
 }
 
 fn lower_bound<'db>(
@@ -48,7 +50,9 @@ fn lower_bound<'db>(
     if ty.is_array() {
         let (element, count) = ty.as_array(db).ok_or(Reason::UnknownLayout)?;
         let element_size = lower_bound(db, &element, next_depth, remaining)?;
-        return Ok(element_size.saturating_mul(count));
+        return Ok(
+            element_size.saturating_mul(u64::try_from(count).map_err(|_| Reason::UnknownLayout)?)
+        );
     }
     match ty.as_adt() {
         Some(Adt::Struct(_)) => {

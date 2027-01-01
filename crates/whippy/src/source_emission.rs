@@ -2722,6 +2722,24 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.macro_decimals {
+                if item.includes(site.range)
+                    && let Some((candidate, edits)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&site.range),
+                            edits: &edits,
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

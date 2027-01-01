@@ -1447,7 +1447,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::excessive_precision",
         status: Status::Partial {
-            gap: "Written f32 and f64 decimals with surplus significant digits. Configured digit thresholds, expanded literals and suggestions are unchecked",
+            gap: "Written f32 and f64 decimals with surplus significant digits. Includes selected standard vec! and println! decimal edits. Custom thresholds, other macros and general suggestions remain incomplete",
         },
     },
     Lint {
@@ -3955,7 +3955,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::result_large_err",
         status: Status::Partial {
-            gap: "Standard Result with concrete error layout at the default 128-byte host threshold, including selected aliases, written closure signatures and explicit Ok arguments. Inferred errors, generic layouts, configured thresholds and expansions remain incomplete",
+            gap: "Standard Result with concrete error layout at the default 128-byte host threshold, including selected aliases, written closure signatures and explicit Ok arguments. Also checks generic tuple, array, struct and union lower bounds. Inferred errors, other generic layouts, configured thresholds and expansions remain incomplete",
         },
     },
     Lint {

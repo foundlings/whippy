@@ -120,13 +120,16 @@ impl Site {
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
         match &self.identity {
-            Identity::Written(path, threshold, layout, generic) => {
-                [Some(path.question()), Some(*threshold), Some(*layout), Some(*generic)]
-            },
+            Identity::Written(path, threshold, layout, generic) => [
+                Some(path.question()),
+                Some(*threshold),
+                Some(*layout),
+                Some(*generic),
+            ],
             Identity::Constructor(ok, threshold, layout) => {
-                [Some(*ok), Some(*threshold), Some(*layout)]
+                [Some(*ok), Some(*threshold), Some(*layout), None]
             },
-            Identity::Alias(ask) => [Some(*ask), None, None],
+            Identity::Alias(ask) => [Some(*ask), None, None, None],
         }
         .into_iter()
         .flatten()
@@ -142,8 +145,7 @@ impl Site {
         let proven = match &self.identity {
             Identity::Written(path, threshold, layout, generic) => {
                 path.resolves(facts)
-                    && (large(threshold, layout)
-                        || facts.holds(generic.span, generic.want))
+                    && (large(threshold, layout) || facts.holds(generic.span, generic.want))
             },
             Identity::Constructor(ok, threshold, layout) => holds(ok) && large(threshold, layout),
             Identity::Alias(ask) => holds(ask),

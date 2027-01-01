@@ -425,6 +425,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MissingDebugFields
                 | Want::TightenGuard
                 | Want::TransmuteLayout
+                | Want::GenericErrorLarge
+                | Want::MacroFloatWidth
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
