@@ -150,7 +150,7 @@ impl Site {
             .filter(|value| {
                 (in_trait_impl && (projected || self_ty))
                     || (!matches!(value, ast::Expr::RecordExpr(_))
-                        && contains_cell_constructor(value))
+                        && (contains_cell_constructor(value) || contains_qualified_path(value)))
             })
             .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
         let empty_container = match empty_initializer {
@@ -236,6 +236,14 @@ fn contains_cell_constructor(expression: &ast::Expr) -> bool {
                         .is_some_and(|name| name.text() == "Cell")
                 })
         })
+}
+
+fn contains_qualified_path(expression: &ast::Expr) -> bool {
+    expression
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+        .any(|path| path.path().is_some_and(|path| path.qualifier().is_some()))
 }
 
 #[cfg(test)]

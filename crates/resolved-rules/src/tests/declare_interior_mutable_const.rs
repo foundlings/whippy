@@ -101,6 +101,36 @@ fn finds_standard_mutability_in_a_written_aggregate_initializer() -> Result<(), 
 }
 
 #[test]
+fn asks_about_qualified_associated_constant_initializers() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "use core::cell::Cell; enum Value { Mutable(Cell<u8>), Plain(u8) } impl Value { const ACTIVE: Self = Self::Mutable(Cell::new(1)); const VIA_ALIAS: Self = Self::ACTIVE; } const VALUE: Value = Value::VIA_ALIAS;",
+        Edition::CURRENT,
+    );
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .find(|site| site.name == "VALUE")
+        .ok_or("missing aliased const")?;
+    assert!(site.active_initializer.is_some());
+    let facts = site
+        .questions()
+        .map(|ask| Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: if ask.want == Want::ActiveCellInitializer {
+                Answer::Holds(true)
+            } else {
+                Answer::Listed(Some("core::cell::Cell".into()))
+            },
+        })
+        .collect();
+    assert!(site.check(&facts).is_some());
+    Ok(())
+}
+
+#[test]
 fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Result<(), &'static str>
 {
     let parsed = SourceFile::parse(

@@ -1,5 +1,5 @@
 //! Prove a standard Cell occurs on the active written initializer path.
-use ra_ap_hir::{Adt, AsAssocItem, AssocItemContainer, Function, ModuleDef, PathResolution, StructKind};
+use ra_ap_hir::{Adt, AsAssocItem, AssocItemContainer, Const, Function, ModuleDef, PathResolution, StructKind};
 use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -29,6 +29,15 @@ fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> Result
             Some(tail) => active(sema, tail, remaining),
             None => Ok(false),
         };
+    }
+    if let ast::Expr::PathExpr(path_expression) = &expression {
+        let path = path_expression.path().ok_or(Reason::NoNode)?;
+        if let Some((PathResolution::Def(ModuleDef::Const(item)), _)) =
+            sema.resolve_path_with_subst(&path)
+        {
+            return active_constant(sema, item, remaining);
+        }
+        return Ok(false);
     }
     if let ast::Expr::TupleExpr(tuple) = expression {
         return active_fields(sema, tuple.fields(), remaining);
@@ -94,6 +103,12 @@ fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> Result
         },
         _ => Ok(false),
     }
+}
+
+fn active_constant(sema: &Sema<'_>, item: Const, remaining: &mut u16) -> Result<bool, Reason> {
+    let source = sema.source(item).ok_or(Reason::Unresolved)?;
+    let expression = source.value.body().ok_or(Reason::Unresolved)?;
+    active(sema, expression, remaining)
 }
 
 fn active_arguments(
