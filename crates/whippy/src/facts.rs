@@ -42,6 +42,7 @@ pub struct File {
     pub doc_lazy_continuations: Vec<whippy_syntax_rules::doc_lazy_continuation::IndentationEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub pointer_offset_edits: Vec<whippy_resolved_rules::ptr_offset_by_literal::LiteralOffsetEdit>,
+    pub reference_cast_edits: Vec<whippy_resolved_rules::ref_as_ptr::ReferenceCastEdit>,
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
@@ -277,6 +278,7 @@ impl Extract for File {
         let mut doc_lazy_continuations = Vec::new();
         let mut pointers = Vec::new();
         let mut pointer_offset_edits = Vec::new();
+        let mut reference_cast_edits = Vec::new();
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
@@ -723,6 +725,7 @@ impl Extract for File {
                         cast.as_ref(),
                         &mut pointers,
                         &mut pointer_offset_edits,
+                        &mut reference_cast_edits,
                         &mut candidates,
                     );
                     if ast::Fn::can_cast(kind) {
@@ -1723,6 +1726,7 @@ impl Extract for File {
             doc_lazy_continuations,
             pointers,
             pointer_offset_edits,
+            reference_cast_edits,
             printed_pointers,
             strlen_on_c_strings,
             counters,

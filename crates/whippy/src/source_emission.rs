@@ -80,6 +80,17 @@ pub(crate) fn append<'a>(
                 == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
             {
                 Site::Crate
+            } else if candidate.lint.name == whippy_resolved_rules::ref_as_ptr::LINT.name
+                && let Some(edit) = file
+                    .reference_cast_edits
+                    .iter()
+                    .find(|edit| edit.cast == candidate.range)
+            {
+                Site::ChangesWithPrimarySpans {
+                    spans: std::slice::from_ref(&candidate.range),
+                    edits: std::slice::from_ref(&edit.edit),
+                    message: candidate.message,
+                }
             } else if matches!(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name

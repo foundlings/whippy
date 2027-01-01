@@ -12,6 +12,40 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
+pub struct ReferenceCastEdit {
+    pub cast: ra_ap_syntax::TextRange,
+    pub edit: crate::SourceEdit,
+}
+
+#[must_use]
+pub fn edit(node: &SyntaxNode) -> Option<ReferenceCastEdit> {
+    let cast = ast::CastExpr::cast(node.clone())?;
+    let ast::Type::PtrType(target) = cast.ty()? else {
+        return None;
+    };
+    let expression = cast.expr()?;
+    let function = if target.mut_token().is_some() {
+        "from_mut"
+    } else {
+        "from_ref"
+    };
+    let pointee = target.ty()?;
+    let generic = if ast::InferType::can_cast(pointee.syntax().kind()) {
+        String::new()
+    } else {
+        format!("::<{}>", pointee.syntax().text())
+    };
+    let replacement = format!(
+        "std::ptr::{function}{generic}({})",
+        expression.syntax().text()
+    );
+    let range = node.text_range();
+    Some(ReferenceCastEdit {
+        cast: range,
+        edit: crate::SourceEdit { range, replacement },
+    })
+}
+
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let cast = ast::CastExpr::cast(node.clone())?;
