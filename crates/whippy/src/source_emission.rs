@@ -80,6 +80,15 @@ pub(crate) fn append<'a>(
                 == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
             {
                 Site::Crate
+            } else if candidate.lint.name
+                == whippy_syntax_rules::default_constructed_unit_structs::LINT.name
+                && let Some((span, edits)) = file.unit_default_edits.get_key_value(&candidate.range)
+            {
+                Site::ChangesWithPrimarySpans {
+                    spans: std::slice::from_ref(span),
+                    edits,
+                    message: candidate.message,
+                }
             } else if candidate.lint.name == whippy_resolved_rules::ref_as_ptr::LINT.name
                 && let Some(edit) = file
                     .reference_cast_edits
@@ -109,6 +118,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name
                     || name == whippy_syntax_rules::needless_match::LINT.name
+                    || name == whippy_resolved_rules::arc_with_non_send_sync::LINT.name
                     || name == whippy_resolved_rules::no_effect_replace::LINT.name
                     || name == whippy_resolved_rules::suspicious_map::LINT.name
                     || name == whippy_resolved_rules::partialeq_to_none::LINT.name

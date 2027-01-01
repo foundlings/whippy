@@ -28,18 +28,18 @@ impl Site {
         (path.ends_with("Arc::new") || path == "Arc::new").then_some(Self {
             range: call.syntax().text_range(),
             argument: argument.syntax().text_range(),
-            raw_pointer_argument: ast::CastExpr::can_cast(argument.syntax().kind()),
+            raw_pointer_argument: matches!(argument, ast::Expr::CastExpr(cast) if matches!(cast.ty(), Some(ast::Type::PtrType(_)))),
         })
     }
 
     #[must_use]
-    pub fn asks(&self) -> Vec<Ask> {
+    pub fn asks(&self) -> [Ask; 2] {
         let argument_want = if self.raw_pointer_argument {
             Want::PointerCheck(PointerCheck::RawPointerOperand)
         } else {
             Want::Type
         };
-        vec![
+        [
             Ask {
                 span: span(self.range),
                 want: Want::Definition,

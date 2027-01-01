@@ -44,6 +44,8 @@ pub struct File {
     pub doc_lazy_continuations: Vec<whippy_syntax_rules::doc_lazy_continuation::IndentationEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub pointer_offset_edits: Vec<whippy_resolved_rules::ptr_offset_by_literal::LiteralOffsetEdit>,
+    pub unit_default_edits:
+        std::collections::HashMap<TextRange, [whippy_resolved_rules::SourceEdit; 2]>,
     pub reference_cast_edits: Vec<whippy_resolved_rules::ref_as_ptr::ReferenceCastEdit>,
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
@@ -317,6 +319,7 @@ impl Extract for File {
         let mut doc_lazy_continuations = Vec::new();
         let mut pointers = Vec::new();
         let mut pointer_offset_edits = Vec::new();
+        let mut unit_default_edits = std::collections::HashMap::new();
         let mut reference_cast_edits = Vec::new();
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
@@ -1801,7 +1804,12 @@ impl Extract for File {
                     candidates.extend(
                         whippy_syntax_rules::field_scoped_visibility_modifiers::check(node),
                     );
-                    candidates.extend(whippy_syntax_rules::default_constructed_unit_structs::check(node));
+                    if let Some(candidate) = whippy_syntax_rules::default_constructed_unit_structs::check(node) {
+                        if let Some(ranges) = whippy_syntax_rules::default_constructed_unit_structs::qualified_removals(node) {
+                            unit_default_edits.insert(candidate.range,ranges.map(|range| whippy_resolved_rules::SourceEdit {range,replacement:String::new()}));
+                        }
+                        candidates.push(candidate);
+                    }
                     derivable_defaults.extend(whippy_syntax_rules::derivable_impls::lower(node));
                     candidates.extend(whippy_syntax_rules::serde_api::check(node));
                     candidates.extend(whippy_syntax_rules::builtin_type_shadow::check(node));
@@ -1955,6 +1963,7 @@ impl Extract for File {
             doc_lazy_continuations,
             pointers,
             pointer_offset_edits,
+            unit_default_edits,
             reference_cast_edits,
             printed_pointers,
             strlen_on_c_strings,

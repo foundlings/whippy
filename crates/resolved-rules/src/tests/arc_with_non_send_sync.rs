@@ -1,5 +1,7 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, PointerCheck, Provenance, Type, Want};
+use whippy_evidence::{
+    Answer, Definition, Fact, Facts, Origin, Owner, PointerCheck, Provenance, Type, Want,
+};
 
 #[test]
 fn requires_standard_arc_identity_and_a_concrete_known_non_send_type() {
@@ -16,11 +18,7 @@ fn requires_standard_arc_identity_and_a_concrete_known_non_send_type() {
     assert_eq!(sites.len(), 3);
     let mut facts = Vec::new();
     for site in &sites {
-        let asks = site.asks();
-        let mut asks = asks.into_iter();
-        let (Some(definition_ask), Some(type_ask)) = (asks.next(), asks.next()) else {
-            continue;
-        };
+        let [definition_ask, type_ask] = site.asks();
         let call_text = parsed
             .tree()
             .syntax()
@@ -78,7 +76,6 @@ fn requires_standard_arc_identity_and_a_concrete_known_non_send_type() {
     );
 }
 
-
 #[test]
 fn asks_for_raw_pointer_evidence_only_for_explicit_pointer_cast_arguments() {
     let parsed = SourceFile::parse(
@@ -94,7 +91,12 @@ fn asks_for_raw_pointer_evidence_only_for_explicit_pointer_cast_arguments() {
     assert_eq!(sites.len(), 3);
     let wants = sites
         .iter()
-        .map(|site| site.asks().into_iter().map(|ask| ask.want).collect::<Vec<_>>())
+        .map(|site| {
+            site.asks()
+                .into_iter()
+                .map(|ask| ask.want)
+                .collect::<Vec<_>>()
+        })
         .collect::<Vec<_>>();
     let pointer_wants = vec![
         Want::Definition,
