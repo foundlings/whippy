@@ -57,6 +57,8 @@ pub struct File {
     pub option_parameter_maps: Vec<whippy_resolved_rules::single_option_map::Site>,
     pub any_coercions: Vec<whippy_resolved_rules::coerce_container_to_any::Site>,
     pub mixed_accesses: Vec<whippy_resolved_rules::mixed_read_write_in_expression::Site>,
+    pub guard_scalars: Vec<whippy_resolved_rules::significant_drop_in_scrutinee::Site>,
+    pub empty_referents: Vec<whippy_resolved_rules::uninhabited_references::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -430,6 +432,8 @@ impl Extract for File {
         let mut option_parameter_maps = Vec::new();
         let mut any_coercions = Vec::new();
         let mut mixed_accesses = Vec::new();
+        let mut guard_scalars = Vec::new();
+        let mut empty_referents = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1072,6 +1076,8 @@ impl Extract for File {
                     option_parameter_maps.extend(whippy_resolved_rules::single_option_map::Site::lower(node));
                     any_coercions.extend(whippy_resolved_rules::coerce_container_to_any::Site::lower(node));
                     mixed_accesses.extend(whippy_resolved_rules::mixed_read_write_in_expression::Site::lower(node));
+                    guard_scalars.extend(whippy_resolved_rules::significant_drop_in_scrutinee::Site::lower(node));
+                    empty_referents.extend(whippy_resolved_rules::uninhabited_references::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2147,6 +2153,8 @@ impl Extract for File {
             option_parameter_maps,
             any_coercions,
             mixed_accesses,
+            guard_scalars,
+            empty_referents,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

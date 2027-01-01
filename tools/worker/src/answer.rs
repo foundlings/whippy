@@ -312,6 +312,8 @@ pub fn answer(
         Want::DirectFileRead => crate::verbose_file_reads::of(sema, source, ask.span),
         Want::OptionParameterMap => crate::single_option_map::of(sema, source, ask.span),
         Want::BoxedAnyCoercion => crate::coerce_container_to_any::of(sema, source, ask.span),
+        Want::GuardScalar => crate::significant_drop_in_scrutinee::of(sema, source, ask.span),
+        Want::EmptyReferent => crate::uninhabited_references::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

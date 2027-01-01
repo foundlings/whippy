@@ -137,6 +137,8 @@ mod path_buf_push_overwrite;
 mod verbose_file_reads;
 mod single_option_map;
 mod coerce_container_to_any;
+mod significant_drop_in_scrutinee;
+mod uninhabited_references;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
