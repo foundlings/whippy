@@ -1,0 +1,141 @@
+use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::{Origin, StandardVariant, Type, Want};
+
+fn sites(source: &str) -> Vec<super::Site> {
+    SourceFile::parse(source, Edition::Edition2024)
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|node| ast::IfExpr::can_cast(node.kind()))
+        .filter_map(|node| super::lower(&node))
+        .collect()
+}
+
+#[test]
+fn lowers_tuple_and_arithmetic_if_let_cases() {
+    let found = sites(
+        r#"
+        fn pair(value: Option<&str>) -> (bool, &str) {
+            if let Some(inner) = value { (true, inner) } else { (false, "fallback") }
+        }
+        fn square(value: Option<u32>) -> u32 {
+            if let Some(x) = value {
+                let y = x * x;
+                y * y
+            } else {
+                13
+            }
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|site| !site.range.is_empty()));
+}
+
+#[test]
+fn requires_standard_some_evidence() {
+    let found = sites(
+        "fn pair(value: Option<u8>) -> u8 { if let Some(inner) = value { inner } else { 0 } }",
+    );
+    assert!(
+        found
+            .iter()
+            .flat_map(|site| site.questions())
+            .any(|ask| { ask.want == Want::StandardVariant(StandardVariant::OptionSome) })
+    );
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("u8".to_owned())],
+    };
+    assert_eq!(found.len(), 1);
+    assert!(found.first().is_some_and(|site| {
+        site.check(&test_facts(site, true, option.clone()))
+            .is_some()
+    }));
+    assert!(
+        found
+            .first()
+            .is_some_and(|site| { site.check(&test_facts(site, false, option)).is_none() })
+    );
+}
+
+#[test]
+fn suggests_exact_map_or_replacements_as_maybe_incorrect() {
+    let found = sites(
+        r#"
+        fn pair(value: Option<&str>) -> (bool, &str) {
+            if let Some(inner) = value { (true, inner) } else { (false, "fallback") }
+        }
+        fn square(value: Option<u32>) -> u32 {
+            if let Some(x) = value {
+                //~^ option_if_let_else
+                let y = x * x;
+                y * y
+            } else {
+                13
+            }
+        }
+        "#,
+    );
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("u32".to_owned())],
+    };
+    let edits = found
+        .iter()
+        .filter_map(|site| {
+            site.check(&test_facts(site, true, option.clone()))
+                .map(|(_, edit)| edit.replacement.as_str())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "value.map_or((false, \"fallback\"), |inner| (true, inner))",
+            "value.map_or(13, |x| {\n                //~^ option_if_let_else\n                let y = x * x;\n                y * y\n            })",
+        ]
+    );
+}
+
+#[test]
+fn rejects_else_if_const_complex_patterns_and_control_flow() {
+    let found = sites(
+        r#"
+        fn chained(value: Option<u8>) -> u8 {
+            if let Some(x) = value { x } else if let Some(y) = value { y } else { 0 }
+        }
+        const fn constant(value: Option<u8>) -> u8 {
+            if let Some(x) = value { x } else { 0 }
+        }
+        fn complex(value: Option<(u8, u8)>) -> u8 {
+            if let Some((0, y)) = value { y } else { 1 }
+        }
+        fn exits(value: Option<u8>) -> u8 {
+            if let Some(x) = value { return x; } else { 0 }
+        }
+        "#,
+    );
+    assert!(found.is_empty());
+}
+
+fn test_facts(site: &super::Site, standard: bool, ty: Type) -> whippy_evidence::Facts {
+    use whippy_evidence::{Answer, Fact, Provenance};
+    let facts = crate::option_transform::test_facts(&site.proof, true, ty);
+    facts
+        .into_vec()
+        .into_iter()
+        .map(|fact| {
+            if matches!(fact.ask.want, Want::StandardVariant(_)) {
+                Fact {
+                    ask: fact.ask,
+                    provenance: Provenance::Source,
+                    answer: Answer::Holds(standard),
+                }
+            } else {
+                fact
+            }
+        })
+        .collect()
+}

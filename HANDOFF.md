@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Direct iterator arguments and Option branches
+
+PRs #1176 and #1177 recover four direct collect arguments and three
+Option branches. Run `python3 scripts/scan_ui.py --verify` with release
+binaries to verify 9,065 matches, 1,373 misses and zero extras, wrong
+levels or failed inputs. All preceding matches survived.
+
+`python3 scripts/check-collect-option-edits.py` compares complete spans,
+messages, levels, replacements and served edit reversal. Removing a
+collect suffix is machine-applicable. The map_or rewrites need review.
+General captures, Result, match, reference adjustments and indirect
+collection uses remain outside these controls.
+
+`python3 scripts/clippy_catalog.py --check` verifies 683 partially
+covered driver lints, 149 untracked and zero exact.
+
 ### Underscore fields and nested exits
 
 PRs #1172 and #1173 recover six field accesses and one nested return.

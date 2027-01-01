@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 632 names are registered in this build
-and 117 are untracked. Untracked names account for 860
+749 distinct Clippy names. 633 names are registered in this build
+and 116 are untracked. Untracked names account for 831
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,058 | 0 | 1,380 | 0 | 0 |
+| 9,065 | 0 | 1,373 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 164 |
+| `untracked` | 163 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -499,7 +499,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_borrowed_reference` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrows_for_generic_args` | yes | 5 | 0 | 6 | 0 | 0 |
 | `clippy::needless_character_iteration` | yes | 7 | 0 | 2 | 0 | 0 |
-| `clippy::needless_collect` | yes | 15 | 0 | 28 | 0 | 0 |
+| `clippy::needless_collect` | yes | 19 | 0 | 24 | 0 | 0 |
 | `clippy::needless_continue` | yes | 15 | 0 | 1 | 0 | 0 |
 | `clippy::needless_doctest_main` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::needless_else` | yes | 1 | 0 | 0 | 0 | 0 |
@@ -551,7 +551,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_as_ref_deref` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::option_env_unwrap` | yes | 3 | 0 | 4 | 0 | 0 |
 | `clippy::option_filter_map` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::option_if_let_else` | no | 0 | 0 | 29 | 0 | 0 |
+| `clippy::option_if_let_else` | yes | 3 | 0 | 26 | 0 | 0 |
 | `clippy::option_map_or_none` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |

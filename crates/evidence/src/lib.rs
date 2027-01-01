@@ -97,6 +97,7 @@ pub enum NeedlessCollect {
     Empty,
     Contains,
     Index,
+    IntoIteratorArgument,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

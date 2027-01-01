@@ -726,6 +726,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.option_if_let_else {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::option_if_let_else::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(std::slice::from_ref(edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(
                 file.macro_paren_sites
@@ -1276,6 +1291,24 @@ pub(crate) fn append<'a>(
                             item,
                             &candidate,
                             Site::SourceEdit(candidate.message, &text),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
+                        && collect.has_empty_replacement()
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement: String::new(),
+                                }],
+                                message: candidate.message,
+                            },
                             diagnostics,
                             &mut emitted,
                         );

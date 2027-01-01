@@ -1,0 +1,209 @@
+use crate::{
+    SourceEdit,
+    option_transform::{Proof},
+};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_levels::{Level, Lint};
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::option_if_let_else",
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
+};
+
+pub struct Site {
+    pub range: TextRange,
+    proof: crate::option_transform::Site,
+    edit: SourceEdit,
+}
+
+impl Site {
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.proof.questions()
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, &SourceEdit)> {
+        self.proof
+            .check(facts)
+            .map(|candidate| (candidate, &self.edit))
+    }
+}
+
+#[must_use]
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    let expression = ast::IfExpr::cast(node.clone())?;
+    if expression
+        .syntax()
+        .parent()
+        .and_then(ast::IfExpr::cast)
+        .is_some_and(|parent| {
+            matches!(parent.else_branch(), Some(ast::ElseBranch::IfExpr(nested)) if nested == expression)
+        })
+        || in_const_context(node)
+    {
+        return None;
+    }
+    let ast::Expr::LetExpr(condition) = expression.condition()? else {
+        return None;
+    };
+    let (binding, some) = some_binding(condition.pat()?)?;
+    let scrutinee = condition.expr()?;
+    if !matches!(scrutinee, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) {
+        return None;
+    }
+    let then_branch = expression.then_branch()?;
+    let ast::ElseBranch::Block(else_branch) = expression.else_branch()? else {
+        return None;
+    };
+    let then_value = lower_then(&then_branch, &binding)?;
+    let fallback = lower_fallback(&else_branch)?;
+    let edit_body = then_value.closure_body;
+    let replacement = format!(
+        "{}.map_or({}, |{}| {})",
+        scrutinee.syntax().text(),
+        fallback.syntax().text(),
+        binding,
+        edit_body
+    );
+    let proof = crate::option_transform::Site::new(
+        expression.syntax(),
+        &LINT,
+        "use Option::map_or instead of an if let/else",
+        [
+            Proof::variant(&some, StandardVariant::OptionSome),
+            Proof::option_type(&scrutinee),
+            Proof::same_option_types(&then_value.value, &fallback),
+        ],
+    );
+    let range = proof.range;
+    Some(Site {
+        range,
+        proof,
+        edit: SourceEdit { range, replacement },
+    })
+}
+
+struct ThenValue {
+    value: ast::Expr,
+    closure_body: String,
+}
+
+fn some_binding(pattern: ast::Pat) -> Option<(String, ast::TupleStructPat)> {
+    let ast::Pat::TupleStructPat(pattern) = pattern else {
+        return None;
+    };
+    if pattern.path()?.segment()?.name_ref()?.text() != "Some" {
+        return None;
+    }
+    let mut fields = pattern.fields();
+    let name = simple_binding(fields.next()?)?;
+    fields.next().is_none().then_some((name, pattern))
+}
+
+fn simple_binding(pattern: ast::Pat) -> Option<String> {
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return None;
+    };
+    if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some() {
+        return None;
+    }
+    Some(binding.name()?.text().to_string())
+}
+
+// Only locals introduced by the pattern or by the closure body may be read.
+// Reject qualified paths even when their final segment has the same spelling.
+fn closed_expression(expr: &ast::Expr, locals: &[String]) -> bool {
+    match expr {
+        ast::Expr::Literal(_) => true,
+        ast::Expr::PathExpr(value) => value.path().is_some_and(|path| {
+            path.qualifier().is_none()
+                && path.coloncolon_token().is_none()
+                && path
+                    .segment()
+                    .and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| locals.iter().any(|local| name.text() == local.as_str()))
+        }),
+        ast::Expr::TupleExpr(tuple) => tuple
+            .fields()
+            .all(|value| closed_expression(&value, locals)),
+        ast::Expr::ParenExpr(paren) => paren
+            .expr()
+            .is_some_and(|value| closed_expression(&value, locals)),
+        ast::Expr::BinExpr(binary) => {
+            !locals.is_empty()
+                && matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
+                && binary
+                    .lhs()
+                    .is_some_and(|value| closed_expression(&value, locals))
+                && binary
+                    .rhs()
+                    .is_some_and(|value| closed_expression(&value, locals))
+        },
+        _ => false,
+    }
+}
+
+fn lower_then(block: &ast::BlockExpr, binding: &str) -> Option<ThenValue> {
+    let list = block.stmt_list()?;
+    let mut locals = vec![binding.to_owned()];
+    for statement in list.statements() {
+        let ast::Stmt::LetStmt(local) = statement else {
+            return None;
+        };
+        if local.let_else().is_some() || !closed_expression(&local.initializer()?, &locals) {
+            return None;
+        }
+        locals.push(simple_binding(local.pat()?)?);
+    }
+    let value = list.tail_expr()?;
+    if !closed_expression(&value, &locals) {
+        return None;
+    }
+    // Clippy spaces the outer operator but preserves each operand's written
+    // grouping. A multi-statement closure keeps its entire block.
+    let closure_body = if locals.len() > 1 {
+        block.syntax().text().to_string()
+    } else {
+        let tail = crate::extraction::ungroup(value.clone())?;
+        if let ast::Expr::BinExpr(binary) = tail {
+            format!(
+                "{} {} {}",
+                binary.lhs()?.syntax().text(),
+                binary.op_token()?.text(),
+                binary.rhs()?.syntax().text(),
+            )
+        } else {
+            tail.syntax().text().to_string()
+        }
+    };
+    Some(ThenValue {
+        value,
+        closure_body,
+    })
+}
+
+fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
+    let list = block.stmt_list()?;
+    if list.statements().next().is_some() {
+        return None;
+    }
+    let value = list.tail_expr()?;
+    closed_expression(&value, &[]).then_some(value)
+}
+
+fn in_const_context(node: &SyntaxNode) -> bool {
+    node.ancestors().any(|ancestor| {
+        ast::Fn::cast(ancestor.clone()).is_some_and(|function| function.const_token().is_some())
+            || ast::BlockExpr::cast(ancestor.clone())
+                .is_some_and(|block| block.const_token().is_some())
+            || ancestor.kind() == ra_ap_syntax::SyntaxKind::CONST
+            || ancestor.kind() == ra_ap_syntax::SyntaxKind::STATIC
+    })
+}
+
+#[cfg(test)]
+#[path = "tests/option_if_let_else.rs"]
+mod tests;
