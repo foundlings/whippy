@@ -2,13 +2,26 @@
 
 ## Current checkpoint
 
+### Unsigned powers, newline splitting, mutexes and shadowing
+
+PRs #1236 through #1239 add 52 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,291 matches, 1,147 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 701 partial lints,
+131 untracked and zero exact.
+
+- `python3 scripts/check-power-two.py` compares unsigned checks, casts and the Rust 1.32 const boundary.
+- `python3 scripts/check-trim-split.py` compares LF and CRLF replacements on three receiver types.
+- `python3 scripts/check-mutex-payload.py` compares constructors and multipart edits. Reassignment at UI line 59 remains open.
+- `python3 scripts/check-shadow-binding.py` compares three classes of local rebinding. General patterns, nested scopes and expansion remain incomplete.
+
 ### Concrete annotations, set inserts and equality derives
 
 PRs #1231 through #1233 add 44 indexed matches. Run
 `python3 scripts/scan_ui.py --verify` with release binaries to reproduce
 9,239 matches, 1,199 misses and zero extras, wrong levels or failed inputs.
 `python3 scripts/clippy_catalog.py --check` records 694 partial lints,
-138 untracked and zero exact. Next are #1229 and #1230.
+138 untracked and zero exact.
 
 - `python3 scripts/check-concrete-annotations.py` checks full let statements.
   Generic inference, projections and expansions remain incomplete.

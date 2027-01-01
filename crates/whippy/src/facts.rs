@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
+    PrimaryMessage(String),
     BindingPrimarySpans(Vec<TextRange>),
     MachineEditsWithPrimarySpans {
         primary_spans: Vec<TextRange>,
@@ -249,6 +250,7 @@ pub struct File {
     pub arc_with_non_send_sync: Vec<whippy_resolved_rules::arc_with_non_send_sync::Site>,
     pub readonly_write_lock: Vec<whippy_resolved_rules::readonly_write_lock::Site>,
     pub mut_mutex_lock: Vec<whippy_resolved_rules::mut_mutex_lock::Site>,
+    pub mutex_atomic: Vec<whippy_resolved_rules::mutex_atomic::Site>,
     pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
     pub scopes: Vec<(TextRange, Scope)>,
     pub source_range: TextRange,
@@ -449,6 +451,7 @@ impl Extract for File {
         let mut arc_with_non_send_sync = Vec::new();
         let mut readonly_write_lock = Vec::new();
         let mut mut_mutex_lock = Vec::new();
+        let mut mutex_atomic = Vec::new();
         let mut iterator_steps = Vec::new();
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
@@ -471,6 +474,7 @@ impl Extract for File {
         let mut operator_references = Vec::new();
         let mut binding_findings = Vec::new();
         let mut candidate_details = std::collections::BTreeMap::new();
+        let mut bindings = whippy_syntax_rules::shadow_binding::Bindings::default();
         let mut struct_field_affixes = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
@@ -523,9 +527,17 @@ impl Extract for File {
                             whippy_resolved_rules::if_then_some_else_none::lower(node),
                         );
                     }
+                    if ast::Static::can_cast(node.kind())
+                        && let Some(site) = whippy_resolved_rules::mutex_atomic::Site::static_item(node)
+                    {
+                        mutex_atomic.push(site);
+                    }
                     if ast::LetStmt::can_cast(node.kind()) {
                         if let Some(site) = whippy_resolved_rules::let_underscore_lock::Site::lower(node) {
                             let_underscore_lock.push(site);
+                        }
+                        if let Some(site) = whippy_resolved_rules::mutex_atomic::Site::local(node) {
+                            mutex_atomic.push(site);
                         }
                         if let Some(site) = whippy_resolved_rules::await_holding_lock::Site::lower(node) {
                             await_holding_lock.push(site);
@@ -1562,6 +1574,10 @@ impl Extract for File {
                     derivable_defaults.extend(whippy_syntax_rules::derivable_impls::lower(node));
                     candidates.extend(whippy_syntax_rules::serde_api::check(node));
                     candidates.extend(whippy_syntax_rules::builtin_type_shadow::check(node));
+                    if let Some((candidate,message)) = bindings.check(node) {
+                        candidate_details.insert(candidates.len(), CandidateDetail::PrimaryMessage(message));
+                        candidates.push(candidate);
+                    }
                     candidates.extend(whippy_syntax_rules::unsafe_removed_from_name::check(node));
                     candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
                     if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
@@ -1901,6 +1917,7 @@ impl Extract for File {
             arc_with_non_send_sync,
             readonly_write_lock,
             mut_mutex_lock,
+            mutex_atomic,
             iterator_steps,
             scopes,
             written_conditions,

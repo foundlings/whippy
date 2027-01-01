@@ -92,6 +92,7 @@ pub fn answer(
         Want::ThreadLocalConstCalls(initializer) => {
             crate::thread_local_const::calls(sema, context.listed, source, ask.span, initializer)
         },
+        Want::MutexAtomicType => crate::mutex_atomic::of(sema, source, ask.span),
         Want::DivergingCall => crate::diverging_call::of(sema, source, ask.span),
         Want::ActiveCellInitializer => crate::cell_initializer::of(sema, source, ask.span),
         Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),

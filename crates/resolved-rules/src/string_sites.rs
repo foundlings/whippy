@@ -12,6 +12,7 @@ pub struct Site {
     pub range: TextRange,
     message: Message,
     requirements: Vec<Requirement>,
+    maybe_incorrect_edits: Vec<crate::SourceEdit>,
 }
 
 #[derive(Clone, Copy)]
@@ -107,7 +108,24 @@ impl Site {
             range,
             message,
             requirements: requirements.into_iter().collect(),
+            maybe_incorrect_edits: Vec::new(),
         }
+    }
+
+    pub(crate) fn with_maybe_incorrect_edit(
+        mut self,
+        range: TextRange,
+        replacement: impl Into<String>,
+    ) -> Self {
+        self.maybe_incorrect_edits.push(crate::SourceEdit {
+            range,
+            replacement: replacement.into(),
+        });
+        self
+    }
+
+    pub fn maybe_incorrect_edits(&self) -> Option<&[crate::SourceEdit]> {
+        (!self.maybe_incorrect_edits.is_empty()).then_some(&self.maybe_incorrect_edits)
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -201,6 +219,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
             ],
             "find" | "split" | "splitn" | "rsplit" | "rsplitn" | "trim_matches"
             | "trim_start_matches" | "trim_end_matches" => vec![
+                crate::str_split_at_newline::lower(&call),
                 crate::manual_pattern_char_comparison::lower(&call),
                 crate::suspicious_splitn::lower(node),
             ],

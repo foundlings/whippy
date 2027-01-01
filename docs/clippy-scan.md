@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 644 names are registered in this build
-and 105 are untracked. Untracked names account for 655
+749 distinct Clippy names. 651 names are registered in this build
+and 98 are untracked. Untracked names account for 593
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,239 | 0 | 1,199 | 0 | 0 |
+| 9,291 | 0 | 1,147 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 170 |
-| `untracked` | 151 |
+| `untracked` | 144 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -390,7 +390,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_is_finite` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_infinite` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_multiple_of` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::manual_is_power_of_two` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::manual_is_power_of_two` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_variant_and` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::manual_isolate_lowest_one` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::manual_let_else` | yes | 47 | 0 | 13 | 0 | 0 |
@@ -488,8 +488,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mut_mutex_lock` | yes | 1 | 0 | 1 | 0 | 0 |
 | `clippy::mut_range_bound` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mutable_key_type` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::mutex_atomic` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::mutex_integer` | no | 0 | 0 | 11 | 0 | 0 |
+| `clippy::mutex_atomic` | yes | 5 | 0 | 0 | 0 | 0 |
+| `clippy::mutex_integer` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::naive_bytecount` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::needless_arbitrary_self_type` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::needless_as_bytes` | yes | 8 | 0 | 0 | 0 | 0 |
@@ -657,9 +657,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::separated_literal_suffix` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::serde_api_misuse` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::set_contains_or_insert` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::shadow_reuse` | no | 0 | 0 | 11 | 0 | 0 |
-| `clippy::shadow_same` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::shadow_unrelated` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::shadow_reuse` | yes | 8 | 0 | 3 | 0 | 0 |
+| `clippy::shadow_same` | yes | 4 | 0 | 1 | 0 | 0 |
+| `clippy::shadow_unrelated` | yes | 5 | 0 | 5 | 0 | 0 |
 | `clippy::short_circuit_statement` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::should_panic_without_expect` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::significant_drop_in_scrutinee` | no | 0 | 0 | 31 | 0 | 0 |
@@ -682,7 +682,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::slow_vector_initialization` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::some_filter` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::stable_sort_primitive` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::str_split_at_newline` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::str_split_at_newline` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::str_to_string` | no | 0 | 0 | 7 | 0 | 0 |
 | `clippy::string_add` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::string_add_assign` | yes | 1 | 0 | 0 | 0 | 0 |

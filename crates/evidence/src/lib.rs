@@ -168,6 +168,8 @@ pub enum FloatAccuracy {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// The resolved standard Mutex constructor and its supported primitive payload.
+    MutexAtomicType,
     /// Whether a direct call matches the never-returning callable forms.
     DivergingCall,
     /// Whether a written expression implements the standard Future trait.
@@ -1007,6 +1009,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    MutexAtomicType(Option<MutexAtomicType>),
     VolatileRecord(String),
     DefaultMethod(DefaultMethod),
     SliceBytes(Option<SliceBytes>),
@@ -1052,6 +1055,24 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+/// Atomic type that can replace a standard mutex's primitive payload.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum MutexAtomicType {
+    Bool,
+    Pointer,
+    Usize,
+    Isize,
+    U8,
+    U16,
+    U32,
+    U64,
+    I8,
+    I16,
+    I32,
+    I64,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -1414,6 +1435,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1453,6 +1475,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1492,6 +1515,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1532,6 +1556,7 @@ impl Facts {
                 | Answer::AsciiComparison(_)
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
+                | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),
             )
             | None => &[],
@@ -1573,6 +1598,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1626,6 +1652,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1664,6 +1691,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::UnsafeOperations(_)
             | Answer::Unavailable(_) => None,
         }

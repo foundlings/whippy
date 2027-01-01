@@ -303,6 +303,10 @@ pub mod builtin_type_shadow;
 pub mod unsafe_removed_from_name;
 pub mod init_numbered_fields;
 pub mod trailing_empty_array;
+pub mod shadow_binding;
+pub mod shadow_same;
+pub mod shadow_reuse;
+pub mod shadow_unrelated;
 
 fn is_test_cfg(attr: &ast::Attr) -> bool {
     spelling(attr.syntax(), &["#", "[", "cfg", "(", "test", ")", "]"])
