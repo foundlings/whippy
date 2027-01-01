@@ -341,6 +341,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_assert_eq",
+        status: Status::Partial {
+            gap: "Written standard assert and debug_assert equality or inequality conditions with worker-proven Debug and Sized operands, including primitives and direct same-package function calls. Two-part machine-applicable edits replace the macro suffix and comparison separator. Explicit messages, const contexts, raw pointers, byte-slice-like operands, non-Debug types and inequalities with constant operands are excluded. Nested or parenthesized comparisons, indirect calls, const-function evaluation and generated assertions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assigning_clones",
         status: Status::Partial {
             gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, ToOwned::to_owned, projections, boxes, operators, macros, test functions and fixes are unchecked",

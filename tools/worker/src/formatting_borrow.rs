@@ -45,7 +45,7 @@ pub fn answer(
     Ok(Answer::Holds(removable))
 }
 
-fn implements_formatting<'db>(
+pub(crate) fn implements_formatting<'db>(
     db: &'db RootDatabase,
     ty: &ra_ap_hir::Type<'db>,
     formatting: FormattingTrait,

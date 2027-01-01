@@ -15,6 +15,7 @@ mod format_wrappers;
 pub use format_wrappers::FormatWrappers;
 pub mod format_in_format_args;
 pub mod named_arguments_used_positionally;
+pub mod manual_assert_eq;
 mod format_template;
 pub mod opaque;
 mod output_format;
@@ -61,7 +62,7 @@ pub(crate) fn span(range: TextRange) -> Span {
     }
 }
 
-fn constant(node: &SyntaxNode) -> bool {
+pub(crate) fn constant(node: &SyntaxNode) -> bool {
     node.ancestors().any(|parent| {
         matches!(
             parent.kind(),
@@ -327,6 +328,10 @@ pub fn format_targets(
 }
 
 impl Invocation {
+    pub fn manual_assert_edits(&self, range: TextRange) -> Option<&crate::manual_assert_eq::Edits> {
+        self.written.as_ref()?.manual_assert_edits(range)
+    }
+
     pub fn format_questions(
         &self,
         enabled: impl Fn(TextRange, &whippy_levels::Lint<'_>) -> bool,

@@ -1,5 +1,8 @@
 //! Semantic questions for an argument with an exact source mapping through standard macros.
-use ra_ap_hir::{AssocItem, CallableKind, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
+use ra_ap_hir::{
+    AssocItem, BuiltinType, CallableKind, Impl, LangItem, ModuleDef, PathResolution, Semantics,
+    Trait, Type,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, AstToken, Edition, SourceFile, TextRange, ast};
 use whippy_evidence::{Answer, FormatCapture, MacroOperand, Reason, Span};
@@ -379,6 +382,7 @@ pub(crate) fn of(
             Some(item.name(sema.db).as_str() == name)
         },
         MacroOperand::StandardPrintln | MacroOperand::StandardAssertEq => return None,
+        MacroOperand::AssertionComparison => assertion_comparison(sema, source, span, &expr),
         MacroOperand::Type(kind) => {
             let ty = sema.type_of_expr(&expr)?.original;
             (!ty.is_unknown()).then(|| has_type(sema, &ty, kind, display.as_ref()))
@@ -427,6 +431,192 @@ pub(crate) fn of(
     // A token inside an argument can disappear or be given an artificial
     // span by a built-in. Only use exact original expression matches.
     Ok(Answer::Holds(answer == Some(true)))
+}
+
+fn standard_assertion(sema: &Sema<'_>, call: &ast::MacroCall) -> bool {
+    builtin_macro(sema, call)
+        .is_some_and(|item| matches!(item.name(sema.db).as_str(), "assert" | "debug_assert"))
+}
+
+fn assertion_comparison(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    expression: &ast::Expr,
+) -> Option<bool> {
+    let range = TextRange::new(span.start.into(), span.end.into());
+    let call = enclosing(source, range)?;
+    if !standard_assertion(sema, &call) || has_assertion_message(&call)? {
+        return Some(false);
+    }
+    let ast::Expr::BinExpr(comparison) = expression else {
+        return Some(false);
+    };
+    let operator = comparison.op_kind()?;
+    let ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated }) = operator else {
+        return Some(false);
+    };
+    let (left, right) = (comparison.lhs()?, comparison.rhs()?);
+    if negated {
+        let left_constant = constant_operand(sema, &left)?;
+        let right_constant = constant_operand(sema, &right)?;
+        if left_constant || right_constant {
+            return Some(false);
+        }
+    }
+    Some(debug_assertion_operand(sema, &left)? && debug_assertion_operand(sema, &right)?)
+}
+
+fn has_assertion_message(call: &ast::MacroCall) -> Option<bool> {
+    let tree = call.token_tree()?;
+    let mut after_comma = false;
+    for child in tree.syntax().children_with_tokens() {
+        if child.kind().is_trivia() {
+            continue;
+        }
+        if let Some(token) = child.as_token()
+            && token.text() == ","
+        {
+            after_comma = true;
+            continue;
+        }
+        if after_comma {
+            return Some(true);
+        }
+    }
+    Some(false)
+}
+
+fn debug_assertion_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
+    let ty = sema.type_of_expr(expression)?.original;
+    if ty.contains_unknown() || ty.is_raw_ptr() {
+        return Some(false);
+    }
+    if let ast::Expr::CallExpr(call) = expression {
+        let ast::Expr::PathExpr(path) = call.expr()? else {
+            return Some(false);
+        };
+        let PathResolution::Def(ModuleDef::Function(function)) =
+            sema.resolve_path(&path.path()?)?
+        else {
+            return Some(false);
+        };
+        let scope = sema.scope(expression.syntax())?;
+        if function.module(sema.db).krate(sema.db) != scope.krate() {
+            return Some(false);
+        }
+    }
+    let db = sema.db;
+    let sized = Trait::lang(
+        db,
+        sema.scope(expression.syntax())?.krate(),
+        LangItem::Sized,
+    )?;
+    Some(
+        ty.impls_trait(db, sized, &[])
+            && crate::formatting_borrow::implements_formatting(
+                db,
+                &ty,
+                whippy_evidence::FormattingTrait::Debug,
+            )
+            && !byte_slice_like(db, &ty),
+    )
+}
+
+fn constant_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
+    let expression = crate::extraction::ungroup(expression.clone())?;
+    match expression {
+        ast::Expr::Literal(_) => Some(true),
+        ast::Expr::PathExpr(path) => match sema.resolve_path(&path.path()?)? {
+            PathResolution::Def(ModuleDef::Const(_)) | PathResolution::ConstParam(_) => Some(true),
+            PathResolution::Def(_) | PathResolution::Local(_) => Some(false),
+            PathResolution::TypeParam(_)
+            | PathResolution::SelfType(_)
+            | PathResolution::BuiltinAttr(_)
+            | PathResolution::ToolModule(_)
+            | PathResolution::DeriveHelper(_) => None,
+        },
+        ast::Expr::CallExpr(call) => {
+            let ast::Expr::PathExpr(callee) = call.expr()? else {
+                return None;
+            };
+            let PathResolution::Def(ModuleDef::Function(function)) =
+                sema.resolve_path(&callee.path()?)?
+            else {
+                return None;
+            };
+            Some(function.is_const(sema.db))
+        },
+        ast::Expr::PrefixExpr(prefix)
+            if matches!(
+                prefix.op_kind(),
+                Some(ast::UnaryOp::Neg | ast::UnaryOp::Not)
+            ) =>
+        {
+            constant_operand(sema, &prefix.expr()?)
+        },
+        ast::Expr::CastExpr(cast) => constant_operand(sema, &cast.expr()?),
+        ast::Expr::BinExpr(binary)
+            if matches!(
+                binary.op_kind(),
+                Some(
+                    ast::BinaryOp::ArithOp(_) | ast::BinaryOp::LogicOp(_) | ast::BinaryOp::CmpOp(_)
+                )
+            ) && sema
+                .type_of_expr(&ast::Expr::BinExpr(binary.clone()))
+                .is_some_and(|ty| ty.original.as_builtin().is_some()) =>
+        {
+            let left = constant_operand(sema, &binary.lhs()?)?;
+            let right = constant_operand(sema, &binary.rhs()?)?;
+            Some(left && right)
+        },
+        _ => None,
+    }
+}
+
+fn byte_slice_like(db: &RootDatabase, ty: &Type<'_>) -> bool {
+    fn bytes(ty: &Type<'_>) -> bool {
+        ty.as_slice().is_some_and(|element| {
+            element
+                .as_builtin()
+                .is_some_and(|builtin| builtin.name().as_str() == "u8")
+        })
+    }
+    let ty = ty.strip_references();
+    if ty.autoderef(db).any(|target| bytes(&target)) {
+        return true;
+    }
+    if ty.as_adt().is_none() {
+        return false;
+    }
+
+    // The impl index takes an owned type, while trait solving needs the original owner.
+    Impl::all_for_type(db, ty.clone())
+        .into_iter()
+        .any(|implementation| {
+            let Some(trait_ref) = implementation.trait_ref(db) else {
+                return false;
+            };
+            let trait_item = trait_ref.trait_();
+            if crate::definition::builtin_path(db, ModuleDef::Trait(trait_item)).as_deref()
+                != Some("convert::AsRef")
+            {
+                return false;
+            }
+            let Some(target) = trait_ref.get_type_argument(1).filter(bytes) else {
+                return false;
+            };
+            let Some(target) = target.try_rebase_into(db, &ty) else {
+                return true;
+            };
+            if !ty.impls_trait(db, trait_item, &[target]) {
+                return false;
+            }
+            let Some(string) = BuiltinType::str().ty(db).try_rebase_into(db, &ty) else {
+                return true;
+            };
+            !ty.impls_trait(db, trait_item, &[string])
+        })
 }
 
 pub(crate) fn local_macro_invocations(

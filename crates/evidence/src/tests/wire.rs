@@ -63,6 +63,14 @@ fn formatting_trait_questions_and_impl_checks_keep_their_wire_names()
     let want = Want::FormattingBorrow(FormattingTrait::Display);
     let text = serde_json::to_string(&want)?;
     assert_eq!(serde_json::from_str::<Want>(&text)?, want);
+    let assertion = MacroOperand::AssertionComparison;
+    assert_eq!(
+        serde_json::to_string(&assertion)?,
+        "\"assertion_comparison\""
+    );
+    let want = Want::MacroOperand(assertion);
+    let text = serde_json::to_string(&want)?;
+    assert_eq!(serde_json::from_str::<Want>(&text)?, want);
     Ok(())
 }
 

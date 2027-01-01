@@ -128,6 +128,7 @@ pub enum MacroOperand {
     StandardPrintln,
     StandardConcat,
     StandardAssertEq,
+    AssertionComparison,
     Type(FormatCapture),
     BooleanComparison,
     ConstantAssertion,

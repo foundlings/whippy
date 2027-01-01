@@ -2,6 +2,31 @@
 
 ## Current checkpoint
 
+### Semver integration-test comparison
+
+Qew `0477pon73` and `0477pon4f` track inner cfg diagnostics on loaded test
+modules and typed manual assertion comparisons. The original controls are
+`scripts/check-inner-test-cfg.py` and `scripts/check-manual-assert-eq.py`.
+The mode-qualified comparison on the checksum-verified semver 1.0.28
+integration tests matched all three default findings and all six pedantic
+findings, including six exact edit parts. The oracle command was
+`cargo clippy --tests --offline --locked --message-format=json`.
+Add `-- -Wclippy::pedantic` for the pedantic run and pass `-Wclippy::pedantic`
+directly to Whippy. Both copies used the same offline manifest with the
+unavailable benchmark dependency omitted.
+The inspected copy produced no compilation artifacts.
+The ordinary indexed replay recovered six assertion sites and retained
+all 8,891 previous matches with zero extras or wrong levels. The remaining
+assertion cases are visible in the pinned replay report.
+
+The memchr 2.8.4 library comparison used
+`cargo clippy --lib --offline --locked --message-format=json` and
+`whippy --compat=clippy --message-format=json`. It has 94 primary matches, 58 misses
+and one extra in both the default configuration and an empty default
+feature list. Consecutive doc continuations in the crate documentation
+account for 23 misses (Qew `0477qis7q`). The enum Default MSRV guard
+accounts for the extra (Qew `0477qsg08`). Direct `--no-default-features` support is tracked as Qew `0477qn40z`.
+
 ### Semver library comparison
 
 PR #1105 combines #1106 and #1107. The independent default and pedantic
@@ -13,11 +38,6 @@ Cargo's bare docsrs cfg, and skip local items when selecting the first
 unreachable statement. The original driver controls are
 `scripts/check-div-ceil-package-msrv.py`, `scripts/check-cargo-docsrs.py`,
 and `scripts/check-unreachable-after-item.py`.
-
-The separate test-target comparison still has one missing rustc cfg
-diagnostic in default mode. Pedantic mode also has three missing
-manual_assert_eq diagnostics and six missing edits. Test-target mode
-attribution remains unresolved for some records.
 
 ### Standard iteration and Option branches
 

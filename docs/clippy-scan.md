@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 616 names are registered in this build
-and 133 are untracked. Untracked names account for 1,025
+749 distinct Clippy names. 617 names are registered in this build
+and 132 are untracked. Untracked names account for 1,016
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,891 | 0 | 1,547 | 0 | 0 |
+| 8,897 | 0 | 1,541 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 243 |
-| `untracked` | 187 |
-| `unchecked_expectation` | 180 |
+| `untracked` | 184 |
+| `unchecked_expectation` | 178 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -364,7 +364,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::macro_use_imports` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::main_recursion` | yes | 1 | 0 | 1 | 0 | 0 |
 | `clippy::manual_abs_diff` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::manual_assert_eq` | no | 0 | 0 | 9 | 0 | 0 |
+| `clippy::manual_assert_eq` | yes | 6 | 0 | 3 | 0 | 0 |
 | `clippy::manual_async_fn` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_bit_width` | yes | 20 | 0 | 0 | 0 | 0 |
 | `clippy::manual_bits` | yes | 28 | 0 | 1 | 0 | 0 |
