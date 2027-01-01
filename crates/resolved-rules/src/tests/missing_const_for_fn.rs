@@ -62,3 +62,11 @@ fn respects_configuration_and_manifest_before_emitting_const() {
         assert_eq!(edit.map(|e| e.range), Some(TextRange::empty(0.into())));
     }
 }
+
+#[test]
+fn skips_opaque_inputs_and_macro_generated_types() {
+    let found = sites(
+        "fn opaque(x: impl Copy) -> impl Copy { x }\nfn indirect(x: ty!()) -> ty!() { x }",
+    );
+    assert!(found.is_empty());
+}

@@ -97,6 +97,7 @@ pub mod redundant_closure_for_method_calls;
 pub mod needless_borrow;
 pub mod needless_update;
 pub mod default_numeric_fallback;
+pub mod needless_type_cast;
 pub mod map_err_ignore;
 pub mod map_unwrap_or;
 pub mod manual_is_variant_and;

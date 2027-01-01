@@ -799,6 +799,13 @@ impl<'a> Active<'a> {
             .iter()
             .filter(|site| self.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT))
             .map(whippy_resolved_rules::needless_borrow::Borrow::question);
+        let integer_casts = file
+            .integer_casts
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::needless_type_cast::LINT)
+            })
+            .map(whippy_resolved_rules::needless_type_cast::Site::target_question);
         let numeric_fallbacks = file
             .numeric_fallbacks
             .iter()
@@ -1189,6 +1196,7 @@ impl<'a> Active<'a> {
             .chain(file.borrows.iter()
                 .filter(|site| self.enabled(site.range, &whippy_syntax_rules::needless_borrows_for_generic_args::LINT))
                 .filter_map(whippy_resolved_rules::needless_borrow::Borrow::generic_question))
+            .chain(integer_casts)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
             .chain(file.macro_map_fallbacks.iter().filter_map(|site| self.macro_map_fallback(site)))
