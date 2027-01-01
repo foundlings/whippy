@@ -418,3 +418,4 @@ nice -n 15 python3 scripts/check-doc-lazy-continuations.py
 nice -n 15 python3 scripts/check-trait-impl-lifetime.py
 nice -n 15 python3 scripts/check-derivable-enum-msrv.py
 nice -n 15 python3 scripts/check-nonnull-unchecked-on-box-ptr.py
+nice -n 15 python3 scripts/check-copy-iterator.py

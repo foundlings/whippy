@@ -378,6 +378,9 @@ mod variants_tests;
 #[path = "tests/formatting_borrow.rs"]
 mod formatting_borrow_tests;
 #[cfg(test)]
+#[path = "tests/copy_iterator.rs"]
+mod copy_iterator_tests;
+#[cfg(test)]
 #[path = "tests/manual_assert_eq.rs"]
 mod manual_assert_eq_tests;
 #[cfg(test)]
