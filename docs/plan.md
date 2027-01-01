@@ -79,6 +79,8 @@
 - [x] #1371, PR #1374, Qew `0479555ef`. Remove redundant record rest patterns.
 - [x] #1375, PR #1377, Qew `047966q8y`. Compare explicit vector and box allocators.
 - [x] #1376, PR #1378, Qew `047966z5h`. Recognize indexed integer vector sums.
+- [x] #1379, PR #1381, Qew `04797fna7`. Match direct option_env diagnostics.
+- [x] #1380, PR #1382, Qew `04797fw5e`. Validate forwarded option_env calls.
 
 ## Result branches and floating-point expressions
 
