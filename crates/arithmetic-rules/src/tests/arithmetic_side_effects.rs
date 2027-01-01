@@ -65,7 +65,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StandardAssignOperator
                         | Want::FloatAccuracy(_)
                         | Want::FloatPower
+                        | Want::FloatAngle
                         | Want::FloatMulAdd
+                        | Want::FloatAbs
                         | Want::FloatLogBase
                         | Want::FloatClamp(_)
                         | Want::MatchesCalls

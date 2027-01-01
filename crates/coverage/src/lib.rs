@@ -2363,6 +2363,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_asserts_for_indexing",
+        status: Status::Partial {
+            gap: "Insufficient length assertions before repeated literal indexes or ranges on borrowed slice parameters. Missing assertions, computed indexes, fields and complex control flow remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
             gap: "Selected literal and identity bodies in written free functions only. Calls, trait and inherent methods, complex bounds and macro expansions remain unchecked",
@@ -2473,7 +2479,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::multiple_unsafe_ops_per_block",
         status: Status::Partial {
-            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Exact Clippy parity for macro expansion, inline assembly, union fields, raw-address projections and operation attribution remains unanswered",
+            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Raw addresses of plain struct fields count an explicit raw pointer dereference or mutable static base once. Exact Clippy parity for macro expansion, inline assembly, union fields, adjusted raw-address projections and operation attribution remains unanswered",
         },
     },
     Lint {
@@ -3625,7 +3631,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suboptimal_flops",
         status: Status::Partial {
-            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Also checks written multiply-add arithmetic, assignments, squared-power addends and specialized and common logarithm bases. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
+            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Also checks written multiply-add arithmetic, assignments, squared-power addends and specialized and common logarithm bases. Suggests fixes for simple floating absolute values and explicit PI angle conversions. Other operations, general constant evaluation, macro expansions and other fixes remain incomplete",
         },
     },
     Lint {

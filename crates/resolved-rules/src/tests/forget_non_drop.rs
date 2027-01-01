@@ -206,7 +206,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PrintedRawPointerOperations
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
+                | Want::FloatAngle
                 | Want::FloatMulAdd
+                | Want::FloatAbs
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
                 | Want::MatchesCalls

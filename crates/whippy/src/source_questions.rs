@@ -1135,6 +1135,15 @@ impl<'a> Active<'a> {
             .chain(file.float_mul_add.iter()
                 .filter(|site| self.float_mul_add(site))
                 .map(whippy_syntax_rules::float_mul_add::Site::question))
+            .chain(file.float_abs.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT) && site.available(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit.target.package.rust_version.as_ref().map(|version| (version.major, version.minor)),
+                ))
+                .map(whippy_syntax_rules::float_abs::Site::question))
+            .chain(file.float_angles.iter()
+                .filter(|site| self.float_angle(site))
+                .map(whippy_syntax_rules::float_angle::Site::question))
             .chain(file.float_powers.iter()
                 .filter(|site| {
                     self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)

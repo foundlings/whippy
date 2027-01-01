@@ -517,6 +517,8 @@ pub fn answer(
         Want::ImpliedBy => crate::implied_bounds::of(sema, source, ask.span),
         Want::FloatLogDivision => crate::float_log::division(sema, source, ask.span),
         Want::FloatMulAdd => crate::float_mul_add::check(sema, source, ask.span),
+        Want::FloatAbs => crate::float_abs::check(sema, source, ask.span),
+        Want::FloatAngle => crate::float_angle::check(sema, source, ask.span),
         Want::FloatPower => crate::float_power::check(sema, source, ask.span),
         Want::FloatAccuracy(form) => crate::float_accuracy::check(sema, source, ask.span, form),
         Want::PatternInteger => {

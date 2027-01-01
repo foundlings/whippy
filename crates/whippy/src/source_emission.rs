@@ -304,7 +304,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::SourceMessage(&format!(
+                        Site::PrimaryMessage(&format!(
                             "this `unsafe` block contains {count} unsafe operations, expected only one"
                         )),
                         diagnostics,
@@ -1343,6 +1343,32 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for (candidate, replacement) in file
+                .float_abs
+                .iter()
+                .filter_map(|site| Some((site.check(facts)?, &site.replacement)))
+                .chain(
+                    file.float_angles
+                        .iter()
+                        .filter_map(|site| Some((site.check(facts)?, &site.replacement))),
+                )
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::ChangesWithPrimarySpans {
+                        spans: std::slice::from_ref(&candidate.range),
+                        edits: &[whippy_resolved_rules::SourceEdit {
+                            range: candidate.range,
+                            replacement: replacement.clone(),
+                        }],
+                        message: candidate.message,
+                    },
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
@@ -1562,7 +1588,7 @@ pub(crate) fn append<'a>(
                 }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
-                    Some(CandidateDetail::ElidableImplLifetime {
+                    Some(CandidateDetail::MachineEditsWithPrimarySpans {
                         primary_spans,
                         edits,
                         message,

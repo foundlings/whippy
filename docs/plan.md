@@ -3,8 +3,16 @@
 ## Result branches and floating-point expressions
 
 - [x] #1216, PR #1219, Qew `0478gv56x`. Compare simple Ok arithmetic with an ignored error.
-- [ ] #1217, Qew `0478h7ufu`. Check positive and negative floating absolute values.
-- [ ] #1218, Qew `0478h814a`. Check written degree and radian conversions.
+- [x] #1217, PR #1222, Qew `0478h7ufu`. Check positive and negative floating absolute values.
+- [x] #1218, PR #1225, Qew `0478h814a`. Check written degree and radian conversions.
+- [x] #1220, PR #1223, Qew `0478hfvf7`. Compare insufficient length assertions before literal slice indexing.
+- [x] #1221, PR #1224, Qew `0478hmzat`. Count raw struct field address operations.
+
+## Concrete return types, sets and derives
+
+- [ ] #1226, Qew `0478i8ke3`. Detect redundant annotations on literals and concrete calls.
+- [ ] #1227, Qew `0478ia76m`. Pair standard set membership and insertion.
+- [ ] #1228, Qew `0478iaeea`. Check public PartialEq derives on simple fields.
 
 ## Collection use, array lengths and child processes
 
