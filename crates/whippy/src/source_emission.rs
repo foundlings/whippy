@@ -2319,6 +2319,42 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.boxed_returns {
+                if item.includes(site.range)
+                    && let Some((candidate, message, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: &[edit],
+                            message: &message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.reference_bindings {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: &site.spans,
+                            edits: &site.edits,
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)
@@ -3014,6 +3050,11 @@ fn emit<'a>(
         _ => None,
     };
     let changes_applicability = match &site {
+        Site::ChangesWithPrimarySpans { .. }
+            if candidate.lint.name == whippy_resolved_rules::unnecessary_box_returns::LINT.name =>
+        {
+            diagnostic::Applicability::Unspecified
+        },
         Site::MaybeIncorrectChanges(_) => diagnostic::Applicability::MaybeIncorrect,
         Site::PlaceholderChanges(..) => diagnostic::Applicability::HasPlaceholders,
         _ => diagnostic::Applicability::MachineApplicable,

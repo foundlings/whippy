@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 713 names are registered in this build
-and 36 are untracked. Untracked names account for 182
+749 distinct Clippy names. 715 names are registered in this build
+and 34 are untracked. Untracked names account for 172
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,752 | 0 | 686 | 0 | 0 |
+| 9,762 | 0 | 676 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -84,10 +84,10 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unanswered` | 247 |
+| `unanswered` | 248 |
 | `unchecked_expectation` | 163 |
-| `untracked` | 74 |
 | `unexpanded` | 72 |
+| `untracked` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -624,7 +624,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_test_prefix` | yes | 52 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_type_annotations` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::ref_as_ptr` | yes | 47 | 0 | 0 | 0 | 0 |
-| `clippy::ref_binding_to_reference` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::ref_binding_to_reference` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::ref_option_ref` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::ref_patterns` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::repeat_once` | yes | 5 | 0 | 0 | 0 | 0 |
@@ -747,7 +747,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unit_cmp` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::unit_hash` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::unit_return_expecting_ord` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::unnecessary_box_returns` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::unnecessary_box_returns` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_cast` | yes | 74 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_clippy_cfg` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_debug_formatting` | yes | 16 | 0 | 0 | 0 | 0 |

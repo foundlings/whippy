@@ -118,6 +118,8 @@ mod forgetting_copy_types;
 mod forgetting_references;
 mod unused_allocation;
 mod zero_sized_map_values;
+mod unnecessary_box_returns;
+mod ref_binding_to_reference;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

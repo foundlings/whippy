@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Boxed returns and shared reference patterns
+
+PRs #1415 and #1416 add ten indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,762 matches, 676 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 766 partial lints, 66 untracked and zero exact.
+
+- `python3 scripts/check-box-returns.py` checks layout, visibility and return type edits.
+- `python3 scripts/check-ref-binding.py` checks multipart edits, macros and shadowing.
+
+Both lints remain partial. General expansions, indirect exports and configured size limits remain unchecked.
+
 ### Range loops and conditional assignments
 
 PRs #1411 and #1412 add nine indexed matches.
