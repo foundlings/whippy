@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Imports, borrowed Options and destructors
+
+PRs #1330, #1331 and #1332 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,583 matches, 855 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 742 partial lints, 90 untracked and zero exact.
+
+- `python3 scripts/check-grouped-unsafe.py` checks separate warnings at the same import span.
+- `python3 scripts/check-borrowed-none.py` compares predicate edits and excludes unrelated comparisons.
+- `python3 scripts/check-empty-drop.py` checks deletion ranges and custom trait exclusions.
+
+Generated imports and impls, qualified None paths and complex predicate edits remain incomplete.
+
 ### Public visibility
 
 PRs #1324, #1325 and #1326 add 14 indexed matches.
