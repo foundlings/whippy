@@ -1,7 +1,7 @@
 //! Detect standard raw constructors given the same simple length and capacity.
 use ra_ap_syntax::{
-    AstNode, SyntaxNode, TextRange,
-    ast::{self, HasArgList, HasName},
+    AstNode, AstToken, SyntaxNode, TextRange,
+    ast::{self, HasArgList},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, Want};
@@ -9,19 +9,12 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::same_length_and_capacity",
-    groups: &["clippy::all", "clippy::default", "clippy::pedantic"],
+    groups: &["clippy::pedantic"],
     default: Level::Allow,
 };
 
 pub struct Site {
     pub range: TextRange,
-}
-
-#[derive(PartialEq, Eq)]
-enum SimpleValue {
-    Path(String),
-    Integer(String),
-    Addition(Box<Self>, Box<Self>),
 }
 
 impl Site {
@@ -36,13 +29,14 @@ impl Site {
         if last.name_ref()?.text() != "from_raw_parts" {
             return None;
         }
-        let arguments = call.arg_list()?.args().collect::<Vec<_>>();
-        if arguments.len() != 3 {
+        let mut arguments = call.arg_list()?.args();
+        let _pointer = arguments.next()?;
+        let length = arguments.next()?;
+        let capacity = arguments.next()?;
+        if arguments.next().is_some() || !same_value(length, capacity)? {
             return None;
         }
-        let length = simple_value(arguments.get(1)?.clone())?;
-        let capacity = simple_value(arguments.get(2)?.clone())?;
-        (length == capacity).then_some(Self {
+        Some(Self {
             range: call.syntax().text_range(),
         })
     }
@@ -55,10 +49,11 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let Definition::Method {
-            owner: Owner::Inherent {
-                origin: Origin::Builtin,
-                path,
-            },
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
             name,
         } = facts.definition(crate::span(self.range))?
         else {
@@ -67,10 +62,10 @@ impl Site {
         let message = match (path.as_str(), name.as_str()) {
             ("vec::Vec", "from_raw_parts") => {
                 "usage of `Vec::from_raw_parts` with the same expression for length and capacity"
-            }
+            },
             ("string::String", "from_raw_parts") => {
                 "usage of `String::from_raw_parts` with the same expression for length and capacity"
-            }
+            },
             _ => return None,
         };
         Some(Candidate {
@@ -81,28 +76,41 @@ impl Site {
     }
 }
 
-fn simple_value(expr: ast::Expr) -> Option<SimpleValue> {
-    let expr = ungroup(expr)?;
-    match expr {
-        ast::Expr::PathExpr(path) => Some(SimpleValue::Path(path.path()?.syntax().text().to_string())),
-        ast::Expr::Literal(literal) => {
-            let ast::LiteralKind::IntNumber(_) = literal.kind() else {
-                return None;
-            };
-            Some(SimpleValue::Integer(
-                literal.syntax().text().to_string().replace('_', ""),
-            ))
+fn same_value(left: ast::Expr, right: ast::Expr) -> Option<bool> {
+    let mut pending = vec![(left, right)];
+    while let Some((left, right)) = pending.pop() {
+        match (ungroup(left)?, ungroup(right)?) {
+            (ast::Expr::PathExpr(a), ast::Expr::PathExpr(b)) => {
+                if a.path()?.syntax().text() != b.path()?.syntax().text() {
+                    return Some(false);
+                }
+            },
+            (ast::Expr::Literal(a), ast::Expr::Literal(b)) => {
+                let (ast::LiteralKind::IntNumber(a), ast::LiteralKind::IntNumber(b)) =
+                    (a.kind(), b.kind())
+                else {
+                    return None;
+                };
+                if a.syntax().text().chars().filter(|c| *c != '_').ne(b
+                    .syntax()
+                    .text()
+                    .chars()
+                    .filter(|c| *c != '_'))
+                {
+                    return Some(false);
+                }
+            },
+            (ast::Expr::BinExpr(a), ast::Expr::BinExpr(b))
+                if a.op_kind()? == ast::BinaryOp::ArithOp(ast::ArithOp::Add)
+                    && b.op_kind()? == a.op_kind()? =>
+            {
+                pending.push((a.lhs()?, b.lhs()?));
+                pending.push((a.rhs()?, b.rhs()?));
+            },
+            _ => return None,
         }
-        ast::Expr::BinExpr(binary)
-            if binary.op_kind()? == ast::BinaryOp::ArithOp(ast::ArithOp::Add) =>
-        {
-            Some(SimpleValue::Addition(
-                Box::new(simple_value(binary.lhs()?)?),
-                Box::new(simple_value(binary.rhs()?)?),
-            ))
-        }
-        _ => None,
     }
+    Some(true)
 }
 
 fn ungroup(mut expr: ast::Expr) -> Option<ast::Expr> {

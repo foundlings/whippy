@@ -230,6 +230,8 @@ pub mod flat_map_option;
 pub mod unnecessary_join;
 pub mod path_buf_push_overwrite;
 pub mod verbose_file_reads;
+pub mod same_length_and_capacity;
+pub mod single_option_map;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

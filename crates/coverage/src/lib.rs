@@ -3149,6 +3149,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::same_length_and_capacity",
+        status: Status::Partial {
+            gap: "Written Vec and String constructors with matching simple values. General equivalence and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::single_option_map",
+        status: Status::Partial {
+            gap: "Written parameter mappings. Generated functions and complex patterns remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

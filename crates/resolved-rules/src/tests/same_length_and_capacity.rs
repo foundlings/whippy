@@ -23,7 +23,8 @@ fn lowers_only_matching_simple_lengths_and_capacities() -> Result<(), &'static s
 }
 
 #[test]
-fn requires_builtin_definition_evidence_and_uses_type_specific_messages() -> Result<(), &'static str> {
+fn requires_builtin_definition_evidence_and_uses_type_specific_messages() -> Result<(), &'static str>
+{
     let parsed = SourceFile::parse(
         "fn f(p: *mut u8, n: usize) { unsafe { let _ = Bytes::from_raw_parts(p, n, n); let _ = String::from_raw_parts(p, n, n); } }",
         Edition::Edition2024,
@@ -56,7 +57,10 @@ fn requires_builtin_definition_evidence_and_uses_type_specific_messages() -> Res
     let finding = vector
         .check(&vector_facts)
         .ok_or("expected vector diagnostic")?;
-    assert_eq!(finding.message, "usage of `Vec::from_raw_parts` with the same expression for length and capacity");
+    assert_eq!(
+        finding.message,
+        "usage of `Vec::from_raw_parts` with the same expression for length and capacity"
+    );
 
     let string = sites.get(1).ok_or("expected string constructor")?;
     let string_facts = [Fact {
@@ -75,7 +79,10 @@ fn requires_builtin_definition_evidence_and_uses_type_specific_messages() -> Res
     let finding = string
         .check(&string_facts)
         .ok_or("expected string diagnostic")?;
-    assert_eq!(finding.message, "usage of `String::from_raw_parts` with the same expression for length and capacity");
+    assert_eq!(
+        finding.message,
+        "usage of `String::from_raw_parts` with the same expression for length and capacity"
+    );
     Ok(())
 }
 

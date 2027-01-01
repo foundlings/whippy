@@ -135,6 +135,7 @@ mod flat_map_option;
 mod unnecessary_join;
 mod path_buf_push_overwrite;
 mod verbose_file_reads;
+mod single_option_map;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

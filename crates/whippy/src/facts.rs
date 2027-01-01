@@ -53,6 +53,8 @@ pub struct File {
     pub joined_strings: Vec<whippy_resolved_rules::unnecessary_join::Site>,
     pub rooted_pushes: Vec<whippy_resolved_rules::path_buf_push_overwrite::Site>,
     pub direct_file_reads: Vec<whippy_resolved_rules::verbose_file_reads::Site>,
+    pub raw_constructors: Vec<whippy_resolved_rules::same_length_and_capacity::Site>,
+    pub option_parameter_maps: Vec<whippy_resolved_rules::single_option_map::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -422,6 +424,8 @@ impl Extract for File {
         let mut joined_strings = Vec::new();
         let mut rooted_pushes = Vec::new();
         let mut direct_file_reads = Vec::new();
+        let mut raw_constructors = Vec::new();
+        let mut option_parameter_maps = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1060,6 +1064,8 @@ impl Extract for File {
                     joined_strings.extend(whippy_resolved_rules::unnecessary_join::Site::lower(node));
                     rooted_pushes.extend(whippy_resolved_rules::path_buf_push_overwrite::Site::lower(node));
                     direct_file_reads.extend(whippy_resolved_rules::verbose_file_reads::Site::lower(node));
+                    raw_constructors.extend(whippy_resolved_rules::same_length_and_capacity::Site::lower(node));
+                    option_parameter_maps.extend(whippy_resolved_rules::single_option_map::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2131,6 +2137,8 @@ impl Extract for File {
             joined_strings,
             rooted_pushes,
             direct_file_reads,
+            raw_constructors,
+            option_parameter_maps,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

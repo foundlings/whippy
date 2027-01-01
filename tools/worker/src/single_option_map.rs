@@ -1,6 +1,6 @@
 use crate::iterator_maps::{Sema, argument, method_owner, ordinary_binding, simple_tail};
 use ra_ap_hir::PathResolution;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
@@ -11,7 +11,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     };
     if call.name_ref().ok_or(Reason::NoNode)?.text() != "map"
-        || !matches!(method_owner(sema, &call)?, Some(crate::iterator_maps::Container::Option))
+        || !matches!(
+            method_owner(sema, &call)?,
+            Some(crate::iterator_maps::Container::Option)
+        )
     {
         return Ok(Answer::Holds(false));
     }
@@ -19,15 +22,13 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let ast::Expr::PathExpr(path) = &receiver else {
         return Ok(Answer::Holds(false));
     };
-    let PathResolution::Local(receiver_local) =
-        sema.resolve_path(&path.path().ok_or(Reason::NoNode)?).ok_or(Reason::Unresolved)?
+    let PathResolution::Local(receiver_local) = sema
+        .resolve_path(&path.path().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::Unresolved)?
     else {
         return Ok(Answer::Holds(false));
     };
-    let parameters = function
-        .param_list()
-        .ok_or(Reason::NoNode)?
-        .params();
+    let parameters = function.param_list().ok_or(Reason::NoNode)?.params();
     let receiver_is_parameter = parameters.into_iter().any(|parameter| {
         parameter
             .pat()
