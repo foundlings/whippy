@@ -1237,6 +1237,15 @@ impl<'a> Active<'a> {
                 .filter(|site| self.enabled(site.range, &whippy_syntax_rules::needless_borrows_for_generic_args::LINT))
                 .filter_map(whippy_resolved_rules::needless_borrow::Borrow::generic_question))
             .chain(volatile_records)
+            .chain(
+                file.mismatching_type_params
+                    .iter()
+                    .filter(|site| self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::mismatching_type_param_order::LINT,
+                    ))
+                    .map(whippy_syntax_rules::mismatching_type_param_order::Site::question),
+            )
             .chain(iterator_filters)
             .chain(integer_casts)
             .chain(numeric_fallbacks)

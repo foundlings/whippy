@@ -68,6 +68,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
         .map(|fact| match &fact.answer {
             Answer::Expansion(expansion) => expansion.unexpanded.first().map(|left| left.reason),
             Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)

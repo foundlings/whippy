@@ -532,6 +532,8 @@ pub enum Want {
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
+    /// Type parameter names declared by the resolved ADT at a written impl target.
+    AdtTypeParameterNames,
     ManualBitWidth,
     ManualMemcpy,
     InfiniteLoop,
@@ -1021,6 +1023,8 @@ pub enum Answer {
     ProjectedBorrow(BorrowProjection),
     WrappedPointer(Box<WrappedPointer>),
     Type(Type),
+    /// Declared type parameter names in their source declaration order.
+    AdtTypeParameterNames(Vec<String>),
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
     FloatPower(PowerFindings),
@@ -1421,6 +1425,7 @@ impl Facts {
         match self.answer(span, Want::Type)? {
             Answer::Type(value) => Some(value),
             Answer::Definition(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
@@ -1464,6 +1469,7 @@ impl Facts {
             Answer::Definition(value) => Some(value),
             Answer::ManualPopIf(_)
             | Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -1505,6 +1511,7 @@ impl Facts {
         match self.answer(span, Want::Expansion)? {
             Answer::Expansion(value) => Some(value),
             Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1553,6 +1560,7 @@ impl Facts {
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
                 | Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
                 | Answer::Definition(_)
                 | Answer::ManualPopIf(_)
                 | Answer::Constant(_)
@@ -1602,6 +1610,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1648,6 +1657,7 @@ impl Facts {
         match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)
@@ -1690,6 +1700,7 @@ impl Facts {
         match self.answer(span, Want::Constant)? {
             Answer::Constant(value) => Some(*value),
             Answer::Type(_)
+            | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Expansion(_)
