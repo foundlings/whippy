@@ -27,6 +27,9 @@
 - [x] #1270, PR #1273, Qew `0478rieax`. Check matching unwrap and expect calls.
 - [x] #1271, PR #1274, Qew `0478rimcd`. Check assertions on Result states.
 - [x] #1272, PR #1275, Qew `0478rit6j`. Suggest direct error returns.
+- [x] #1276, PR #1279, Qew `0478scx3e`. Check unused Peekable bindings.
+- [x] #1277, PR #1280, Qew `0478sd43t`. Suggest empty iterators.
+- [x] #1278, PR #1281, Qew `0478sdb28`. Check string slice conversions.
 
 ## Result branches and floating-point expressions
 

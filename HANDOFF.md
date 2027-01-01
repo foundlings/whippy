@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Iterator bindings and string conversions
+
+PRs #1279, #1280 and #1281 add 22 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,473 matches, 965 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 718 partial lints,
+114 untracked and zero exact.
+
+- `python3 scripts/check-peek-bindings.py` checks local transfer and peeking boundaries.
+- `python3 scripts/check-empty-iterators.py` checks array and Option methods and concrete type constraints.
+- `python3 scripts/check-string-converters.py` covers string slice methods and mapper input types.
+
 ### Fallible functions and Result assertions
 
 PRs #1273, #1274 and #1275 add 25 indexed matches.

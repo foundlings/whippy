@@ -340,6 +340,9 @@ pub enum Want {
     ExplicitAutoDeref,
     /// Whether a written call resolves to the standard Deref or DerefMut method.
     DerefMethod,
+    UnusedPeekable,
+    EmptyIterator,
+    StrToString,
     UnwrapInResult,
     ResultAssertion,
     TryErr,

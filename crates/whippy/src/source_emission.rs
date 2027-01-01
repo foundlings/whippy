@@ -920,6 +920,58 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.unused_peekable_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::unused_peekable::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryRange,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.iter_on_empty_collections_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::iter_on_empty_collections::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(std::slice::from_ref(&edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.str_to_string_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::str_to_string::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.deref_methods {
                 if item.includes(site.range)
                     && item.enabled(

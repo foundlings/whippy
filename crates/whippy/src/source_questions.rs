@@ -1934,6 +1934,34 @@ impl<'a> Active<'a> {
                 .filter(|s| every || self.enabled(s.range, &whippy_resolved_rules::try_err::LINT))
                 .map(|s| s.question()),
         );
+        questions.extend(
+            file.unused_peekable_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::unused_peekable::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.iter_on_empty_collections_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(
+                            s.range,
+                            &whippy_resolved_rules::iter_on_empty_collections::LINT,
+                        )
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.str_to_string_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::str_to_string::LINT)
+                })
+                .map(|s| s.question()),
+        );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

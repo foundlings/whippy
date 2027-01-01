@@ -178,6 +178,10 @@ pub struct File {
     pub assertions_on_result_states_sites:
         Vec<whippy_resolved_rules::assertions_on_result_states::Site>,
     pub try_err_sites: Vec<whippy_resolved_rules::try_err::Site>,
+    pub unused_peekable_sites: Vec<whippy_resolved_rules::unused_peekable::Site>,
+    pub iter_on_empty_collections_sites:
+        Vec<whippy_resolved_rules::iter_on_empty_collections::Site>,
+    pub str_to_string_sites: Vec<whippy_resolved_rules::str_to_string::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
     pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
     pub file_extension_comparisons:
@@ -422,6 +426,9 @@ impl Extract for File {
         let mut unwrap_in_result_sites = Vec::new();
         let mut assertions_on_result_states_sites = Vec::new();
         let mut try_err_sites = Vec::new();
+        let mut unused_peekable_sites = Vec::new();
+        let mut iter_on_empty_collections_sites = Vec::new();
+        let mut str_to_string_sites = Vec::new();
         let mut deref_methods = Vec::new();
         let mut create_dirs = Vec::new();
         let mut file_extension_comparisons = Vec::new();
@@ -720,6 +727,15 @@ impl Extract for File {
                     }
                     if ast::TryExpr::can_cast(node.kind()) {
                         try_err_sites.extend(whippy_resolved_rules::try_err::Site::lower(node));
+                    }
+                    if ast::LetStmt::can_cast(node.kind()) {
+                        unused_peekable_sites.extend(whippy_resolved_rules::unused_peekable::Site::lower(node));
+                    }
+                    if ast::MethodCallExpr::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind()) {
+                        iter_on_empty_collections_sites.extend(whippy_resolved_rules::iter_on_empty_collections::Site::lower(node));
+                    }
+                    if ast::MethodCallExpr::can_cast(node.kind()) || ast::PathExpr::can_cast(node.kind()) {
+                        str_to_string_sites.extend(whippy_resolved_rules::str_to_string::Site::lower(node));
                     }
                     if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
                         redundant_clones.push(site);
@@ -1930,6 +1946,9 @@ impl Extract for File {
             unwrap_in_result_sites,
             assertions_on_result_states_sites,
             try_err_sites,
+            unused_peekable_sites,
+            iter_on_empty_collections_sites,
+            str_to_string_sites,
             deref_methods,
             create_dirs,
             file_extension_comparisons,
