@@ -167,6 +167,7 @@ nice -n 15 python3 scripts/check-file_options.py
 nice -n 15 python3 scripts/check-format_calls.py
 nice -n 15 python3 scripts/check-debug-output.py
 nice -n 15 python3 scripts/check-iterator_maps.py
+nice -n 15 python3 scripts/check-needless-for-each.py
 nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
