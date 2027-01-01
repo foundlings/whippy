@@ -4,8 +4,10 @@
 
 - [x] #1186, PR #1190, Qew `0478byy0k`. Enable needless_collect through nursery and explicit settings.
 - [x] #1187, PR #1191, Qew `0478c1i7j`. Detect volatile access to concrete multi-field integer records.
-- [ ] #1188, Qew `0478ceq9f`. Select iter_cloned_collect through style.
-- [ ] #1189, Qew `0478cexeo`. Match default selectors on 68 declarations listing all.
+- [x] #1188, PR #1195, Qew `0478ceq9f`. Select iter_cloned_collect through style.
+- [x] #1189, PR #1196, Qew `0478cexeo`. Match default selectors on 68 declarations listing all.
+- [x] #1192, PR #1197, Qew `0478cmxg9`. Detect volatile access to local multi-variant enums.
+- [ ] #1194, Qew `0478cw65p`. Report simple write-only standard collections.
 
 ## Iterator filters and lifetime declarations
 
