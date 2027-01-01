@@ -50,6 +50,9 @@
 - [x] #1315, PR #1318, Qew `0478xreg5`. Check regular file predicates and direct negation.
 - [x] #1316, PR #1319, Qew `0478xrn3e`. Simplify borrowed Option clones.
 - [x] #1317, PR #1320, Qew `0478xrvet`. Report discarded Result conversions.
+- [x] #1321, PR #1324, Qew `0478yht09`. Check mixed field visibility.
+- [x] #1322, PR #1325, Qew `0478yi106`. Check exported exhaustive enums and structs.
+- [x] #1323, PR #1326, Qew `0478yi8f8`. Check missing inline attributes on exported callables.
 
 ## Result branches and floating-point expressions
 
