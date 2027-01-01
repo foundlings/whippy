@@ -1,5 +1,11 @@
 # Plan
 
+## Field projections and nested exits
+
+- [x] #1168, PR #1173, Qew `04787xrf3`. Resolve local underscore field accesses including writes and filter marker fields.
+- [x] #1169, PR #1172, Qew `04787y003`. Follow plain nested blocks ending in explicit exits.
+- [x] #1171, PR #1173, Qew `04788j49d`. Restore exhaustive tuple evidence handling in three test fixtures.
+
 ## Written conversions and impl partitions
 
 - [x] #1162, PR #1165, Qew `04786gv0m`. Compare repeated local impls, generic bounds, suppressions and test partitions.

@@ -69,7 +69,34 @@ def compare(folder, root, lint, source, count):
     return source, report
 
 
+def check_external_field(root):
+    dependency = root / "other"
+    dependency.mkdir()
+    (dependency / "Cargo.toml").write_text(
+        '[package]\nname="other"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="lib.rs"\n')
+    (dependency / "lib.rs").write_text("pub struct Remote { pub _data: u32 }\n")
+    manifest = root / "Cargo.toml"
+    manifest.write_text(manifest.read_text() + '[dependencies]\nother={ path="other" }\n')
+    lock = root / "Cargo.lock"
+    lock.write_text(lock.read_text() +
+                    'dependencies=["other"]\n[[package]]\nname="other"\nversion="0.1.0"\n')
+    source = """#![warn(clippy::used_underscore_binding)]
+fn main() {
+    let point = other::Remote { _data: 0 };
+    point._data;
+}
+"""
+    for name, missing in (("_data", False), ("_missing", True)):
+        text = source.replace("point._data", "point." + name)
+        report = check(root, text, {FIELD}, Counter(), clippy=True)
+        unanswered = any(gap["kind"] == "unanswered" and gap["path"] == "main.rs"
+                         for gap in report["configuration_gaps"])
+        require("foreign versus unresolved field", missing, unanswered)
+
+
 def main():
+    with TemporaryDirectory(dir="scratch") as directory:
+        check_external_field(package(Path(directory).resolve()))
     for lint, source, count, removed in (
         (FIELD, FIELDS, 6, "point._data;"),
         (ELSE, BLOCKS, 3, "return;"),

@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,051 | 0 | 1,387 | 0 | 0 |
+| 9,058 | 0 | 1,380 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -612,7 +612,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_closure_call` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_for_method_calls` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_comparisons` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_else` | yes | 17 | 0 | 18 | 0 | 0 |
+| `clippy::redundant_else` | yes | 18 | 0 | 17 | 0 | 0 |
 | `clippy::redundant_field_names` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_iter_cloned` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_locals` | yes | 13 | 0 | 1 | 0 | 0 |
@@ -806,7 +806,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::upper_case_acronyms` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::use_debug` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::use_self` | yes | 70 | 0 | 0 | 0 | 0 |
-| `clippy::used_underscore_binding` | yes | 10 | 0 | 14 | 0 | 0 |
+| `clippy::used_underscore_binding` | yes | 16 | 0 | 8 | 0 | 0 |
 | `clippy::used_underscore_items` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::useless_asref` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::useless_attribute` | yes | 3 | 0 | 0 | 0 | 0 |
