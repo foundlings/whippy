@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Try expressions, union layouts and wildcard lets
+
+PRs #1306, #1307 and #1308 add ten indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,539 matches, 899 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 731 partial lints, 101 untracked and zero exact.
+
+- `python3 scripts/check-question-marks.py` compares overlapping try expressions.
+- `python3 scripts/check-union-repr.py` checks representations and zero-sized fields.
+- `python3 scripts/check-untyped-lets.py` checks inferred types and opaque returns.
+
+The indexed replay uses the original fixtures. Separate live stable-driver comparisons omitted nightly transparent unions and an unavailable auxiliary procedural macro, preserving compared line numbers.
+
 ### Panic and assertion macros
 
 PRs #1300, #1301 and #1302 add 14 indexed matches.
