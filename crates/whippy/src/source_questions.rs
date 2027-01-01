@@ -1908,6 +1908,32 @@ impl<'a> Active<'a> {
                 })
                 .map(|s| s.question()),
         );
+        questions.extend(
+            file.unwrap_in_result_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::unwrap_in_result::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.assertions_on_result_states_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(
+                            s.range,
+                            &whippy_resolved_rules::assertions_on_result_states::LINT,
+                        )
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.try_err_sites
+                .iter()
+                .filter(|s| every || self.enabled(s.range, &whippy_resolved_rules::try_err::LINT))
+                .map(|s| s.question()),
+        );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

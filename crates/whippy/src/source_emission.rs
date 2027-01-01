@@ -864,6 +864,62 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.unwrap_in_result_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::unwrap_in_result::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryRange,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.assertions_on_result_states_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::assertions_on_result_states::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.try_err_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::try_err::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.deref_methods {
                 if item.includes(site.range)
                     && item.enabled(

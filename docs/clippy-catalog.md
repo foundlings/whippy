@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 712 partial, 0 unsupported and 120 untracked.
+Of 832 driver lints, 0 are exact, 715 partial, 0 unsupported and 117 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -25,7 +25,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::as_underscore` | allow | clippy::restriction | partial |
 | `clippy::assert_is_empty` | allow | clippy::pedantic | partial |
 | `clippy::assertions_on_constants` | warn | clippy::default, clippy::style | partial |
-| `clippy::assertions_on_result_states` | allow | clippy::restriction | untracked |
+| `clippy::assertions_on_result_states` | allow | clippy::restriction | partial |
 | `clippy::assign_op_pattern` | warn | clippy::default, clippy::style | partial |
 | `clippy::assigning_clones` | allow | clippy::pedantic | partial |
 | `clippy::async_yields_async` | deny | clippy::correctness, clippy::default | partial |
@@ -719,7 +719,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::trim_split_whitespace` | warn | clippy::default, clippy::style | partial |
 | `clippy::trivial_regex` | allow | clippy::nursery | untracked |
 | `clippy::trivially_copy_pass_by_ref` | allow | clippy::pedantic | untracked |
-| `clippy::try_err` | allow | clippy::restriction | untracked |
+| `clippy::try_err` | allow | clippy::restriction | partial |
 | `clippy::tuple_array_conversions` | allow | clippy::nursery | partial |
 | `clippy::type_complexity` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::type_id_on_box` | warn | clippy::default, clippy::suspicious | partial |
@@ -794,7 +794,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unused_trait_names` | allow | clippy::restriction | untracked |
 | `clippy::unused_unit` | warn | clippy::default, clippy::style | partial |
 | `clippy::unusual_byte_groupings` | warn | clippy::default, clippy::style | partial |
-| `clippy::unwrap_in_result` | allow | clippy::restriction | untracked |
+| `clippy::unwrap_in_result` | allow | clippy::restriction | partial |
 | `clippy::unwrap_or_default` | warn | clippy::default, clippy::style | partial |
 | `clippy::unwrap_used` | allow | clippy::restriction | partial |
 | `clippy::upper_case_acronyms` | warn | clippy::default, clippy::style | partial |

@@ -49,6 +49,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::RedundantOwnedClone
                 | Want::CreateDir
                 | Want::DerefMethod
+                | Want::UnwrapInResult
+                | Want::ResultAssertion
+                | Want::TryErr
                 | Want::AdtTypeParameterNames
                 | Want::FloatConstValue
                 | Want::Definition

@@ -13,47 +13,61 @@ pub static LINT: Lint<'static> = Lint {
 #[derive(Clone, Copy)]
 pub struct Site {
     pub range: TextRange,
-    expression: TextRange,
+    method: Method,
 }
 
+#[derive(Clone, Copy)]
+enum Method {
+    Unwrap,
+    Expect,
+}
 impl Site {
-    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let (range, expression) = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-            let name = call.name_ref()?.text();
-            if !matches!(name.as_str(), "unwrap" | "expect") {
-                return None;
-            }
-            (call.syntax().text_range(), call.syntax().text_range())
-        } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
-            let callee = call.expr()?;
-            let path = ast::PathExpr::cast(callee.syntax().clone())?.path()?;
-            let name = path.segment()?.name_ref()?.text();
-            if !matches!(name.as_str(), "unwrap" | "expect") {
-                return None;
-            }
-            (call.syntax().text_range(), call.syntax().text_range())
+        let name = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            call.name_ref()?
         } else {
+            let ast::Expr::PathExpr(path) = ast::CallExpr::cast(node.clone())?.expr()? else {
+                return None;
+            };
+            path.path()?.segment()?.name_ref()?
+        };
+        let method = match name.text() {
+            "unwrap" => Method::Unwrap,
+            "expect" => Method::Expect,
+            _ => return None,
+        };
+        Some(Self {
+            range: node.text_range(),
+            method,
+        })
+    }
+    pub fn question(&self) -> Ask {
+        ask(self.range, Want::UnwrapInResult)
+    }
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let Answer::UnwrapInResult(Some(kind)) =
+            facts.answer(self.question().span, Want::UnwrapInResult)?
+        else {
             return None;
         };
-        Some(Self { range, expression })
-    }
-
-    #[must_use]
-    pub fn question(&self) -> Ask {
-        ask(self.expression, Want::UnwrapInResult)
-    }
-
-    #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let question = self.question();
-        let Some(Answer::UnwrapInResult(Some(_))) = facts.answer(question.span, question.want) else {
-            return None;
+        let message = match (self.method, kind) {
+            (Method::Unwrap, ReturnContainer::Option) => {
+                "`unwrap` used in a function that returns an `Option`"
+            },
+            (Method::Expect, ReturnContainer::Option) => {
+                "`expect` used in a function that returns an `Option`"
+            },
+            (Method::Unwrap, ReturnContainer::Result) => {
+                "`unwrap` used in a function that returns a `Result`"
+            },
+            (Method::Expect, ReturnContainer::Result) => {
+                "`expect` used in a function that returns a `Result`"
+            },
         };
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "`unwrap` or `expect` used in a function that returns the same fallible container",
+            message,
         })
     }
 }
