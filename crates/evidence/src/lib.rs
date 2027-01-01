@@ -169,6 +169,8 @@ pub enum FloatAccuracy {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a written call resolves to the standard filesystem create_dir function.
+    CreateDir,
     /// The resolved standard Mutex constructor and its supported primitive payload.
     MutexAtomicType,
     /// Whether a direct call matches the never-returning callable forms.

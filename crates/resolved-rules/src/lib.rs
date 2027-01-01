@@ -16,6 +16,7 @@ mod evaluation;
 mod synchronization_types;
 
 pub mod drop_bounds;
+pub mod create_dir;
 pub mod dyn_drop;
 
 pub mod file_options;

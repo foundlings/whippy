@@ -174,6 +174,7 @@ pub struct File {
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
     pub file_extension_comparisons:
         Vec<whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site>,
     pub option_if_let_else: Vec<whippy_resolved_rules::option_if_let_else::Site>,
@@ -413,6 +414,7 @@ impl Extract for File {
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut create_dirs = Vec::new();
         let mut file_extension_comparisons = Vec::new();
         let mut option_if_let_else = Vec::new();
         let mut exits = Vec::new();
@@ -1012,6 +1014,12 @@ impl Extract for File {
                         || ast::CallExpr::can_cast(kind)
                         || ast::TryExpr::can_cast(kind)
                     {
+                        if ast::CallExpr::can_cast(kind)
+                            && let Some(site) = whippy_resolved_rules::create_dir::Site::lower(node)
+                        {
+                            calls.push(site.question());
+                            create_dirs.push(site);
+                        }
                         system_calls.extend(whippy_resolved_rules::system_calls::lower(node, |minimum| {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
                         }));
@@ -1882,6 +1890,7 @@ impl Extract for File {
             duplicated_trait_bounds,
             file_options,
             system_calls,
+            create_dirs,
             file_extension_comparisons,
             option_if_let_else,
             exits,
