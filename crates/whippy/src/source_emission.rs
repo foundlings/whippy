@@ -1779,25 +1779,39 @@ pub(crate) fn append<'a>(
                 }
             }
             for site in &file.record_rests {
-                if item.includes(site.range)
-                    && item.enabled(
-                        site.range,
-                        &whippy_resolved_rules::unnecessary_rest_pattern::LINT,
-                    )
-                    && let Some(candidate) = site.check(facts)
-                {
-                    emit(
-                        root,
-                        item,
-                        &candidate,
-                        Site::ChangesWithPrimarySpans {
-                            spans: std::slice::from_ref(&site.range),
-                            edits: std::slice::from_ref(&site.edit),
-                            message: candidate.message,
-                        },
-                        diagnostics,
-                        &mut emitted,
-                    );
+                use whippy_resolved_rules::{
+                    rest_pat_in_fully_bound_structs as bound,
+                    rest_pattern_accessible_field as visible,
+                };
+                if !item.includes(site.range) {
+                    continue;
+                }
+                let mut report =
+                    |candidate: whippy_candidate::Candidate,
+                     edit: &whippy_resolved_rules::SourceEdit| {
+                        if item.enabled(site.range, candidate.lint) {
+                            emit(
+                                root,
+                                item,
+                                &candidate,
+                                Site::ChangesWithPrimarySpans {
+                                    spans: std::slice::from_ref(&site.range),
+                                    edits: std::slice::from_ref(edit),
+                                    message: candidate.message,
+                                },
+                                diagnostics,
+                                &mut emitted,
+                            );
+                        }
+                    };
+                if let Some(candidate) = site.check(facts) {
+                    report(candidate, &site.edit);
+                }
+                if let Some(candidate) = bound::check(site, facts) {
+                    report(candidate, &site.edit);
+                }
+                if let Some((candidate, edit)) = visible::check(site, facts) {
+                    report(candidate, &edit);
                 }
             }
             for site in &file.string_sites {

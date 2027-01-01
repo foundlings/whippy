@@ -1262,10 +1262,19 @@ impl<'a> Active<'a> {
             file.record_rests
                 .iter()
                 .filter(|site| {
-                    self.enabled(
-                        site.range,
-                        &whippy_resolved_rules::unnecessary_rest_pattern::LINT,
-                    )
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::unnecessary_rest_pattern::LINT,
+                        )
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::rest_pat_in_fully_bound_structs::LINT,
+                        )
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::rest_pattern_accessible_field::LINT,
+                        )
                 })
                 .map(whippy_resolved_rules::unnecessary_rest_pattern::Site::ask),
         );

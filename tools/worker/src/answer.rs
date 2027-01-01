@@ -562,7 +562,10 @@ pub fn answer(
         Want::PatternAdjustment => crate::pattern_type_mismatch::adjustment(sema, source, ask.span),
         Want::UnderscoreItemUse => crate::used_underscore_items::of(sema, source, ask.span),
         Want::UnusedInertBinding => crate::no_effect_underscore_binding::of(sema, source, ask.span),
-        Want::RedundantRecordRest => crate::unnecessary_rest_pattern::of(sema, source, ask.span),
+        Want::RecordFields => match node::<ast::RecordExpr>(source, ask.span) {
+            Some(record) => crate::record_assignment::of(sema, &record),
+            None => crate::unnecessary_rest_pattern::of(sema, source, ask.span),
+        },
         Want::UnderscoreBindingUse => crate::underscore_binding::of(sema, source, ask.span),
         Want::EnumVariantCast => {
             crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Variant)

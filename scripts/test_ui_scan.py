@@ -65,22 +65,32 @@ class BroadScan(unittest.TestCase):
             self.assertEqual({row["path"] for row in data["bin"]}, {"ui/plain.rs", "ui/flag.rs"})
 
     def test_known_auxiliary_supplies_only_the_importer(self):
+        for crate, filename in (("interior_mutable_const", "interior_mutable_const.rs"),
+                                ("non_exhaustive_struct", "non-exhaustive-struct.rs")):
+            with self.subTest(crate=crate):
+                self.check_helper(crate, filename)
+
+    def check_helper(self, crate, filename):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             source = directory / "source"
             (source / "ui/auxiliary").mkdir(parents=True)
-            helper = source / "ui/auxiliary/interior_mutable_const.rs"
+            helper = source / "ui/auxiliary" / filename
             payload = b"pub const VALUE: u32 = 7;\n"
             helper.write_bytes(payload)
             inputs = {
                 "ui/plain.rs": "fn main() {}",
-                "ui/importer.rs": "//@aux-build:interior_mutable_const.rs\nfn main() {}",
+                "ui/importer.rs": "//@aux-build:" + filename + "\nfn main() {}",
                 "ui/other.rs": "//@aux-build:other.rs\nfn main() {}",
             }
             for path, text in inputs.items():
                 (source / path).write_text(text)
             self.assertEqual(list(isolate_auxiliary(source, list(inputs))),
                              [["ui/plain.rs"], ["ui/importer.rs"], ["ui/other.rs"]])
+            mixed = directory / "mixed"
+            mixed.mkdir()
+            with self.assertRaises(ValueError):
+                prepare(source, mixed, list(inputs))
             for path in inputs:
                 root = directory / Path(path).stem
                 root.mkdir()
@@ -91,7 +101,7 @@ class BroadScan(unittest.TestCase):
                     self.assertNotIn("dependencies", manifest)
                     self.assertEqual(len(lock["package"]), 1)
                     continue
-                dep = manifest["dependencies"]["interior_mutable_const"]["path"]
+                dep = manifest["dependencies"][crate]["path"]
                 dep_root = root / dep
                 self.assertIn(dep, manifest["workspace"]["exclude"])
                 library = tomllib.loads((dep_root / "Cargo.toml").read_text())
@@ -99,7 +109,7 @@ class BroadScan(unittest.TestCase):
                 self.assertEqual((dep_root / library["lib"]["path"]).read_bytes(), payload)
                 self.assertEqual([row["path"] for row in manifest["bin"]], [path])
                 self.assertEqual({row["name"] for row in lock["package"]},
-                                 {"interior_mutable_const", "whippy-ui-scan"})
+                                 {crate, "whippy-ui-scan"})
 
     def test_async_io_fixture_isolated_with_pinned_dependency_lock(self):
         with tempfile.TemporaryDirectory() as temp:

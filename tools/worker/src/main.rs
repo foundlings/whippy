@@ -55,6 +55,7 @@ mod parameter;
 mod pattern_type_mismatch;
 mod used_underscore_items;
 mod no_effect_underscore_binding;
+mod record_assignment;
 mod unnecessary_rest_pattern;
 mod underscore_binding;
 mod value_bounds;

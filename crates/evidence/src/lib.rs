@@ -440,7 +440,7 @@ pub enum Want {
     NeedlessMutableVecReference,
     UnderscoreItemUse,
     UnusedInertBinding,
-    RedundantRecordRest,
+    RecordFields,
     /// Whether a written path reads a single-underscore local binding.
     UnderscoreBindingUse,
     /// Whether the first adjustment for a written pattern is a reference.
@@ -1077,7 +1077,18 @@ pub enum ComparisonEdit {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+pub enum RecordFields {
+    CompleteStruct,
+    CompleteOther,
+    Required,
+    Missing(Vec<String>),
+    MissingWithRest(Vec<String>),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
 pub enum Answer {
+    RecordFields(RecordFields),
     StringReference(Option<StringReference>),
     BorrowedComparison(Option<ComparisonEdit>),
     ForgottenValue(Option<DropKind>),
@@ -1508,6 +1519,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::ManualPopIf(_)
@@ -1561,6 +1573,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::Constant(_)
@@ -1612,6 +1625,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::Definition(_)
@@ -1674,6 +1688,7 @@ impl Facts {
                 | Answer::StringReference(_)
                 | Answer::BorrowedComparison(_)
                 | Answer::ForgottenValue(_)
+                | Answer::RecordFields(_)
                 | Answer::MissingTraitMethods(_)
                 | Answer::FullDrain(_)
                 | Answer::Definition(_)
@@ -1729,6 +1744,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::Definition(_)
@@ -1785,6 +1801,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::Definition(_)
@@ -1837,6 +1854,7 @@ impl Facts {
             | Answer::StringReference(_)
             | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
+            | Answer::RecordFields(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)
             | Answer::Definition(_)

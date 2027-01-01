@@ -32,13 +32,13 @@ fn asks_for_resolved_redundancy_before_reporting() {
     let source = "struct Point { x: u8, y: u8 } fn check(p: Point) { let Point { x, y, .. } = p; }";
     let sites = sites(source);
     let ask = sites.first().map(Site::ask);
-    assert!(ask.is_some_and(|ask| ask.want == Want::RedundantRecordRest));
+    assert!(ask.is_some_and(|ask| ask.want == Want::RecordFields));
     if let (Some(site), Some(ask)) = (sites.first(), ask) {
         assert!(site.check(&Facts::default()).is_none());
         let facts = [Fact {
             ask,
             provenance: Provenance::Source,
-            answer: Answer::Holds(false),
+            answer: Answer::RecordFields(whippy_evidence::RecordFields::Required),
         }]
         .into_iter()
         .collect::<Facts>();
