@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     PrimaryMessage(String),
+    PlaceholderEdit(whippy_resolved_rules::SourceEdit),
     BindingPrimarySpans(Vec<TextRange>),
     MachineEditsWithPrimarySpans {
         primary_spans: Vec<TextRange>,
@@ -699,6 +700,23 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
                     candidates.extend(whippy_syntax_rules::double_negations::check(node));
                     candidates.extend(whippy_syntax_rules::default_union_representation::check(node));
+                    if let Some((candidate, replacement)) = whippy_syntax_rules::suspicious_xor_used_as_pow::check(node) {
+                        let edit = whippy_resolved_rules::SourceEdit { range: candidate.range, replacement };
+                        candidate_details.insert(candidates.len(), CandidateDetail::MaybeIncorrectEdits(vec![edit]));
+                        candidates.push(candidate);
+                    }
+                    if let Some((candidate, replacement)) = whippy_syntax_rules::string_lit_as_bytes::check(node) {
+                        let edit = whippy_resolved_rules::SourceEdit { range: candidate.range, replacement };
+                        candidate_details.insert(candidates.len(), CandidateDetail::MachineEditsWithRange(vec![edit]));
+                        candidates.push(candidate);
+                    }
+                    if ast::Fn::can_cast(node.kind()) {
+                        for (candidate, range, replacement) in whippy_syntax_rules::impl_trait_in_params::check(node) {
+                            let edit = whippy_resolved_rules::SourceEdit { range, replacement };
+                            candidate_details.insert(candidates.len(), CandidateDetail::PlaceholderEdit(edit));
+                            candidates.push(candidate);
+                        }
+                    }
                     candidates.extend(whippy_syntax_rules::question_mark_used::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
                     if let Some(site) = whippy_syntax_rules::special_module_name::lower(node) {

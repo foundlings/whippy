@@ -26,5 +26,10 @@ fn retains_integer_suffixes() {
         .syntax()
         .descendants()
         .find_map(|node| super::check(&node));
-    assert_eq!(finding.map(|(_, replacement)| replacement.as_str()), Some("2u32.pow(5u32)"));
+    assert_eq!(
+        finding
+            .as_ref()
+            .map(|(_, replacement)| replacement.as_str()),
+        Some("2u32.pow(5u32)")
+    );
 }

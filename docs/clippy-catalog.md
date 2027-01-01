@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 731 partial, 0 unsupported and 101 untracked.
+Of 832 driver lints, 0 are exact, 734 partial, 0 unsupported and 98 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -224,7 +224,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::ignore_without_reason` | allow | clippy::pedantic | partial |
 | `clippy::ignored_unit_patterns` | allow | clippy::pedantic | untracked |
 | `clippy::impl_hash_borrow_with_str_and_bytes` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::impl_trait_in_params` | allow | clippy::restriction | untracked |
+| `clippy::impl_trait_in_params` | allow | clippy::restriction | partial |
 | `clippy::implicit_clone` | allow | clippy::pedantic | partial |
 | `clippy::implicit_hasher` | allow | clippy::pedantic | untracked |
 | `clippy::implicit_return` | allow | clippy::restriction | partial |
@@ -671,7 +671,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::string_add_assign` | allow | clippy::pedantic | partial |
 | `clippy::string_extend_chars` | warn | clippy::default, clippy::style | partial |
 | `clippy::string_from_utf8_as_bytes` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::string_lit_as_bytes` | allow | clippy::nursery | untracked |
+| `clippy::string_lit_as_bytes` | allow | clippy::nursery | partial |
 | `clippy::string_lit_chars_any` | allow | clippy::restriction | untracked |
 | `clippy::string_slice` | allow | clippy::restriction | partial |
 | `clippy::strlen_on_c_strings` | warn | clippy::complexity, clippy::default | partial |
@@ -690,7 +690,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::suspicious_splitn` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::suspicious_to_owned` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::suspicious_unary_op_formatting` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::suspicious_xor_used_as_pow` | allow | clippy::restriction | untracked |
+| `clippy::suspicious_xor_used_as_pow` | allow | clippy::restriction | partial |
 | `clippy::swap_ptr_to_ref` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::swap_with_temporary` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::tabs_in_doc_comments` | warn | clippy::default, clippy::style | partial |

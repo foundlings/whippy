@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, AstToken, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -10,7 +10,10 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<(Candidate, String)> {
     let binary = ast::BinExpr::cast(node.clone())?;
-    if !matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(ast::ArithOp::BitXor))) {
+    if !matches!(
+        binary.op_kind(),
+        Some(ast::BinaryOp::ArithOp(ast::ArithOp::BitXor))
+    ) {
         return None;
     }
     let left = integer_literal(binary.lhs()?)?;
@@ -18,7 +21,11 @@ pub fn check(node: &SyntaxNode) -> Option<(Candidate, String)> {
     if right.radix() != ast::Radix::Decimal {
         return None;
     }
-    let replacement = format!("{}.pow({})", rendered_integer(&left)?, rendered_integer(&right)?);
+    let replacement = format!(
+        "{}.pow({})",
+        rendered_integer(&left)?,
+        rendered_integer(&right)?
+    );
     Some((
         Candidate {
             lint: &LINT,
@@ -38,7 +45,7 @@ fn integer_literal(mut expression: ast::Expr) -> Option<ast::IntNumber> {
                     return None;
                 };
                 return Some(number);
-            }
+            },
             _ => return None,
         }
     }
