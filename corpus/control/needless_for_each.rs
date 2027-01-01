@@ -34,6 +34,15 @@ fn quiet(values: Vec<i32>) {
     values.iter().for_each(|value| { for _ in 0..1 { if *value == 0 { return; } } });
 }
 
+fn unfixable(mut count: i32) {
+    let values = Vec::<i32>::new();
+    values.iter().for_each(|value| {
+        if *value == 10 { return; } else { let _ = value; }
+    });
+    [].iter().for_each(move |_: &i32| { count += 1; });
+    [1i32].iter().for_each(move |_: &i32| { count += 1; });
+}
+
 fn make_values() -> Vec<i32> { Vec::new() }
 fn consume(_: &i32) {}
 fn main() {}
