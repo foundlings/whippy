@@ -364,6 +364,7 @@ pub mod string_extend_chars;
 pub mod string_from_utf8_as_bytes;
 pub mod sliced_string_as_bytes;
 pub mod trim_split_whitespace;
+pub mod trim_split_at_newline;
 pub mod suspicious_splitn;
 pub mod needless_splitn;
 pub mod manual_split_once;

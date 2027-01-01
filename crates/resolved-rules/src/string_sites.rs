@@ -201,6 +201,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
             ],
             "find" | "split" | "splitn" | "rsplit" | "rsplitn" | "trim_matches"
             | "trim_start_matches" | "trim_end_matches" => vec![
+                crate::trim_split_at_newline::lower(&call),
                 crate::manual_pattern_char_comparison::lower(&call),
                 crate::suspicious_splitn::lower(node),
             ],
