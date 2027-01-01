@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Volatile access and collection defaults
+
+PRs #1190 and #1191 preserve all 9,109 previous indexed matches.
+Run `python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,117 matches, 1,321 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` verifies 689 partial lints,
+143 untracked and zero exact.
+
+`python3 scripts/check-volatile-composites.py` compares eight accesses and
+served edits against clean scans. Coverage is limited to concrete repr(C)
+records with multiple integer fields. Six indexed sites remain.
+`python3 scripts/check-needless-collect.py` checks 14 consumers and six
+level settings. Next check the style selector (#1188) and default group
+membership (#1189).
+
 ### Iterator filters and lifetime declarations
 
 PRs #1184 and #1185 recovered five lifetime declarations, ten Option filters
@@ -14,8 +29,7 @@ wrong levels or failed inputs. All 9,082 previous matches survived.
 `python3 scripts/check-filter-lifetime.py` compares spans, messages,
 levels, suggestions and served edit reversals against independent controls.
 The flatten suggestions carry HasPlaceholders. General closure bodies and
-macro expansions remain unchecked. Qew `0478byy0k` tracks an independent
-needless_collect default-level mismatch.
+macro expansions remain unchecked.
 
 ### Integer annotations and const functions
 
