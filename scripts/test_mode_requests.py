@@ -8,17 +8,18 @@ from mode_requests import check_reply
 def example(extended, mode="normal"):
     end, name = {"normal": (83, "unwrap"), "test": (89, "expect")}[mode]
     fields = [
-        (74, "type", {"type": {"adt": {"origin": "builtin", "path": "option::Option",
+        (64, 66, "builtin_type_path", {"listed": None}),
+        (69, 74, "type", {"type": {"adt": {"origin": "builtin", "path": "option::Option",
                                        "arguments": [{"integer": "u8"}]}}}),
-        (end, "definition", {"definition": {"method": {
+        (69, end, "definition", {"definition": {"method": {
             "owner": {"kind": "inherent", "origin": "builtin", "path": "option::Option"},
             "name": name}}}),
-        (end, "literal_extraction", {"holds": False}),
+        (69, end, "literal_extraction", {"holds": False}),
     ]
     if extended:
-        fields.append((end, "type", {"type": {"integer": "u8"}}))
-    facts = [{"ask": {"span": {"start": 69, "end": stop}, "want": want},
-              "provenance": "source", "answer": answer} for stop, want, answer in fields]
+        fields.append((69, end, "type", {"type": {"integer": "u8"}}))
+    facts = [{"ask": {"span": {"start": start, "end": stop}, "want": want},
+              "provenance": "source", "answer": answer} for start, stop, want, answer in fields]
     return ({"unit": {"mode": mode}, "asks": [copy.deepcopy(f["ask"]) for f in facts]},
             {"status": "facts", "facts": facts})
 
@@ -39,8 +40,8 @@ class ModeReplies(unittest.TestCase):
             facts.reverse()
 
         def missing(query, facts):
-            del query["asks"][2]
-            del facts[2]
+            del query["asks"][3]
+            del facts[3]
 
         for mutate in [duplicate, reorder, missing]:
             query, reply = example(True)
@@ -50,6 +51,7 @@ class ModeReplies(unittest.TestCase):
 
     def test_reject_wrong_span_provenance_method_value_or_missing_return(self):
         for index, replacement in enumerate([
+                {"answer": {"listed": "u8"}},
                 {"answer": {"type": {"integer": "u8"}}},
                 {"answer": {"definition": {"method": {"name": "expect"}}}},
                 {"answer": {"holds": True}},
@@ -63,10 +65,10 @@ class ModeReplies(unittest.TestCase):
             check_reply("missing return", query, reply, extended=True)
         for replacement in [{"provenance": "expansion"}, {"ask": query["asks"][0]}]:
             wrong = copy.deepcopy(reply)
-            wrong["facts"][1].update(replacement)
+            wrong["facts"][2].update(replacement)
             with self.assertRaises(ValueError):
                 check_reply("misplaced", query, wrong, extended=False)
-        query["asks"][1]["span"]["end"] = 83
-        reply["facts"][1]["ask"]["span"]["end"] = 83
+        query["asks"][2]["span"]["end"] = 83
+        reply["facts"][2]["ask"]["span"]["end"] = 83
         with self.assertRaises(ValueError):
             check_reply("wrong mode span", query, reply, extended=False)
