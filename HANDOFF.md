@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Record patterns and visible fields
+
+PRs #1386, #1387 and #1388 add 12 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,677 matches, 761 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 753 partial lints, 79 untracked and zero exact.
+
+- `python3 scripts/check-bound-record.py` checks exhaustive record bindings.
+- `python3 scripts/check-accessible-record.py` checks field order, hidden fields and assignment.
+- `PYTHONPATH=scripts python3 -m unittest test_ui_scan` checks isolated helper imports.
+
+Generated patterns and unresolved external definitions remain incomplete.
+
 ### Direct and forwarded environment lookups
 
 PRs #1381 and #1382 cover five original option_env cases with exact primary spans and messages.

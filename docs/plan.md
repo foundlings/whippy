@@ -81,6 +81,9 @@
 - [x] #1376, PR #1378, Qew `047966z5h`. Recognize indexed integer vector sums.
 - [x] #1379, PR #1381, Qew `04797fna7`. Match direct option_env diagnostics.
 - [x] #1380, PR #1382, Qew `04797fw5e`. Validate forwarded option_env calls.
+- [x] #1383, PR #1386, Qew `04798c501`. Remove rest tokens in fully bound structures.
+- [x] #1385, PR #1387, Qew `04798cm7n`. Isolate the non-exhaustive record helper.
+- [x] #1384, PR #1388, Qew `04798cd4c`. Name omitted accessible fields.
 
 ## Result branches and floating-point expressions
 

@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 700 names are registered in this build
-and 49 are untracked. Untracked names account for 269
+749 distinct Clippy names. 702 names are registered in this build
+and 47 are untracked. Untracked names account for 257
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,665 | 0 | 773 | 0 | 0 |
+| 9,677 | 0 | 761 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -45,7 +45,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `1 findings` | 34 |
+| `1 findings` | 38 |
 
 ## Sources with omitted requirements
 
@@ -84,11 +84,11 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unanswered` | 249 |
+| `unanswered` | 247 |
 | `unchecked_expectation` | 166 |
-| `untracked` | 88 |
+| `untracked` | 86 |
 | `unexpanded` | 72 |
-| `declared_features` | 34 |
+| `declared_features` | 38 |
 | `unavailable` | 1 |
 
 ## Occurrences by lint
@@ -632,8 +632,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::replace_box` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::repr_packed_without_abi` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::reserve_after_initialization` | yes | 3 | 0 | 0 | 0 | 0 |
-| `clippy::rest_pat_in_fully_bound_structs` | no | 0 | 0 | 3 | 0 | 0 |
-| `clippy::rest_pattern_accessible_field` | no | 0 | 0 | 9 | 0 | 0 |
+| `clippy::rest_pat_in_fully_bound_structs` | yes | 3 | 0 | 0 | 0 | 0 |
+| `clippy::rest_pattern_accessible_field` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::result_filter_map` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::result_large_err` | yes | 12 | 0 | 4 | 0 | 0 |
 | `clippy::result_map_or_into_option` | yes | 4 | 0 | 0 | 0 | 0 |
