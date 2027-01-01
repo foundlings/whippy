@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast::HasAttrs, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
