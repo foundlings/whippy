@@ -96,6 +96,8 @@
 - [x] #1406, PR #1408, Qew `0479de1a1`. Check explicit Clone implementations on Copy types.
 - [x] #1409, PR #1411, Qew `0479ecnax`. Check range loops over named arrays and tuple fields.
 - [x] #1410, PR #1412, Qew `0479ed030`. Check conditional assignments following local declarations.
+- [x] #1413, PR #1415, Qew `0479fko6h`. Check small boxed returns.
+- [x] #1414, PR #1416, Qew `0479fkx4t`. Check reference bindings that add a reference.
 
 ## Result branches and floating-point expressions
 
