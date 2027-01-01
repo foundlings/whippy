@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Panic and assertion macros
+
+PRs #1300, #1301 and #1302 add 14 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks the recorded replay with
+9,529 matches, 909 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 728 partial lints,
+104 untracked and zero exact.
+
+- `python3 scripts/check-panic-macros.py` compares direct, qualified and aliased calls.
+- `python3 scripts/check-assert-messages.py` checks assertion arity and supplied messages.
+- `python3 scripts/check-result-panics.py` checks one diagnostic per Result function.
+
 ### Byte orders, float loops, elapsed time and forgotten values
 
 PRs #1293, #1294, #1295 and #1296 add 22 indexed matches.

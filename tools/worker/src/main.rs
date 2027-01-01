@@ -166,6 +166,7 @@ mod iter_with_drain;
 mod while_float;
 mod manual_instant_elapsed;
 mod mem_forget;
+mod panic_in_result_fn;
 mod explicit_deref_method;
 mod borrowed_loop_adapter;
 mod opaque_tail_ownership;

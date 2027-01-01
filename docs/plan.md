@@ -38,6 +38,9 @@
 - [x] #1290, PR #1295, Qew `0478u854h`. Prefer elapsed for standard instants.
 - [x] #1291, PR #1296, Qew `0478u8ced`. Report forgotten values needing drop.
 - [x] #1292, PR #1296, Qew `0478uej96`. Preserve permitted byte-order alternatives.
+- [x] #1297, PR #1300, Qew `0478vo86m`. Detect standard unimplemented and unreachable macros.
+- [x] #1298, PR #1301, Qew `0478vogfw`. Check assertion messages outside tests.
+- [x] #1299, PR #1302, Qew `0478voodx`. Identify panics inside Result functions.
 
 ## Result branches and floating-point expressions
 

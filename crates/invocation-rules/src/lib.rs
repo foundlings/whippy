@@ -28,6 +28,9 @@ pub mod print_in_format_impl;
 pub mod println_empty_string;
 pub mod recursive_format_impl;
 pub mod to_string_in_format_args;
+pub mod unimplemented;
+pub mod unreachable;
+pub mod missing_assert_message;
 pub mod todo;
 pub mod uninlined_format_args;
 pub mod unnecessary_debug_formatting;
@@ -52,6 +55,7 @@ pub struct Invocation {
     pub written_matches: bool,
     output: Option<Box<output_format::Output>>,
     written: Option<format_calls::Written>,
+    pub(crate) assertion_arity: Option<usize>,
     trailing_comma: Option<TextRange>,
 }
 
@@ -170,6 +174,17 @@ impl Invocation {
                 .and_then(|path| path.segment())
                 .and_then(|segment| segment.name_ref())
                 .is_some_and(|name| name.text() == "matches"),
+            assertion_arity: call
+                .path()
+                .and_then(|path| path.segment()?.name_ref())
+                .filter(|name| missing_assert_message::NAMES.contains(&name.text()))
+                .and_then(|_| parse())
+                .and_then(|parsed| {
+                    parsed
+                        .arguments
+                        .template()
+                        .map(|_| 1 + parsed.arguments.args().count())
+                }),
             output: output_format::Output::lower(&call, parse),
             written: format_calls::Written::lower(&call, edition, wrappers, parse),
             trailing_comma: unnecessary_trailing_comma::lower(&call),
@@ -263,6 +278,12 @@ pub enum Target {
 pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Vec<&'static str> {
     [
         (&panic::LINT, panic::NAMES.as_slice()),
+        (&unimplemented::LINT, unimplemented::NAMES.as_slice()),
+        (&unreachable::LINT, unreachable::NAMES.as_slice()),
+        (
+            &missing_assert_message::LINT,
+            missing_assert_message::NAMES.as_slice(),
+        ),
         (&todo::LINT, todo::NAMES.as_slice()),
         (&dbg_macro::LINT, dbg_macro::NAMES.as_slice()),
         (&print_stdout::LINT, print_stdout::NAMES.as_slice()),
@@ -357,6 +378,9 @@ pub fn direct(
     };
     [
         panic::check(invocation, origin, path, settings, target),
+        unimplemented::check(invocation, origin, path),
+        unreachable::check(invocation, origin, path),
+        missing_assert_message::check(invocation, origin, path, target),
         todo::check(invocation, origin, path),
         dbg_macro::check(invocation, origin, path, settings, target),
         print_stdout::check(invocation, origin, path, settings, target),
@@ -390,6 +414,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         written_matches: false,
         output: None,
         written: None,
+        assertion_arity: None,
         trailing_comma: None,
     }
 }

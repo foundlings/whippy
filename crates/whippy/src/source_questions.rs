@@ -755,6 +755,9 @@ impl<'a> Active<'a> {
                         || enabled(&whippy_method_rules::expect_used::LINT)));
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::unimplemented::LINT)
+                || enabled(&whippy_invocation_rules::unreachable::LINT)
+                || enabled(&whippy_invocation_rules::missing_assert_message::LINT)
                 || enabled(&whippy_invocation_rules::todo::LINT)
                 || enabled(&whippy_invocation_rules::dbg_macro::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
@@ -2013,6 +2016,14 @@ impl<'a> Active<'a> {
                 .iter()
                 .filter(|s| {
                     every || self.enabled(s.range, &whippy_resolved_rules::mem_forget::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.panic_in_result_fn_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::panic_in_result_fn::LINT)
                 })
                 .map(|s| s.question()),
         );

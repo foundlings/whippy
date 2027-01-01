@@ -106,6 +106,9 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
+                    || name == whippy_invocation_rules::unimplemented::LINT.name
+                    || name == whippy_invocation_rules::unreachable::LINT.name
+                    || name == whippy_invocation_rules::missing_assert_message::LINT.name
                     || name == whippy_invocation_rules::manual_assert_eq::LINT.name
                     || name == whippy_syntax_rules::field_scoped_visibility_modifiers::LINT.name
                     || name == whippy_resolved_rules::copy_iterator::LINT.name
@@ -1072,6 +1075,22 @@ pub(crate) fn append<'a>(
             for site in &file.mem_forget_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::mem_forget::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.panic_in_result_fn_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::panic_in_result_fn::LINT)
                 {
                     if let Some(candidate) = site.check(facts) {
                         emit(

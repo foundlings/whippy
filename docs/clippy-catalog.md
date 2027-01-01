@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 724 partial, 0 unsupported and 108 untracked.
+Of 832 driver lints, 0 are exact, 728 partial, 0 unsupported and 104 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -415,7 +415,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::mismatching_type_param_order` | allow | clippy::pedantic | partial |
 | `clippy::misnamed_getters` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::misrefactored_assign_op` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::missing_assert_message` | allow | clippy::restriction | untracked |
+| `clippy::missing_assert_message` | allow | clippy::restriction | partial |
 | `clippy::missing_asserts_for_indexing` | allow | clippy::restriction | partial |
 | `clippy::missing_const_for_fn` | allow | clippy::nursery | partial |
 | `clippy::missing_const_for_thread_local` | warn | clippy::default, clippy::perf | partial |
@@ -531,7 +531,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::overly_complex_bool_expr` | allow | clippy::pedantic | partial |
 | `clippy::owned_cow` | warn | clippy::default, clippy::style | partial |
 | `clippy::panic` | allow | clippy::restriction | partial |
-| `clippy::panic_in_result_fn` | allow | clippy::restriction | untracked |
+| `clippy::panic_in_result_fn` | allow | clippy::restriction | partial |
 | `clippy::panicking_overflow_checks` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::panicking_unwrap` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::partial_pub_fields` | allow | clippy::restriction | untracked |
@@ -729,7 +729,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unconditional_recursion` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | partial |
 | `clippy::unicode_not_nfc` | allow | clippy::pedantic | partial |
-| `clippy::unimplemented` | allow | clippy::restriction | untracked |
+| `clippy::unimplemented` | allow | clippy::restriction | partial |
 | `clippy::uninhabited_references` | allow | clippy::nursery | untracked |
 | `clippy::uninit_assumed_init` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::uninit_vec` | deny | clippy::correctness, clippy::default | partial |
@@ -776,7 +776,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unneeded_struct_pattern` | warn | clippy::default, clippy::style | partial |
 | `clippy::unneeded_wildcard_pattern` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unnested_or_patterns` | allow | clippy::pedantic | partial |
-| `clippy::unreachable` | allow | clippy::restriction | untracked |
+| `clippy::unreachable` | allow | clippy::restriction | partial |
 | `clippy::unreadable_literal` | allow | clippy::pedantic | partial |
 | `clippy::unsafe_derive_deserialize` | allow | clippy::pedantic | untracked |
 | `clippy::unsafe_removed_from_name` | warn | clippy::default, clippy::style | partial |
