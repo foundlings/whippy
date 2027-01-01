@@ -18,6 +18,7 @@ pub enum Site {
     Length(len_zero::Site),
     FirstThenCheck(unnecessary_first_then_check::Site),
     GetThenCheck(unnecessary_get_then_check::Site),
+    SetContainsOrInsert(whippy_resolved_rules::set_contains_or_insert::Site),
     MinMax(unnecessary_min_or_max::Site),
     SortBy(whippy_resolved_rules::unnecessary_sort_by::Site),
     MapEntry(whippy_resolved_rules::map_entry::Site),
@@ -108,11 +109,15 @@ impl Site {
                     .map(Self::DefaultIterEmpty),
             );
         } else if ast::IfExpr::can_cast(node.kind()) {
-            sites.extend(
-                whippy_resolved_rules::manual_pop_if::Site::lower(node).map(Self::ManualPopIf),
-            );
             let branch = ast::IfExpr::cast(node.clone());
             if let Some(branch) = branch {
+                sites.extend(
+                    whippy_resolved_rules::set_contains_or_insert::Site::lower(&branch)
+                        .map(Self::SetContainsOrInsert),
+                );
+                sites.extend(
+                    whippy_resolved_rules::manual_pop_if::Site::lower(node).map(Self::ManualPopIf),
+                );
                 sites.extend(
                     whippy_resolved_rules::map_entry::Site::lower(&branch).map(Self::MapEntry),
                 );
@@ -198,6 +203,10 @@ impl Site {
             Self::Length(site) => (site.range, &len_zero::LINT),
             Self::FirstThenCheck(site) => (site.range, &unnecessary_first_then_check::LINT),
             Self::GetThenCheck(site) => (site.range, &unnecessary_get_then_check::LINT),
+            Self::SetContainsOrInsert(site) => (
+                site.ranges[0],
+                &whippy_resolved_rules::set_contains_or_insert::LINT,
+            ),
             Self::MinMax(site) => (site.range, &unnecessary_min_or_max::LINT),
             Self::SortBy(site) => (
                 site.range,
@@ -266,6 +275,7 @@ impl Site {
             Self::Length(site) => asks.extend(site.asks(configured, manifest)),
             Self::FirstThenCheck(site) => asks.extend(site.asks()),
             Self::GetThenCheck(site) => asks.extend(site.asks()),
+            Self::SetContainsOrInsert(site) => asks.extend(site.asks()),
             Self::MinMax(site) => asks.extend(site.asks()),
             Self::SortBy(site) => asks.push(site.ask()),
             Self::MapEntry(site) => site.asks(asks),
@@ -311,6 +321,7 @@ impl Site {
             Self::Length(site) => site.check(facts, configured, manifest),
             Self::FirstThenCheck(site) => site.check(facts),
             Self::GetThenCheck(site) => site.check(facts),
+            Self::SetContainsOrInsert(site) => site.check(facts),
             Self::MinMax(site) => site.check(facts),
             Self::SortBy(site) => site.check(facts),
             Self::MapEntry(site) => site.check(facts),

@@ -291,6 +291,7 @@ pub mod get_last_with_len;
 pub mod len_zero;
 pub mod unnecessary_first_then_check;
 pub mod unnecessary_get_then_check;
+pub mod set_contains_or_insert;
 pub mod unnecessary_min_or_max;
 pub mod absurd_extreme_comparisons;
 pub mod checked_conversions;
