@@ -87,29 +87,48 @@ fn same_derive_owner(sema: &Sema<'_>, file: HirFileId, target: Struct) -> Result
     Ok(owner == target)
 }
 
-fn no_active_uses<'db>(
+enum Uses {
+    Active,
+    InternalOnly,
+    CfgDisabled,
+}
+
+fn uses<'db>(
     sema: &Sema<'db>,
     definition: IdeDefinition<'db>,
     target: Struct,
     source: &SourceFile,
     span: Span,
-) -> Result<bool, Reason> {
+) -> Result<Uses, Reason> {
     let current_file = sema.original_range(source.syntax()).file_id;
     let range = ra_ap_syntax::TextRange::new(span.start.into(), span.end.into());
-    let mut result = Ok(true);
+    let mut result = Ok(Uses::InternalOnly);
     definition.usages(sema).search(&mut |file, reference| {
         if file == current_file && reference.range == range {
             return false;
         }
-        result = match reference.name.syntax().into_node() {
+        let internal = match reference.name.syntax().into_node() {
             Some(node) => match sema.hir_file_for(&node) {
                 file @ HirFileId::MacroFile(_) => same_derive_owner(sema, file, target),
-                HirFileId::FileId(_) if cfg_disabled(sema, &node, target) => Ok(true),
+                HirFileId::FileId(_) if cfg_disabled(sema, &node, target) => {
+                    result = Ok(Uses::CfgDisabled);
+                    return false;
+                },
                 HirFileId::FileId(_) => same_impl_owner(sema, &node, target),
             },
             None => Err(Reason::Unresolved),
         };
-        !matches!(result, Ok(true))
+        match internal {
+            Ok(true) => false,
+            Ok(false) => {
+                result = Ok(Uses::Active);
+                true
+            },
+            Err(reason) => {
+                result = Err(reason);
+                true
+            },
+        }
     });
     result
 }
@@ -136,13 +155,14 @@ fn struct_is_dormant(
     {
         return Ok(false);
     }
-    no_active_uses(
+    let references = uses(
         sema,
         IdeDefinition::Adt(Adt::Struct(structure)),
         structure,
         source,
         span,
-    )
+    )?;
+    Ok(matches!(references, Uses::CfgDisabled))
 }
 
 fn inherent_method(
@@ -215,13 +235,14 @@ fn inherent_method(
     {
         return Ok(false);
     }
-    no_active_uses(
+    let references = uses(
         sema,
         IdeDefinition::Function(function),
         structure,
         source,
         span,
-    )
+    )?;
+    Ok(!matches!(references, Uses::Active))
 }
 
 pub(crate) fn of(

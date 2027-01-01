@@ -14,12 +14,15 @@ verification passed.
 
 ### Dormant tuple items
 
-Qew `0477tt2g4` matched the original rustc controls for a dormant tuple
+PR #1135, Qew `0477tt2g4`, matched the original rustc controls for a dormant tuple
 struct and private method, including builtin derives, an inline method,
 cfg activation and served reversal. The checksum-verified memchr 2.8.4
 comparison now matches 152 diagnostics in both feature modes,
 with zero missing or extra diagnostics. Nine edit parts still differ.
-Indexed replay and the default gate remain pending.
+Requiring a resolved cfg-disabled reference preserved all 8,904 indexed
+Clippy matches and kept every non-indexed diagnostic count unchanged.
+The default gate passed. Qew `0477xvc3g` and `0477xvj8u` track the
+remaining memchr edits for `collapsible_if` and `identity_op`.
 
 PR #1127 joins #1128. `python3 scripts/check-empty-enums.py` matched
 exact pinned spans and levels for written empty enums. `python3
