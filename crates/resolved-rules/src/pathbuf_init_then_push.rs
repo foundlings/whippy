@@ -30,9 +30,10 @@ impl Site {
         }
         if [node, next.syntax()].into_iter().any(|stmt| {
             stmt.descendants().filter_map(ast::Attr::cast).any(|attr| {
-                attr.path().is_some_and(|path| {
-                    path.syntax().text() == "cfg" || path.syntax().text() == "cfg_attr"
-                })
+                matches!(
+                    attr.meta(),
+                    Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
+                )
             })
         }) {
             return None;

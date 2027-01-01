@@ -34,6 +34,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         }
         if node
             .ancestors()
+            .skip(1)
             .take_while(|a| a != body.syntax())
             .any(|a| ast::ClosureExpr::can_cast(a.kind()) || ast::Item::can_cast(a.kind()))
         {
