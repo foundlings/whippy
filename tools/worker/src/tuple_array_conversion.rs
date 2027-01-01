@@ -20,6 +20,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let Some(first) = elements.first() else {
         return Ok(Answer::Holds(false));
     };
+    if matches!(first, ast::Expr::PathExpr(_)) {
+        return crate::tuple_array_bindings::matches(sema, &elements, &destination).map(Answer::Holds);
+    }
     let Some((base, first_index, source_is_tuple)) = projection(first) else {
         return Ok(Answer::Holds(false));
     };
@@ -70,7 +73,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
 
 fn written_elements(expression: &ast::Expr) -> Option<Vec<ast::Expr>> {
     match expression {
-        ast::Expr::ArrayExpr(array) => Some(array.elements().collect()),
+        ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => Some(array.exprs().collect()),
         ast::Expr::TupleExpr(tuple) => Some(tuple.fields().collect()),
         _ => None,
     }

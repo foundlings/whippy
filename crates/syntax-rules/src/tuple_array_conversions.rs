@@ -31,7 +31,7 @@ impl Site {
             return None;
         }
         let elements = match &expression {
-            ast::Expr::ArrayExpr(array) => array.elements().collect::<Vec<_>>(),
+            ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => array.exprs().collect::<Vec<_>>(),
             ast::Expr::TupleExpr(tuple) => tuple.fields().collect::<Vec<_>>(),
             _ => return None,
         };
@@ -39,6 +39,7 @@ impl Site {
             return None;
         }
         let first = elements.first()?;
+        if !elements.iter().all(|value| matches!(value, ast::Expr::PathExpr(_))) {
         let (base, first_index, tuple_source) = projection(first)?;
         if first_index != 0 || !matches!(base, ast::Expr::PathExpr(_)) {
             return None;
@@ -51,6 +52,7 @@ impl Site {
             {
                 return None;
             }
+        }
         }
         let range = expression.syntax().text_range();
         Some(Self {
@@ -98,7 +100,7 @@ impl Site {
 fn projection(expression: &ast::Expr) -> Option<(ast::Expr, usize, bool)> {
     match expression {
         ast::Expr::FieldExpr(field) => {
-            let index = field.name_ref()?.syntax().text().parse::<usize>().ok()?;
+            let index = field.name_ref()?.text().parse::<usize>().ok()?;
             Some((field.expr()?, index, true))
         },
         ast::Expr::IndexExpr(index) => {

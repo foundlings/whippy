@@ -61,6 +61,7 @@ mod clear_with_drain;
 mod manual_slice_fill;
 mod function_pointer_cast;
 mod function_item_cast;
+mod tuple_array_bindings;
 mod tuple_array_conversion;
 mod trait_result_cast;
 mod unnecessary_cast;

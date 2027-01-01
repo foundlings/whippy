@@ -14,7 +14,7 @@ fn span(source: &str, text: &str) -> anyhow::Result<Span> {
 
 #[test]
 fn accepts_equal_copy_direct_tuple_and_array_shapes() -> anyhow::Result<()> {
-    let source = "fn check(t: (u8, u8), a: &[u8; 2]) { let _ = [t.0, t.1]; let _ = (a[0], a[1]); }";
+    let source = "fn check(t: (u8, u8), a: &[u8; 2], v: Vec<u8>) { let _ = [t.0, t.1]; let _ = (a[0], a[1]); let _ = (v[0], v[1]); }";
     let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch");
     fs::create_dir_all(&scratch)?;
     let dir = tempfile::tempdir_in(scratch)?;
@@ -23,7 +23,7 @@ fn accepts_equal_copy_direct_tuple_and_array_shapes() -> anyhow::Result<()> {
     fs::write(root.join("Cargo.toml"), "[workspace]\n[package]\nname='control'\nversion='0.1.0'\nedition='2024'")?;
     fs::write(root.join("src/main.rs"), source)?;
     anyhow::ensure!(std::process::Command::new("cargo").args(["generate-lockfile", "--offline"]).current_dir(root).status()?.success());
-    let asks = ["[t.0, t.1]", "(a[0], a[1])"]
+    let asks = ["[t.0, t.1]", "(a[0], a[1])", "(v[0], v[1])"]
         .into_iter()
         .map(|text| Ok(Ask { span: span(source, text)?, want: Want::TupleArrayConversion }))
         .collect::<anyhow::Result<Vec<_>>>()?;
@@ -33,6 +33,6 @@ fn accepts_equal_copy_direct_tuple_and_array_shapes() -> anyhow::Result<()> {
         path: "src/main.rs".into(), digest: blake3::hash(source.as_bytes()), targets: Default::default(), asks,
     });
     let Response::Facts { facts } = reply else { anyhow::bail!("unexpected response: {reply:?}") };
-    anyhow::ensure!(facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>() == [Answer::Holds(true), Answer::Holds(true)]);
+    anyhow::ensure!(facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>() == [Answer::Holds(true), Answer::Holds(true), Answer::Holds(false)]);
     Ok(())
 }

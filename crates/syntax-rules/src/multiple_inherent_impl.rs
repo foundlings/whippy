@@ -1,7 +1,8 @@
 //! Written same-file multiple inherent implementation blocks for local types.
 use std::collections::{HashMap, HashSet};
 
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasAttrs, ast::HasName};
+use ra_ap_syntax::ast::HasTypeBounds;
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasAttrs, ast::HasName, ast::HasGenericParams, ast::HasGenericArgs};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 

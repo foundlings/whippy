@@ -8,6 +8,7 @@ from rule_controls import Finding, check, driver, edits, locations, package, req
 LINT = "clippy::tuple_array_conversions"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
 SOURCE = """#![warn(clippy::tuple_array_conversions)]
+fn main() {}
 fn check(t: (u8, u8), a: [u8; 2], borrowed: &[u8; 2], vec: Vec<u8>, three: [u8; 3]) {
     let _: [u8; 2] = [t.0, t.1];
     let _: (u8, u8) = (a[0], a[1]);

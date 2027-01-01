@@ -1,3 +1,4 @@
+use ra_ap_syntax::AstNode;
 use ra_ap_syntax::{Edition, SourceFile};
 
 fn findings(source: &str) -> Vec<String> {
@@ -45,4 +46,13 @@ fn honors_type_and_implementation_suppressions_and_ignores_trait_impls() {
         impl Marker for Value {}";
     let sites = findings(source);
     assert_eq!(sites.len(), 1);
+}
+
+#[test]
+fn counts_only_active_blocks_and_exact_suppressions() {
+    for attr in ["allow(clippy::all)", "allow(dead_code, reason = \"multiple_inherent_impl\")"] {
+        let source = format!("struct A; #[{attr}] impl A {{}} impl A {{}}");
+        assert_eq!(findings(&source).len(), 1);
+    }
+    assert!(findings("struct A; #[cfg(any())] impl A {} impl A {}").is_empty());
 }
