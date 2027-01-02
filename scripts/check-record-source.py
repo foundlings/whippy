@@ -32,6 +32,9 @@ fn quiet(first: std::ops::Range<u8>, second: std::ops::Range<u8>, custom: Bounds
     #[allow(clippy::unnecessary_struct_initialization)]
     let _quiet = first.start..first.end;
 }
+fn borrowed_temporary(range: std::ops::Range<u8>) {
+    let _value = &mut (range.start..range.end);
+}
 fn main() {}
 """
 EDITED = SOURCE.replace("span.start..span.end", "span")
