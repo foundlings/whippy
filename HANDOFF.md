@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Const suggestions for extern functions and constructors
+
+PRs #1500 and #1501 add eleven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,941 matches, 497 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-const-abi.py` checks ABI version thresholds and insertion points.
+- `python3 scripts/check-const-record.py` checks generic bounds and literal record fields.
+
+General const evaluation, complex bounds and arbitrary calls remain outside the verified coverage.
+
 ### Discarded unions and nested breaks
 
 PRs #1496 and #1497 add two indexed matches.
