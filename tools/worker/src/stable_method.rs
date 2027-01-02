@@ -1,6 +1,6 @@
 //! Stability metadata for resolved standard library methods.
 use ra_ap_hir::HasSource;
-use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasAttrs as _};
+use ra_ap_syntax::{AstNode, AstToken, SyntaxNode, ast, ast::HasAttrs as _};
 use whippy_evidence::Reason;
 
 use crate::extraction::Sema;
@@ -25,20 +25,20 @@ pub(crate) fn stability(
     node: &SyntaxNode,
     needs_const: bool,
 ) -> Result<Option<(String, String)>, Reason> {
-    let function = ast::Fn::cast(node.clone()).ok_or(Reason::NoNode)?;
+    let function = ast::AnyHasAttrs::cast(node.clone()).ok_or(Reason::NoNode)?;
     let selected = if needs_const {
         match find_attribute(&function, "rustc_const_stable")? {
             Some(stability) => Some(stability),
-            None => find_attribute(&function, "rustc_stable")?,
+            None => find_attribute(&function, "stable")?,
         }
     } else {
-        find_attribute(&function, "rustc_stable")?
+        find_attribute(&function, "stable")?
     };
     Ok(selected)
 }
 
 fn find_attribute(
-    function: &ast::Fn,
+    function: &ast::AnyHasAttrs,
     wanted: &str,
 ) -> Result<Option<(String, String)>, Reason> {
     for attribute in function.attrs() {
@@ -54,18 +54,23 @@ fn find_attribute(
             .syntax()
             .descendants_with_tokens()
             .filter_map(|element| element.into_token())
+            .filter(|token| !token.kind().is_trivia())
             .collect::<Vec<_>>();
         let mut feature = None;
         let mut since = None;
         for window in tokens.windows(3) {
-            if window[1].kind() != ra_ap_syntax::SyntaxKind::EQ {
+            let [key, eq, literal] = window else { continue };
+            if eq.kind() != ra_ap_syntax::SyntaxKind::EQ {
                 continue;
             }
-            let key = window[0].text();
-            let Some(value) = ast::String::cast(window[2].clone()) else {
+            let key = key.text();
+            let Some(value) = ast::String::cast(literal.clone()) else {
                 continue;
             };
-            let value = value.value().map_err(|_escape| Reason::InvalidLiteral)?;
+            let value = value
+                .value()
+                .map_err(|_escape| Reason::InvalidLiteral)?
+                .into_owned();
             match key {
                 "feature" => feature = Some(value),
                 "since" => since = Some(value),
@@ -79,3 +84,7 @@ fn find_attribute(
     }
     Ok(None)
 }
+
+#[cfg(test)]
+#[path = "tests/stable_method.rs"]
+mod tests;
