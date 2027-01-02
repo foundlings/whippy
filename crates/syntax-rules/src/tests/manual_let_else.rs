@@ -79,7 +79,10 @@ fn checks_selective(source: &str, never_snippets: &[&str]) -> bool {
         return false;
     };
     let facts = site.questions().map(|ask| {
-        let expression = source.get(ask.span.start as usize..ask.span.end as usize);
+        let expression = source.get(
+            usize::from(ra_ap_syntax::TextSize::from(ask.span.start))
+                ..usize::from(ra_ap_syntax::TextSize::from(ask.span.end)),
+        );
         let answer = if expression.is_some_and(|text| never_snippets.contains(&text)) {
             Type::Never
         } else {
@@ -146,7 +149,7 @@ fn preserves_diverging_tail_after_normal_statement() {
 fn lowers_discarded_result_matches_with_diverging_fallbacks() {
     for fallback in ["unsafe { unreachable_unchecked() }", "'fail: { panic!() }"] {
         let source = format!(
-            "fn sample(value: Result<(), Error>) {{ _ = match value {{ Ok(()) => (), Err(_) => {fallback} }}; }}"
+            "fn sample(value: Result<i32, Error>) {{ _ = match value {{ Ok(x) => x, Err(_) => {fallback} }}; }}"
         );
         let file = SourceFile::parse(&source, Edition::Edition2024);
         assert!(file.errors().is_empty());
@@ -157,33 +160,42 @@ fn lowers_discarded_result_matches_with_diverging_fallbacks() {
             .filter_map(|node| super::Binding::lower(&node))
             .collect::<Vec<_>>();
         assert_eq!(sites.len(), 1, "did not lower: {fallback}");
-        let site = &sites[0];
+        let [site] = sites.as_slice() else {
+            return;
+        };
         assert!(site.questions().any(|ask| {
-            source.get(ask.span.start as usize..ask.span.end as usize) == Some("Ok(())")
+            source.get(
+                usize::from(ra_ap_syntax::TextSize::from(ask.span.start))
+                    ..usize::from(ra_ap_syntax::TextSize::from(ask.span.end)),
+            ) == Some("Ok(x)")
         }));
         let facts = site.questions().map(|ask| Fact {
             ask,
-            answer: match ask.want {
-                whippy_evidence::Want::StandardVariant(_) => Answer::Holds(true),
-                _ => Answer::Type(Type::Never),
+            answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+                Answer::Holds(true)
+            } else {
+                assert_eq!(ask.want, whippy_evidence::Want::Type);
+                Answer::Type(Type::Never)
             },
             provenance: Provenance::Source,
         });
         let candidate = site.check(&Facts::from_iter(facts));
         assert!(candidate.is_some());
         assert_eq!(candidate.map(|candidate| candidate.range), Some(site.range));
-        assert!(source
-            .get(usize::from(site.range.start())..usize::from(site.range.end()))
-            .is_some_and(|text| text.starts_with("_ = match ") && text.ends_with("};")));
+        assert!(
+            source
+                .get(usize::from(site.range.start())..usize::from(site.range.end()))
+                .is_some_and(|text| text.starts_with("_ = match ") && text.ends_with('}'))
+        );
     }
 }
 
 #[test]
 fn rejects_non_identity_or_non_result_discarded_matches() {
     for source in [
-        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => 1, Err(_) => panic!() }; }",
-        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => (), Err(_) if ready() => panic!(), Err(_) => panic!() }; }",
-        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => (), Err(_) => 'fail: { break 'fail; panic!() } }; }",
+        "fn f(value: Result<i32, E>) { _ = match value { Ok(x) => 1, Err(_) => panic!() }; }",
+        "fn f(value: Result<i32, E>) { _ = match value { Ok(x) => x, Err(_) if ready() => panic!(), Err(_) => panic!() }; }",
+        "fn f(value: Result<i32, E>) { _ = match value { Ok(x) => x, Err(_) => 'fail: { break 'fail 0; panic!() } }; }",
     ] {
         let file = SourceFile::parse(source, Edition::Edition2024);
         assert!(file.errors().is_empty(), "invalid test source: {source}");
@@ -203,19 +215,24 @@ fn rejects_non_identity_or_non_result_discarded_matches() {
         };
         let facts = site.questions().map(|ask| Fact {
             ask,
-            answer: match ask.want {
-                whippy_evidence::Want::StandardVariant(_) => Answer::Holds(true),
-                _ => Answer::Type(Type::Integer("i32".to_owned())),
+            answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+                Answer::Holds(true)
+            } else {
+                assert_eq!(ask.want, whippy_evidence::Want::Type);
+                Answer::Type(Type::Integer("i32".to_owned()))
             },
             provenance: Provenance::Source,
         });
-        assert!(site.check(&Facts::from_iter(facts)).is_none(), "accepted nondiverging fallback: {source}");
+        assert!(
+            site.check(&Facts::from_iter(facts)).is_none(),
+            "accepted nondiverging fallback: {source}"
+        );
     }
 }
 
 #[test]
 fn custom_ok_and_err_names_need_standard_result_variant_evidence() {
-    let source = "enum Custom { Ok(()), Err(()) } fn f(value: Custom) { _ = match value { Ok(()) => (), Err(_) => panic!() }; }";
+    let source = "enum Custom { Ok(i32), Err(()) } fn f(value: Custom) { _ = match value { Ok(x) => x, Err(_) => panic!() }; }";
     let file = SourceFile::parse(source, Edition::Edition2024);
     assert!(file.errors().is_empty());
     let site = file
@@ -224,17 +241,38 @@ fn custom_ok_and_err_names_need_standard_result_variant_evidence() {
         .descendants()
         .filter_map(|node| super::Binding::lower(&node))
         .next();
-    assert!(site.is_some(), "custom variant names should lower for semantic checking");
+    assert!(
+        site.is_some(),
+        "custom variant names should lower for semantic checking"
+    );
     let Some(site) = site else {
         return;
     };
     let facts = site.questions().map(|ask| Fact {
         ask,
-        answer: match ask.want {
-            whippy_evidence::Want::StandardVariant(_) => Answer::Holds(false),
-            _ => Answer::Type(Type::Never),
+        answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+            Answer::Holds(false)
+        } else {
+            assert_eq!(ask.want, whippy_evidence::Want::Type);
+            Answer::Type(Type::Never)
         },
         provenance: Provenance::Source,
     });
     assert!(site.check(&Facts::from_iter(facts)).is_none());
+}
+
+#[test]
+fn constant_unit_arm_is_not_a_bound_payload() {
+    let tree = SourceFile::parse(
+        "fn f(r: Result<(), ()>) { _ = match r { Ok(()) => (), Err(_) => panic!() }; }",
+        Edition::Edition2024,
+    );
+    assert!(tree.errors().is_empty());
+    assert!(
+        !tree
+            .tree()
+            .syntax()
+            .descendants()
+            .any(|node| super::Binding::lower(&node).is_some())
+    );
 }
