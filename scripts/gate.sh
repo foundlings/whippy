@@ -252,6 +252,7 @@ nice -n 15 python3 scripts/check-layout.py
 nice -n 15 python3 scripts/check-numbers.py
 nice -n 15 python3 scripts/check-patterns.py
 nice -n 15 python3 scripts/check-write-only.py
+nice -n 15 python3 scripts/check-discarded-read.py
 nice -n 15 python3 scripts/check-array-matches.py
 nice -n 15 python3 scripts/check-print.py
 nice -n 15 python3 scripts/check-ranges.py
@@ -479,6 +480,7 @@ nice -n 15 python3 scripts/check-partial-ord-edits.py
 nice -n 15 python3 scripts/check-clone-from-edits.py
 nice -n 15 python3 scripts/check-format-push-string.py
 nice -n 15 python3 scripts/check-return-and-then.py
+nice -n 15 python3 scripts/check-break-return.py
 nice -n 15 python3 scripts/check-while-iterator-edit.py
 nice -n 15 python3 scripts/check-iter-over-hash-type.py
 nice -n 15 python3 scripts/check-if-then-some-else-none.py

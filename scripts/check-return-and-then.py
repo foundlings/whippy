@@ -14,17 +14,6 @@ NAMES = {LINT}
 SOURCE = Path("corpus/clippy/ui/return_and_then.rs").read_text()
 
 
-def selected(source):
-    marker = "    #[expect(clippy::never_loop)]"
-    if source.count(marker) != 1:
-        raise ValueError("pinned break-control marker changed")
-    return source.replace(
-        marker,
-        "    #[allow(clippy::return_and_then)]\n" + marker,
-        1,
-    )
-
-
 def reference(folder, source):
     path = folder / "main.rs"
     path.write_text(source)
@@ -81,7 +70,7 @@ def scan(root, source, expected, spans, clippy):
 
 
 def main():
-    before = selected(SOURCE)
+    before = SOURCE
     after = before.replace(
         "        opt.and_then(|n| test_opt_block(Some(n)))",
         "        { let result = opt.and_then(|n| test_opt_block(Some(n))); result }",
@@ -107,12 +96,12 @@ def main():
             pinned, spans = reference(folder, level_before)
             edited_pinned, edited_spans = reference(folder, level_after)
             require(
-                "14 indexed pinned return_and_then sites",
-                14,
+                "17 indexed pinned return_and_then sites",
+                17,
                 sum(locations(pinned).values()),
             )
             require(
-                "one-site pinned repair", 13, sum(locations(edited_pinned).values())
+                "one-site pinned repair", 16, sum(locations(edited_pinned).values())
             )
             if any(site.level != severity for site in locations(pinned)):
                 raise ValueError((level, locations(pinned)))
@@ -126,7 +115,7 @@ def main():
                     (level_before, original),
                     clippy=clippy,
                 )
-    print("14 pinned tail controls, both levels and both served profiles matched.")
+    print("17 pinned return controls, both levels and both served profiles matched.")
 
 
 if __name__ == "__main__":

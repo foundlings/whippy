@@ -47,3 +47,42 @@ fn emits_only_with_positive_semantic_evidence() {
         );
     }
 }
+
+#[test]
+fn lowers_immutable_literal_vector_query_sites() {
+    let source = SourceFile::parse(
+        "fn run() { let values = vec![1, 2, 3]; values.is_empty(); let scalar = 42; let other = make(); other.is_empty(); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| ast::LetStmt::cast(node).and_then(|statement| Site::lower(&statement)))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    assert_eq!(
+        sites.first().map(|site| site.ask().want),
+        Some(Want::CollectionWriteOnly)
+    );
+}
+
+#[test]
+fn keeps_mutable_option_insert_site_and_semantic_evidence_gate() {
+    let source = SourceFile::parse(
+        "fn run() { let mut value = Some(1); value.insert(2); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| ast::LetStmt::cast(node).and_then(|statement| Site::lower(&statement)))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.check(&Facts::default()).is_none())
+    );
+}

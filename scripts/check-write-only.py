@@ -8,7 +8,7 @@ from rule_controls import check, driver, edits, package, primary_ranges, require
 
 
 NAMES = {"clippy::collection_is_never_read"}
-POSITIVE_LINES = (*range(5, 15), 31)
+POSITIVE_LINES = (*range(5, 15), 18, 19, 31)
 SOURCE = """#![warn(clippy::collection_is_never_read)]
 #![allow(dead_code, unused_variables)]
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet, LinkedList, VecDeque};
@@ -54,8 +54,8 @@ fn main() {}
 def compare(folder, root, source, lines):
     ranges, suggestions = Counter(), Counter()
     reference = driver(folder, source, NAMES, primary_ranges=ranges, suggestions=suggestions)
-    # The driver also covers sort, reverse, vec! and a write inside a closure.
-    gaps = {17, 18, 19, 29}
+    # The driver also covers sort and a write inside a closure.
+    gaps = {17, 29}
     require("driver sites", Counter((*lines, *gaps)),
             Counter(site.line for site, _ in reference.elements()))
     require("driver edits", Counter(), suggestions)

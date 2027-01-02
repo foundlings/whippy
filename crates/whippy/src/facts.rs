@@ -886,9 +886,12 @@ impl File {
                                     _ => {},
                                 }
                             }
-                            return_and_then.extend(
-                                whippy_resolved_rules::return_and_then::Site::lower(node),
-                            );
+                            if let Some(mut site) = whippy_resolved_rules::return_and_then::Site::lower(node) {
+                                if let Some(edit) = site.take_break_replacement() {
+                                    fallback_edits.push(((whippy_resolved_rules::return_and_then::LINT.name, site.range), edit));
+                                }
+                                return_and_then.push(site);
+                            }
                             if let Some(site) =
                                 whippy_resolved_rules::or_fun_call::Site::lower(&call)
                             {
