@@ -48,3 +48,61 @@ fn beware_implicit_reads_and_transformed_or_nested_bindings() {
         assert!(lower(source).is_empty(), "{source}");
     }
 }
+
+#[test]
+fn local_integer_bindings_are_collected_only_when_syntactically_absent() {
+    use super::super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    let source = "fn f() { let unused = 7; let used = 8; consume(used); let _quiet = 9; }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let function = tree
+        .syntax()
+        .descendants()
+        .find_map(ast::Fn::cast)
+        .expect("function syntax");
+    let found = locals(function.syntax());
+    assert_eq!(found.len(), 1);
+    let range = found[0];
+    assert_eq!(source.get(usize::from(range.start())..usize::from(range.end())), Some("unused"));
+}
+
+#[test]
+fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings() {
+    use super::super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    for source in [
+        "fn f() { let value = 1; let value = 2; }",
+        "fn f() { let value = 1; let capture = || value; }",
+        "fn f() { let value = 1; dbg!(value); }",
+        "fn f() { #[cfg(any())] let value = 1; }",
+        "#[cfg(any())] fn f() { let value = 1; }",
+    ] {
+        let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+        let function = tree
+            .syntax()
+            .descendants()
+            .find_map(ast::Fn::cast)
+            .expect("function syntax");
+        assert!(locals(function.syntax()).is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn local_scan_is_scoped_to_each_function_and_integer_initializers() {
+    use super::super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    let source = "fn first() { let same = 1; let computed = 1 + 2; } fn second() { consume(same); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let found = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .flat_map(|function| locals(function.syntax()))
+        .collect::<Vec<_>>();
+    assert_eq!(found.len(), 1);
+    let range = found[0];
+    assert_eq!(source.get(usize::from(range.start())..usize::from(range.end())), Some("same"));
+}
