@@ -61,3 +61,45 @@ fn leaves_associated_bindings_and_projected_subjects_outside_scope() {
         .count();
     assert_eq!(sites, 0);
 }
+
+#[test]
+fn finds_matching_bounds_across_function_and_trait_lists() {
+    let source = SourceFile::parse(
+        "trait Item: Clone + Default { fn make() where Self: Default; fn copy() where Self: Clone + Default; fn other() where Self: Send; } trait Stream: Iterator<Item = u8> { fn extra() where Self: Iterator<Item = u8>; } trait AnyStream: Iterator { fn different() where Self: Iterator<Item = u16>; } fn repeat<T: Clone + Default>() where T: Clone, T: Default {} fn distinct<T: Clone>() where T: Default {}",
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::cross_list(&node))
+        .flatten()
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 6);
+    for site in &sites {
+        let question = site.question();
+        assert!(matches!(question.want, Want::RepeatedTraitBound(_)));
+        let facts = Facts::from_iter([Fact {
+            ask: question,
+            provenance: Provenance::Source,
+            answer: Answer::Holds(true),
+        }]);
+        assert!(site.check(&facts).is_some());
+    }
+}
+
+#[test]
+fn cross_list_sites_reject_distinct_and_mismatched_simple_bounds() {
+    let source = SourceFile::parse(
+        "trait Different: Clone { fn method() where Self: Send; } trait Mismatch: Iterator<Item = u8> { fn method() where Self: Iterator<Item = u16>; } fn distinct<T: Clone>() where T: Send {}",
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::cross_list(&node))
+        .flatten()
+        .collect::<Vec<_>>();
+    assert!(sites.is_empty());
+}
