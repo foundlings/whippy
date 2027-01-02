@@ -1,0 +1,17 @@
+[package]
+name = "whippy-conformance"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+extension = []
+
+[dependencies]
+stabby = { workspace = true, features = ["libloading"] }
+libloading = "0.9"
+whippy-lint-api = { path = "../../crates/lint-api" }
