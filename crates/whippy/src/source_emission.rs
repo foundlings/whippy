@@ -105,6 +105,11 @@ pub(crate) fn append<'a>(
             }
         }
         let source_site = |candidate: &whippy_candidate::Candidate| {
+            if candidate.lint.name == whippy_syntax_rules::wildcard_imports::LINT.name
+                && let Some(text) = file.wildcard_imports.local_edit(candidate.range)
+            {
+                return Site::SourceEdit(candidate.message, text);
+            }
             if candidate.lint.name == whippy_syntax_rules::suspicious_operation_groupings::LINT.name
                 && let Some(edit) = file
                     .expression_edits

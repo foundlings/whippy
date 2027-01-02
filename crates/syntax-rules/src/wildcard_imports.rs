@@ -43,20 +43,13 @@ pub struct Site {
     spelling: Spelling,
 }
 
-struct LocalSite {
-    range: TextRange,
-    function: TextRange,
-    module: String,
-    target: String,
-}
-
 #[derive(Default)]
 pub struct Imports {
     modules: Vec<Module>,
     references: Vec<Reference>,
     sites: Vec<Site>,
     ancestors: Vec<Ancestor>,
-    local_sites: Vec<LocalSite>,
+    local_sites: Vec<Ancestor>,
 }
 
 fn public_export(item: ast::Item) -> Option<String> {
@@ -98,26 +91,43 @@ impl Imports {
         let Some(tree) = import.use_tree() else {
             return;
         };
-        if tree.use_tree_list().is_some() {
-            let Some(function) = tree.syntax().ancestors().find_map(ast::Fn::cast) else {
-                return;
-            };
-            let Some(module) = tree.syntax().ancestors().find_map(ast::Module::cast) else {
-                return;
-            };
-            if import.visibility().is_some() {
+        if let Some(scope) = import.syntax().parent().and_then(ast::StmtList::cast) {
+            if let Some(list) = tree.use_tree_list() {
+                if !tree.path().is_some_and(|p| p.syntax().text() == "self") {
+                    return;
+                }
+                let Some(owner) = scope.syntax().ancestors().find_map(ast::ItemList::cast) else {
+                    return;
+                };
+                let leaves = list
+                    .use_trees()
+                    .filter_map(|child| local_leaf(&child, scope.syntax(), owner.syntax(), true))
+                    .collect::<Vec<_>>();
+                for leaf in &leaves {
+                    if leaf.calls.iter().any(|call| {
+                        leaves.iter().any(|other| {
+                            other.range != leaf.range
+                                && other.calls.iter().any(|sibling| sibling.span == call.span)
+                        })
+                    }) {
+                        return;
+                    }
+                }
+                self.local_sites.extend(leaves);
                 return;
             }
-            if let Some(prefix) = tree.path().map(|path| path.syntax().text().to_string()) {
-                Self::collect_local_leaves(
-                    &tree,
-                    &prefix,
-                    function.syntax().text_range(),
-                    module.name().map(|name| name.text().to_string()).unwrap_or_default(),
-                    &mut self.local_sites,
-                );
+            if tree.star_token().is_some()
+                && tree
+                    .path()
+                    .is_some_and(|p| p.syntax().text().to_string().contains(char::is_whitespace))
+            {
+                if let Some(root) = scope.syntax().ancestors().last()
+                    && let Some(site) = local_leaf(&tree, scope.syntax(), &root, false)
+                {
+                    self.local_sites.push(site);
+                }
+                return;
             }
-            return;
         }
         if tree.star_token().is_none() || tree.use_tree_list().is_some() {
             return;
@@ -125,12 +135,7 @@ impl Imports {
         let Some(path) = tree.path() else {
             return;
         };
-        let spelling: String = path
-            .syntax()
-            .text()
-            .chars()
-            .filter(|character| !character.is_whitespace())
-            .collect();
+        let spelling = path.syntax().text().to_string();
         if let Some(ancestor) = Ancestor::lower(&tree, &spelling) {
             self.ancestors.push(ancestor);
             return;
@@ -139,6 +144,7 @@ impl Imports {
         if module.is_empty()
             || module.contains("::")
             || module.contains("prelude")
+            || module.contains(char::is_whitespace)
         {
             return;
         }
@@ -154,34 +160,9 @@ impl Imports {
         });
     }
 
-    fn collect_local_leaves(
-        tree: &ast::UseTree,
-        prefix: &str,
-        function: TextRange,
-        module: String,
-        output: &mut Vec<LocalSite>,
-    ) {
-        if let Some(list) = tree.use_tree_list() {
-            for child in list.use_trees() {
-                let child_prefix = child
-                    .path()
-                    .map(|path| format!("{prefix}::{}", path.syntax().text()))
-                    .unwrap_or_else(|| prefix.to_owned());
-                Self::collect_local_leaves(&child, &child_prefix, function, module.clone(), output);
-            }
-        } else if tree.star_token().is_some() {
-            output.push(LocalSite {
-                range: tree.syntax().text_range(),
-                function,
-                module,
-                target: prefix.to_owned(),
-            });
-        }
-    }
-
     /// Collect matching uses only for files containing a candidate import.
     pub fn finish(&mut self, root: &SyntaxNode) {
-        if self.sites.is_empty() && self.local_sites.is_empty() {
+        if self.sites.is_empty() {
             return;
         }
         for node in root.children() {
@@ -196,23 +177,6 @@ impl Imports {
                     range: module.syntax().text_range(),
                     name: name.text().to_string(),
                     exports,
-                });
-            }
-        }
-        for node in root.descendants().filter_map(ast::Module::cast) {
-            let Some(items) = node.item_list() else {
-                continue;
-            };
-            let Some(name) = node.name() else {
-                continue;
-            };
-            if self.local_sites.iter().any(|site| {
-                site.target.rsplit("::").next() == Some(name.text())
-            }) {
-                self.modules.push(Module {
-                    range: node.syntax().text_range(),
-                    name: name.text().to_string(),
-                    exports: items.items().filter_map(public_export).collect(),
                 });
             }
         }
@@ -267,44 +231,9 @@ impl Imports {
             .chain(
                 self.ancestors
                     .iter()
+                    .chain(&self.local_sites)
                     .flat_map(|site| site.calls.iter().map(|ask| (site.range, *ask))),
             )
-            .chain(self.local_asks())
-    }
-
-    fn local_asks(&self) -> impl Iterator<Item = (TextRange, Ask)> + '_ {
-        self.local_sites.iter().flat_map(|site| {
-            let target = site.target.rsplit("::").next().unwrap_or(&site.target);
-            let Some(module) = self.modules.iter().find(|module| module.name == target) else {
-                return Vec::new().into_iter();
-            };
-            let _owning_module = &site.module;
-            self.references
-                .iter()
-                .filter(|reference| {
-                    site.function.contains_range(reference.range)
-                        && module.exports.contains(&reference.name)
-                        && self.local_sites.iter().filter(|sibling| {
-                            sibling.function == site.function
-                                && self.modules.iter().any(|candidate| {
-                                    candidate.name
-                                        == sibling.target.rsplit("::").next().unwrap_or(&sibling.target)
-                                        && candidate.exports.contains(&reference.name)
-                                })
-                        }).count() == 1
-                })
-                .map(|reference| {
-                    (
-                        site.range,
-                        Ask {
-                            span: span(reference.range),
-                            want: Want::GlobMember(span(site.range)),
-                        },
-                    )
-                })
-                .collect::<Vec<_>>()
-                .into_iter()
-        })
     }
 
     #[must_use]
@@ -326,6 +255,14 @@ impl Imports {
     }
 
     #[must_use]
+    pub fn local_edit(&self, range: TextRange) -> Option<&str> {
+        self.local_sites
+            .iter()
+            .find(|site| site.range == range)
+            .map(|site| site.replacement.as_str())
+    }
+
+    #[must_use]
     pub fn check(&self, facts: &Facts, include: impl Fn(Spelling) -> bool) -> Vec<Candidate> {
         self.sites
             .iter()
@@ -336,17 +273,111 @@ impl Imports {
                 range: site.range,
                 message: "usage of wildcard import",
             })
-            .chain(self.local_sites.iter().filter_map(|site| {
-                self.local_asks()
-                    .any(|(range, ask)| range == site.range && facts.holds(ask.span, ask.want))
-                    .then_some(Candidate {
+            .chain(
+                self.local_sites
+                    .iter()
+                    .filter(|site| {
+                        include(Spelling::CrateQualified)
+                            && site.calls.iter().any(|ask| facts.holds(ask.span, ask.want))
+                    })
+                    .map(|site| Candidate {
                         lint: &LINT,
                         range: site.range,
                         message: "usage of wildcard import",
-                    })
-            }))
+                    }),
+            )
             .collect()
     }
+}
+
+/// Restrict import edits to direct functions. Replacing a glob must not
+/// silently drop a trait method, a macro or a second referenced member.
+fn local_leaf(
+    tree: &ast::UseTree,
+    scope: &SyntaxNode,
+    owner: &SyntaxNode,
+    nested: bool,
+) -> Option<Ancestor> {
+    tree.star_token()?;
+    let path = tree.path()?;
+    let name = path.segment()?.name_ref()?;
+    if name.text().contains("prelude")
+        || tree
+            .syntax()
+            .descendants_with_tokens()
+            .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+    {
+        return None;
+    }
+    if nested {
+        if path.qualifier().is_some() {
+            return None;
+        }
+    } else if path.qualifier()?.syntax().text() != "crate" {
+        return None;
+    }
+    let mut targets = owner
+        .children()
+        .filter_map(ast::Module::cast)
+        .filter(|m| m.name().is_some_and(|n| n.text() == name.text()));
+    let module = targets.next()?.item_list()?;
+    if targets.next().is_some() {
+        return None;
+    }
+    let mut exports = std::collections::BTreeSet::new();
+    for item in module.items() {
+        let ast::Item::Fn(function) = item else {
+            return None;
+        };
+        if function.visibility().is_some() {
+            exports.insert(function.name()?.text().to_string());
+        }
+    }
+    let mut used = None;
+    let mut calls = Vec::new();
+    let range = tree.syntax().text_range();
+    for node in scope.descendants() {
+        if ast::MacroCall::can_cast(node.kind()) {
+            return None;
+        }
+        let Some(reference) = ast::Path::cast(node) else {
+            continue;
+        };
+        if let Some(import) = reference.syntax().ancestors().find_map(ast::UseTree::cast) {
+            if import.star_token().is_none() && import.use_tree_list().is_none() {
+                return None;
+            }
+            continue;
+        }
+        let Some(member) = reference.as_single_name_ref() else {
+            continue;
+        };
+        if !exports.contains(member.text()) {
+            continue;
+        }
+        let callee = ast::PathExpr::cast(reference.syntax().parent()?)?;
+        let call = ast::CallExpr::cast(callee.syntax().parent()?)?;
+        if call.expr()?.syntax() != callee.syntax() {
+            return None;
+        }
+        if used
+            .as_ref()
+            .is_some_and(|old: &String| old != member.text())
+        {
+            return None;
+        }
+        used = Some(member.text().to_string());
+        calls.push(Ask {
+            span: span(reference.syntax().text_range()),
+            want: Want::GlobMember(span(range)),
+        });
+    }
+    let member = used?;
+    Some(Ancestor {
+        range,
+        calls,
+        replacement: format!("{}::{member}", path.syntax().text()),
+    })
 }
 
 struct Ancestor {
