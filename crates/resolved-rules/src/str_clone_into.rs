@@ -7,6 +7,7 @@ use crate::assigning_clones::LINT;
 pub struct Site {
     pub range: TextRange,
     replacement: String,
+    msrv: crate::written_msrv::Msrv,
 }
 
 impl Site {
@@ -73,7 +74,19 @@ impl Site {
         Some(Self {
             range: assignment.syntax().text_range(),
             replacement,
+            msrv: crate::written_msrv::inherited(node)?,
         })
+    }
+
+    #[must_use]
+    pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        match self.msrv {
+            crate::written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= (1, 63),
+            crate::written_msrv::Msrv::Unspecified => match configured {
+                Some(text) => crate::written_msrv::parse(text).is_some_and(|v| v >= (1, 63)),
+                None => manifest.is_none_or(|v| v >= (1, 63)),
+            },
+        }
     }
 
     #[must_use]

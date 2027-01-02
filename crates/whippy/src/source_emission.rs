@@ -2742,6 +2742,7 @@ pub(crate) fn append<'a>(
             }
             for site in &file.str_clone_into {
                 if item.includes(site.range)
+                    && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
                     && let Some((candidate, edit)) = site.check(facts)
                 {
                     emit(

@@ -2596,6 +2596,9 @@ impl<'a> Active<'a> {
             file.str_clone_into
                 .iter()
                 .filter(|site| {
+                    site.supports_msrv(self.package.settings.msrv.as_deref(), manifest_msrv)
+                })
+                .filter(|site| {
                     every
                         || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
                 })
