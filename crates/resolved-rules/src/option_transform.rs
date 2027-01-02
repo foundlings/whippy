@@ -363,6 +363,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MissingTraitMethods
                 | Want::ComparisonChain
                 | Want::FullDrain
+                | Want::SingleCallFn
                 | Want::UnusedPeekable
                 | Want::SameNameMethod
                 | Want::SingleIterator

@@ -1,6 +1,7 @@
 //! Count resolved path uses of a private local function.
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, HasVisibility, Semantics, Visibility};
 use ra_ap_ide_db::{RootDatabase, defs::Definition};
+use ra_ap_syntax::ast::{HasAttrs, HasVisibility as _};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -14,9 +15,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     if written.visibility().is_some()
-        || written.attrs().any(|attribute| {
-            matches!(attribute.simple_name().as_deref(), Some("test" | "bench"))
-        })
+        || written
+            .attrs()
+            .any(|attribute| matches!(attribute.simple_name().as_deref(), Some("test" | "bench")))
     {
         return Ok(Answer::Holds(false));
     }
@@ -46,7 +47,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let mut count = 0_u8;
     definition.usages(sema).search(&mut |_, reference| {
         let is_path = match reference.name.syntax().into_node() {
-            Some(node) => node.ancestors().any(|ancestor| ast::PathExpr::cast(ancestor).is_some()),
+            Some(node) => node
+                .ancestors()
+                .any(|ancestor| ast::PathExpr::cast(ancestor).is_some()),
             None => false,
         };
         if is_path {

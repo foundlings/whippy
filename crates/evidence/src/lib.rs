@@ -420,6 +420,7 @@ pub enum Want {
     MissingTraitMethods,
     ComparisonChain,
     FullDrain,
+    SingleCallFn,
     UnusedPeekable,
     SameNameMethod,
     SingleIterator,

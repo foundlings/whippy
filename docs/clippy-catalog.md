@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 792 partial, 0 unsupported and 40 untracked.
+Of 832 driver lints, 0 are exact, 794 partial, 0 unsupported and 38 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -646,7 +646,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::significant_drop_in_scrutinee` | allow | clippy::nursery | partial |
 | `clippy::significant_drop_tightening` | allow | clippy::nursery | partial |
 | `clippy::similar_names` | allow | clippy::pedantic | partial |
-| `clippy::single_call_fn` | allow | clippy::restriction | untracked |
+| `clippy::single_call_fn` | allow | clippy::restriction | partial |
 | `clippy::single_char_add_str` | warn | clippy::default, clippy::style | partial |
 | `clippy::single_char_lifetime_names` | allow | clippy::restriction | partial |
 | `clippy::single_char_pattern` | allow | clippy::pedantic | partial |
@@ -764,7 +764,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unnecessary_safety_comment` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_safety_doc` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_self_imports` | allow | clippy::restriction | partial |
-| `clippy::unnecessary_semicolon` | allow | clippy::pedantic | untracked |
+| `clippy::unnecessary_semicolon` | allow | clippy::pedantic | partial |
 | `clippy::unnecessary_sort_by` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unnecessary_struct_initialization` | allow | clippy::nursery | partial |
 | `clippy::unnecessary_to_owned` | warn | clippy::default, clippy::perf | partial |

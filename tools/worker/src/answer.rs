@@ -394,6 +394,7 @@ pub fn answer(
         Want::UnwrapInResult => crate::unwrap_in_result::of(sema, source, ask.span),
         Want::ResultAssertion => crate::assertions_on_result_states::of(sema, source, ask.span),
         Want::TryErr => crate::try_err::of(sema, source, ask.span),
+        Want::SingleCallFn => crate::single_call_fn::of(sema, source, ask.span),
         Want::UnusedPeekable => crate::unused_peekable::of(sema, source, ask.span),
         Want::SameNameMethod => crate::same_name_method::of(sema, source, ask.span),
         Want::SingleIterator => crate::iter_on_single_items::of(sema, source, ask.span),

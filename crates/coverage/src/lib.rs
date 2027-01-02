@@ -3533,6 +3533,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::single_call_fn",
+        status: Status::Partial {
+            gap: "Written private functions and selected associated functions with one resolved path use. Method dispatch, macro origins, exported API overrides and use-site notes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_semicolon",
+        status: Status::Partial {
+            gap: "Written unit if and match statements with removable semicolons. Postfix match, expanded syntax and pre-2024 temporary lifetime analysis remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::unused_peekable",
         status: Status::Partial {
             gap: "Simple standard Peekable bindings and local uses. Complex patterns, escapes and generated bindings remain incomplete",

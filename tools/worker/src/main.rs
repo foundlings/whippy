@@ -201,6 +201,7 @@ mod explicit_auto_deref;
 mod unwrap_in_result;
 mod assertions_on_result_states;
 mod try_err;
+mod single_call_fn;
 mod unused_peekable;
 mod same_name_method;
 mod iter_on_single_items;
