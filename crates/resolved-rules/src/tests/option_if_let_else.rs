@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{Origin, StandardVariant, Type, Want};
+use whippy_evidence::{Origin, PointerCheck, StandardVariant, Type, Want};
 
 fn sites(source: &str) -> Vec<super::Site> {
     SourceFile::parse(source, Edition::Edition2024)
@@ -154,6 +154,96 @@ fn lowers_simple_option_match_cases() {
     .collect::<Vec<_>>();
     assert_eq!(found.len(), 3);
     assert!(found.iter().all(|site| !site.range.is_empty()));
+}
+
+#[test]
+fn lowers_borrowed_option_matches_with_direct_function_calls() {
+    let parsed = SourceFile::parse(
+        "fn shared(initial: &Option<String>) -> u32 { match initial { Some(value) => do_something(value), None => 42 } }\nfn mutable(initial: &mut Option<String>) -> u32 { match initial { Some(value) => do_something_mut(value), None => 42 } }\nfn do_something(_value: &String) -> u32 { 1 }\nfn do_something_mut(_value: &mut String) -> u32 { 1 }",
+        Edition::Edition2024,
+    );
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|node| ast::MatchExpr::can_cast(node.kind()))
+        .filter_map(|node| super::lower(&node))
+        .collect::<Vec<_>>();
+
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|site| site.questions().any(|ask| {
+        ask.want == Want::PointerCheck(PointerCheck::MutableReferenceOperand)
+    })));
+
+    let edits = found
+        .iter()
+        .enumerate()
+        .filter_map(|(index, site)| {
+            site.check(&borrowed_option_facts(site, index == 1, true))
+                .map(|(_, edit)| edit.replacement.as_str())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "initial.as_ref().map_or(42, |value| do_something(value))",
+            "initial.as_mut().map_or(42, |value| do_something_mut(value))",
+        ]
+    );
+}
+
+#[test]
+fn borrowed_option_matches_require_available_pointer_and_exact_single_reference_type() {
+    let parsed = SourceFile::parse(
+        "fn shared(initial: &Option<String>) -> u32 { match initial { Some(value) => do_something(value), None => 42 } }\nfn nested(initial: &&Option<String>) -> u32 { match initial { Some(value) => do_something(value), None => 42 } }\nfn do_something(_value: &String) -> u32 { 1 }",
+        Edition::Edition2024,
+    );
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|node| ast::MatchExpr::can_cast(node.kind()))
+        .filter_map(|node| super::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(found.len(), 1);
+    let Some(site) = found.first() else {
+        return;
+    };
+    assert!(site.check(&borrowed_option_facts(site, true, true)).is_some());
+    assert!(site.check(&borrowed_option_facts(site, false, true)).is_some());
+    assert!(site.check(&borrowed_option_facts(site, true, false)).is_none());
+    assert!(site.check(&whippy_evidence::Facts::default()).is_none());
+}
+
+fn borrowed_option_facts(
+    site: &super::Site,
+    mutable: bool,
+    standard: bool,
+) -> whippy_evidence::Facts {
+    use whippy_evidence::{Answer, Fact, Provenance};
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Adt {
+            origin: Origin::Builtin,
+            path: "string::String".to_owned(),
+            arguments: Vec::new(),
+        }],
+    };
+    site.questions()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                Want::StandardVariant(_) | Want::SameType(_) => Answer::Holds(standard),
+                Want::PointerCheck(PointerCheck::MutableReferenceOperand) => {
+                    Answer::Holds(mutable)
+                },
+                Want::Type => Answer::Type(Type::Reference(Box::new(option.clone()))),
+                _ => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect()
 }
 
 #[test]
