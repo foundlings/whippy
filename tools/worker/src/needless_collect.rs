@@ -150,7 +150,13 @@ pub fn of(
         .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    if !standard(sema, &collected_type, collection_paths(kind)) {
+    if !standard(sema, &collected_type, collection_paths(kind))
+        && !(matches!(kind, NeedlessCollect::Empty | NeedlessCollect::Contains)
+            && collected_type
+                .autoderef(sema.db)
+                .skip(1)
+                .any(|ty| standard(sema, &ty, &["vec::Vec"])))
+    {
         return Ok(Answer::Holds(false));
     }
     let parent = collect.syntax().parent().ok_or(Reason::NoNode)?;

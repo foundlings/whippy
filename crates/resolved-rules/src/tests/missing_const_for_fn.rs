@@ -68,6 +68,26 @@ fn suggests_const_for_shared_borrowed_array_identity_methods_only() {
 }
 
 #[test]
+fn suggests_const_for_inherent_owned_record_moves_with_msrv_checks() {
+    let found = sites(
+        "struct Batch { values: Vec<String> } impl Batch { pub fn wrap(values: Vec<String>) -> Self { Self { values } } #[clippy::msrv = \"1.45\"] fn old(items: Vec<String>) -> Self { Self { values: items } } fn unused(items: Vec<String>) -> Self { Self { values: Vec::new() } } fn borrowed(items: &Vec<String>) -> Self { Self { values: items.clone() } } } trait Factory { fn make(items: Vec<String>) -> Self; }",
+    );
+    assert_eq!(found.len(), 1);
+    assert_eq!(
+        found[0]
+            .edit(None, Some((1, 45)))
+            .map(|edit| edit.replacement),
+        None
+    );
+    assert_eq!(
+        found[0]
+            .edit(None, Some((1, 46)))
+            .map(|edit| edit.replacement),
+        Some(" const".to_owned())
+    );
+}
+
+#[test]
 fn respects_configuration_and_manifest_before_emitting_const() {
     let found = sites("unsafe fn raw() -> u32 { 8 }");
     assert_eq!(found.len(), 1);

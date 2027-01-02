@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Const constructors and collection queries
+
+PRs #1587 and #1588 add three indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,048 matches, 390 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
+- `python3 scripts/check-const-move.py` checks shorthand and named moves with runtime and unused-argument controls.
+- `python3 scripts/check-wrapper-query.py` checks emptiness and membership replacements through Vec dereference.
+
+General const evaluation and other custom collections remain incomplete.
+
 ### Vector writes and unsafe fallbacks
 
 PRs #1583 and #1584 add four indexed matches.

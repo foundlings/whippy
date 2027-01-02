@@ -3260,6 +3260,21 @@ pub(crate) fn append<'a>(
                             &mut emitted,
                         );
                     } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
+                        && let Some(edit) = collect.direct_edit()
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
                         && collect.has_empty_replacement()
                     {
                         emit(

@@ -180,6 +180,8 @@
 - [x] #1573, PR #1575, Qew `047adqy2o`. Delay literal string allocation in Option fallbacks.
 - [x] #1576, PR #1583, Qew `047aemma6`. Detect write-only Vec reassignment.
 - [x] #1577, PR #1584, Qew `047aemu81`. Preserve unsafe blocks in lazy Option edits.
+- [x] #1585, PR #1587, Qew `047afim7o`. Recognize const constructors moving one parameter.
+- [x] #1586, PR #1588, Qew `047afis65`. Replace immediate queries on collected Vec wrappers.
 
 ## Result branches and floating-point expressions
 
