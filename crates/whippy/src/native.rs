@@ -79,7 +79,13 @@ impl Native {
                 };
                 let lint: &'static Lint<'static> = Box::leak(Box::new(Lint {
                     name: Box::leak(rule.id.clone().into_boxed_str()),
-                    groups: &[],
+                    groups: Box::leak(
+                        rule.groups
+                            .iter()
+                            .map(|name| &*Box::leak(name.to_owned().into_boxed_str()))
+                            .collect::<Vec<_>>()
+                            .into_boxed_slice(),
+                    ),
                     default,
                 }));
                 (rule, lint)
@@ -93,6 +99,25 @@ impl Native {
 
     pub(crate) fn enabled(&self) -> bool {
         !self.rules.is_empty()
+    }
+
+    /// Only complete, file-local callbacks can prove absence at a source attribute.
+    pub(crate) fn covers_expectation(&self, selector: &str) -> bool {
+        let mut matched = false;
+        for (rule, lint) in &self.rules {
+            if lint.name != selector && !lint.groups.contains(&selector) {
+                continue;
+            }
+            if rule.scope != whippy_lint_api::Scope::File
+                || rule.inventory.is_some()
+                || rule.needs_semantics()
+                || rule.auxiliary.is_some()
+            {
+                return false;
+            }
+            matched = true;
+        }
+        matched
     }
 
     pub(crate) fn visit(

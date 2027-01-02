@@ -140,7 +140,8 @@ pub fn indexing(name: &str, range: TextRange, accessors: &[TextRange]) -> Option
     .then(|| unfulfilled(range))
 }
 
-fn unfulfilled(range: TextRange) -> Candidate {
+#[must_use]
+pub fn unfulfilled(range: TextRange) -> Candidate {
     Candidate {
         lint: &LINT,
         range,
