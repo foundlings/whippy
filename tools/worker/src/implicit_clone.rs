@@ -1,6 +1,6 @@
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, LangItem, ModuleDef, Trait, Type};
-use ra_ap_syntax::{SourceFile, ast};
-use whippy_evidence::{Answer, CloneEffect, Reason, Span};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
+use whippy_evidence::{Answer, CloneEffect, Definition, Origin, Owner, Reason, Span};
 
 use crate::{
     definition,
@@ -90,6 +90,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
 
 pub fn redundant_owned(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = extraction::call(source, span)?;
+    if let Some(is_standard_path_join) = path_join_receiver(sema, &call)
+        && !is_standard_path_join
+    {
+        return Ok(Answer::Holds(false));
+    }
     let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
     let input = sema
         .type_of_expr(&call.receiver().ok_or(Reason::NoNode)?)
@@ -116,5 +121,22 @@ pub fn redundant_owned(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resu
                             | Conversion::OsString
                     )
                 )),
+    ))
+}
+
+fn path_join_receiver(sema: &Sema<'_>, clone: &ast::MethodCallExpr) -> Option<bool> {
+    let join = ast::MethodCallExpr::cast(clone.syntax().parent()?)?;
+    if join.name_ref()?.text() != "join" || join.receiver()?.syntax() != clone.syntax() {
+        return None;
+    }
+    Some(matches!(
+        definition::method(sema, &join),
+        Some(Definition::Method {
+            owner: Owner::Inherent {
+                origin: Origin::Builtin,
+                path,
+            },
+            name,
+        }) if path == "path::Path" && name == "join"
     ))
 }
