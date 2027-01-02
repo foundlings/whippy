@@ -27,6 +27,7 @@ pub fn of(
         .map(|nested| nested.syntax().text_range())
         .collect::<Vec<_>>();
     let mut referenced_calls = HashSet::new();
+    let mut assembly = HashSet::new();
     let mut projections = Vec::new();
     for node in block.syntax().descendants() {
         if nested_blocks
@@ -64,13 +65,55 @@ pub fn of(
             projections.push(field.syntax().text_range());
             referenced_calls.insert(base_range);
         }
-        if ast::MacroCall::can_cast(node.kind()) || ast::AsmExpr::can_cast(node.kind()) {
+        if let Some(call) = ast::MacroCall::cast(node.clone()) {
+            if crate::unsafe_assembly::matches(sema, &call)? {
+                assembly.insert(call.syntax().text_range());
+            } else {
+                crate::unsafe_arguments::validate(sema, &call)?;
+            }
+        }
+        if ast::AsmExpr::can_cast(node.kind()) {
             return Err(Reason::Unresolved);
         }
     }
+    // Expansion offsets are local to their virtual files. Count supported macros
+    // by caller ranges above, so repeated arguments cannot inflate the count.
+    let file = sema.hir_file_for(source.syntax());
     let operations = sema.get_unsafe_ops_for_unsafe_block(block);
+    for operation in operations
+        .iter()
+        .filter(|operation| operation.file_id != file)
+    {
+        let root = sema.parse_or_expand(operation.file_id);
+        let node = operation
+            .value
+            .syntax_node_ptr()
+            .try_to_node(&root)
+            .ok_or(Reason::NoNode)?;
+        // rust-analyzer maps the synthetic asm expression to the argument
+        // token tree, which lies inside the already counted invocation.
+        if ast::AsmExpr::can_cast(node.kind()) {
+            let origin = sema.original_range(&node);
+            if ra_ap_hir::HirFileId::FileId(origin.file_id) == file
+                && assembly
+                    .iter()
+                    .any(|call| call.contains_range(origin.range))
+            {
+                continue;
+            }
+            return Err(Reason::Unresolved);
+        }
+        let range = crate::unsafe_arguments::written(sema, file, &node)?;
+        if !nested_blocks
+            .iter()
+            .any(|nested| nested.contains_range(range))
+        {
+            referenced_calls.insert(range);
+        }
+    }
     let count = operations
         .iter()
+        .filter(|operation| operation.file_id == file)
         .filter(|operation| {
             let range = operation.value.text_range();
             !projections
@@ -81,6 +124,7 @@ pub fn of(
                     .any(|nested| nested.contains_range(range))
         })
         .map(|operation| operation.value.text_range())
+        .chain(assembly)
         .chain(referenced_calls)
         .collect::<HashSet<_>>()
         .len();
