@@ -705,11 +705,11 @@ fn direct_binding_call(value: &ast::Expr, binding: &str) -> Option<ast::CallExpr
     Some(call.clone())
 }
 
-fn owned_byte_slice_call(value: &ast::Expr, binding: &str) -> Option<ast::MethodCallExpr> {
+fn binding_method(value: &ast::Expr, binding: &str, method: &str) -> Option<ast::MethodCallExpr> {
     let ast::Expr::MethodCallExpr(call) = value else {
         return None;
     };
-    if call.name_ref()?.text() != "to_owned"
+    if call.name_ref()?.text() != method
         || call.arg_list()?.args().next().is_some()
         || !matches!(call.receiver()?, ast::Expr::PathExpr(path)
             if path.path()?.as_single_name_ref()?.text() == binding)
@@ -753,7 +753,49 @@ fn result_site(
         },
         _ => return None,
     };
-    if let Some(call) = owned_byte_slice_call(&value, &binding) {
+    if let Some(call) = binding_method(&value, &binding, "clone") {
+        let ast::Expr::CallExpr(empty) = &fallback else {
+            return None;
+        };
+        if empty.expr()?.syntax().text() != "String::new"
+            || empty.arg_list()?.args().next().is_some()
+            || node
+                .descendants_with_tokens()
+                .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+        {
+            return None;
+        }
+        let proof = crate::option_transform::Site::new(
+            node,
+            &LINT,
+            "use Option::map_or_else instead of an if let/else",
+            [
+                Proof::variant(ok, StandardVariant::ResultOk),
+                error?,
+                Proof::unadjusted(&scrutinee, Container::Result),
+                Proof::same_option_types(&value, &fallback),
+                Proof::item(&call, whippy_evidence::StandardItem::CloneMethod),
+                Proof::item(empty, whippy_evidence::StandardItem::StringNew),
+                Proof::Holds(crate::ask(
+                    call.receiver()?.syntax().text_range(),
+                    Want::StringFact(whippy_evidence::StringFact::OwnedString),
+                )),
+            ],
+        );
+        let range = proof.range;
+        let replacement = format!(
+            "{}.map_or_else(|_| String::new(), |{}| {})",
+            scrutinee.syntax().text(),
+            binding,
+            value.syntax().text(),
+        );
+        return Some(Site {
+            range,
+            proof,
+            edit: Edit::Direct(SourceEdit { range, replacement }),
+        });
+    }
+    if let Some(call) = binding_method(&value, &binding, "to_owned") {
         let vec_new = vec_new_call(&fallback)?;
         let proof = crate::option_transform::Site::new(
             node,

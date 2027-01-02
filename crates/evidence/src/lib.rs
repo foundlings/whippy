@@ -849,6 +849,7 @@ pub enum StandardItem {
     BuildHasherMethod,
     HashMethod,
     HasherFinish,
+    CloneMethod,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.
