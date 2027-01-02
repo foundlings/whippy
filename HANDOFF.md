@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Unit assignments and chained intervals
+
+PRs #1508 and #1509 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,961 matches, 477 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-unit-discard.py` checks assignment prefix removals.
+- `python3 scripts/check-interval-chain.py` checks adjacent interval replacements.
+
+General binding rewrites, custom operators and expanded conditions remain outside the verified coverage.
+
 ### Range maps and repeated trait bounds
 
 PRs #1504 and #1505 add sixteen indexed matches. The unused range parameter in `ui/suspicious_map.rs` now fulfills its expectation, leaving 564 coverage gaps.
