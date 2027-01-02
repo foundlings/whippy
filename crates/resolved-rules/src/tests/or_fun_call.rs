@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{Answer, Definition, Fact, Origin, Owner, Provenance, Reason, Want};
+use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, Provenance, Reason, Want};
 
 #[test]
 fn lowers_the_reviewed_direct_fallback_shapes() {
@@ -132,7 +132,10 @@ fn recognizes_standard_map_indexing_and_keeps_other_indices_out() -> Result<(), 
         asks.get(1).is_some_and(|ask| ask.want == Want::Type)
     }));
     let first_call = calls.first().ok_or("direct call missing")?;
-    assert_eq!(super::nested_edit(first_call).as_deref(), Some("unwrap_or_else(|| hash[&1])"));
+    assert_eq!(
+        super::nested_edit(first_call).as_deref(),
+        Some("unwrap_or_else(|| hash[&1])")
+    );
 
     let site = direct.first().ok_or("map index site missing")?;
     let asks = site.questions();

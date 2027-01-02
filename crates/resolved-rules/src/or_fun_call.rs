@@ -80,8 +80,11 @@ impl Site {
         }
         let fallback = crate::extraction::ungroup(fallback)?;
         let indexed_base = match &fallback {
-            ast::Expr::IndexExpr(index) if matches!(method, Method::UnwrapOr) => {
-                Some(index.expr()?.syntax().text_range())
+            ast::Expr::IndexExpr(index)
+                if matches!(method, Method::UnwrapOr)
+                    && matches!(index.index()?, ast::Expr::RefExpr(_)) =>
+            {
+                Some(index.base()?.syntax().text_range())
             },
             _ => None,
         };
@@ -128,8 +131,11 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let [definition, eager, default] = self.questions();
-        let indexed_map = self.indexed_base.is_some() && crate::container_type::is_map(facts.answer(eager.span, eager.want));
-        if (!indexed_map && !facts.holds(eager.span, eager.want))
+        let eligible = match self.indexed_base {
+            Some(_) => crate::container_type::is_map(facts.answer(eager.span, eager.want)),
+            None => facts.holds(eager.span, eager.want),
+        };
+        if !eligible
             || !matches!(
                 facts.answer(default.span, default.want),
                 Some(Answer::Holds(false))
@@ -150,7 +156,7 @@ impl Site {
         };
         (name == self.method.name()
             && self.method.supports(path)
-            && (!self.nested || path == "option::Option" || indexed_map))
+            && (!self.nested || path == "option::Option"))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
@@ -200,7 +206,10 @@ mod tests;
 pub fn nested_edit(call: &ast::MethodCallExpr) -> Option<String> {
     let mut args = call.arg_list()?.args();
     let first = args.next()?;
-    if !matches!(first, ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_) | ast::Expr::IndexExpr(_)) {
+    if !matches!(
+        first,
+        ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_) | ast::Expr::IndexExpr(_)
+    ) {
         return None;
     }
     let lazy = if let ast::Expr::BlockExpr(block) = &first
