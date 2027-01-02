@@ -2,6 +2,12 @@
 
 ## Current checkpoint
 
+### Native lint binary conformance
+
+PR #1615 adds the [v1 contract](docs/lint-abi.md).
+`python3 scripts/check-lint-abi.py` checks unchanged synthetic libraries against two host versions.
+The CLI loader and cache are tracked separately in #1579 and #1582.
+
 ### Floating-point constants
 
 PRs #1613 and #1614 add four indexed matches.
