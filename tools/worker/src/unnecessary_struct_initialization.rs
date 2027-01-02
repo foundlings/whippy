@@ -67,7 +67,15 @@ fn range_source(sema: &Sema<'_>, expression: &ast::RangeExpr) -> Result<Answer, 
         .type_of_expr(&ast::Expr::RangeExpr(expression.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    Ok(Answer::Holds(ty == source_type && !ty.contains_unknown()))
+    Ok(Answer::Holds(
+        ty == source_type
+            && !ty.contains_unknown()
+            && borrow_safe(
+                expression.syntax(),
+                ty.is_copy(sema.db),
+                first.is_mut(sema.db),
+            ),
+    ))
 }
 
 fn boxed_temporary(
@@ -209,15 +217,20 @@ pub fn same_type(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     let Some(local) = local else {
         return Ok(Answer::Holds(false));
     };
-    let parent = record
-        .syntax()
+    Ok(Answer::Holds(borrow_safe(
+        record.syntax(),
+        ty.is_copy(sema.db),
+        local.is_mut(sema.db),
+    )))
+}
+
+fn borrow_safe(node: &ra_ap_syntax::SyntaxNode, copy: bool, mutable: bool) -> bool {
+    let parent = node
         .ancestors()
         .skip(1)
         .find(|node| !ast::ParenExpr::can_cast(node.kind()));
-    if let Some(borrow) = parent.and_then(ast::RefExpr::cast)
-        && (ty.is_copy(sema.db) || (borrow.mut_token().is_some() && !local.is_mut(sema.db)))
-    {
-        return Ok(Answer::Holds(false));
+    match parent.and_then(ast::RefExpr::cast) {
+        Some(borrow) => !copy && (borrow.mut_token().is_none() || mutable),
+        None => true,
     }
-    Ok(Answer::Holds(true))
 }
