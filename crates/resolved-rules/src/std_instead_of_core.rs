@@ -14,7 +14,7 @@ pub(crate) fn canonical(module: &str, item: &str) -> Option<&'static str> {
         ("result", "Result") => Some("result::Result"),
         ("time", "Duration") => Some("time::Duration"),
         ("marker", "PhantomData") => Some("marker::PhantomData"),
-        ("num", "NonZeroU8") => Some("num::NonZeroU8"),
+        ("num", "NonZeroU8") => Some("num::nonzero::NonZeroU8"),
         _ => None,
     }
 }

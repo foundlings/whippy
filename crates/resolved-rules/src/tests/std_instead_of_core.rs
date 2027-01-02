@@ -6,8 +6,14 @@ fn maps_only_the_six_supported_direct_reexports() {
     assert_eq!(canonical("option", "Option"), Some("option::Option"));
     assert_eq!(canonical("result", "Result"), Some("result::Result"));
     assert_eq!(canonical("time", "Duration"), Some("time::Duration"));
-    assert_eq!(canonical("marker", "PhantomData"), Some("marker::PhantomData"));
-    assert_eq!(canonical("num", "NonZeroU8"), Some("num::NonZeroU8"));
+    assert_eq!(
+        canonical("marker", "PhantomData"),
+        Some("marker::PhantomData")
+    );
+    assert_eq!(
+        canonical("num", "NonZeroU8"),
+        Some("num::nonzero::NonZeroU8")
+    );
 }
 
 #[test]
