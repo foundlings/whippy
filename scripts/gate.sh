@@ -294,6 +294,7 @@ nice -n 15 python3 scripts/check-changed-types.py
 nice -n 15 python3 scripts/check-cache.py
 nice -n 15 python3 scripts/check-methods.py
 nice -n 15 python3 scripts/check-panic-context.py
+nice -n 15 python3 scripts/check-runtime-panic.py
 nice -n 15 python3 scripts/check-derives.py
 nice -n 15 python3 scripts/check-macros.py
 nice -n 15 python3 scripts/check-wildcards.py
