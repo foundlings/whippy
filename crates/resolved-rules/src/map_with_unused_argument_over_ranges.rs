@@ -29,11 +29,15 @@ pub fn lower(
     let end_expr = ungroup(range.end()?)?;
     let count = match integer_literal(end_expr.clone()) {
         Some(end) => {
-            let difference = end.checked_sub(start)?;
-            if range.op_kind()? == ast::RangeOp::Inclusive {
-                difference.checked_add(1)?.to_string()
+            if end < start {
+                "0".to_owned()
             } else {
-                difference.to_string()
+                let difference = end - start;
+                if range.op_kind()? == ast::RangeOp::Inclusive {
+                    difference.checked_add(1)?.to_string()
+                } else {
+                    difference.to_string()
+                }
             }
         }
         None => {
