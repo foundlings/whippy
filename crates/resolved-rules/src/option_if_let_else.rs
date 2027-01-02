@@ -37,15 +37,19 @@ enum Edit {
 
 impl Site {
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.proof.questions().chain(match &self.edit {
-            Edit::Direct(_) => Vec::new(),
-            Edit::Borrowed {
-                option_type,
-                mutability,
-                ..
-            } => vec![*option_type, *mutability],
-            Edit::Dereference { operand, .. } => vec![*operand],
-        })
+        self.proof.questions().chain(
+            match &self.edit {
+                Edit::Direct(_) => [None, None],
+                Edit::Borrowed {
+                    option_type,
+                    mutability,
+                    ..
+                } => [Some(*option_type), Some(*mutability)],
+                Edit::Dereference { operand, .. } => [Some(*operand), None],
+            }
+            .into_iter()
+            .flatten(),
+        )
     }
 
     #[must_use]
@@ -70,10 +74,11 @@ impl Site {
                 ) {
                     return None;
                 }
-                let Answer::Holds(is_mutable) = facts.answer(mutability.span, mutability.want)? else {
+                let Answer::Holds(is_mutable) = facts.answer(mutability.span, mutability.want)?
+                else {
                     return None;
                 };
-                if is_mutable { mutable } else { shared }
+                if *is_mutable { mutable } else { shared }
             },
             Edit::Dereference {
                 operand,
@@ -558,6 +563,10 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
             &LINT,
             "use Option::map_or instead of an if let/else",
             [
+                Proof::Holds(crate::ask(
+                    call.expr()?.syntax().text_range(),
+                    Want::PointerCheck(PointerCheck::FunctionItemOperand),
+                )),
                 Proof::variant(some_pattern, StandardVariant::OptionSome),
                 Proof::same_option_types(&some_value, &fallback),
             ],

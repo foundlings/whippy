@@ -171,9 +171,10 @@ fn lowers_borrowed_option_matches_with_direct_function_calls() {
         .collect::<Vec<_>>();
 
     assert_eq!(found.len(), 2);
-    assert!(found.iter().all(|site| site.questions().any(|ask| {
-        ask.want == Want::PointerCheck(PointerCheck::MutableReferenceOperand)
-    })));
+    assert!(found.iter().all(|site| {
+        site.questions()
+            .any(|ask| ask.want == Want::PointerCheck(PointerCheck::MutableReferenceOperand))
+    }));
 
     let edits = found
         .iter()
@@ -209,22 +210,47 @@ fn borrowed_option_matches_require_available_pointer_and_exact_single_reference_
     let Some(site) = found.first() else {
         return;
     };
-    assert!(site.check(&borrowed_option_facts(site, true, true)).is_some());
-    assert!(site.check(&borrowed_option_facts(site, false, true)).is_some());
-    assert!(site.check(&borrowed_option_facts(site, true, false)).is_none());
-    assert!(site
-        .check(&borrowed_option_facts_with(site, None, true, 1, false))
-        .is_none());
+    assert!(
+        site.check(&borrowed_option_facts(site, true, true))
+            .is_some()
+    );
+    assert!(
+        site.check(&borrowed_option_facts(site, false, true))
+            .is_some()
+    );
+    assert!(
+        site.check(&borrowed_option_facts(site, true, false))
+            .is_none()
+    );
+    assert!(
+        site.check(&borrowed_option_facts_with(site, None, true, 1, false))
+            .is_none()
+    );
     assert!(site.check(&whippy_evidence::Facts::default()).is_none());
     let Some(nested) = found.get(1) else {
         return;
     };
-    assert!(nested
-        .check(&borrowed_option_facts_with(nested, Some(false), true, 2, false))
-        .is_none());
-    assert!(site
-        .check(&borrowed_option_facts_with(site, Some(false), true, 1, true))
-        .is_none());
+    assert!(
+        nested
+            .check(&borrowed_option_facts_with(
+                nested,
+                Some(false),
+                true,
+                2,
+                false
+            ))
+            .is_none()
+    );
+    assert!(
+        site.check(&borrowed_option_facts_with(
+            site,
+            Some(false),
+            true,
+            1,
+            true
+        ))
+        .is_none()
+    );
 }
 
 #[test]
@@ -259,8 +285,17 @@ fn borrowed_option_facts_with(
 ) -> whippy_evidence::Facts {
     use whippy_evidence::{Answer, Fact, Provenance};
     let mut option = Type::Adt {
-        origin: if custom_option { Origin::Local } else { Origin::Builtin },
-        path: if custom_option { "custom::Option" } else { "option::Option" }.to_owned(),
+        origin: if custom_option {
+            Origin::Local
+        } else {
+            Origin::Builtin
+        },
+        path: if custom_option {
+            "custom::Option"
+        } else {
+            "option::Option"
+        }
+        .to_owned(),
         arguments: vec![Type::Adt {
             origin: Origin::Builtin,
             path: "string::String".to_owned(),
@@ -274,12 +309,13 @@ fn borrowed_option_facts_with(
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
-                Want::StandardVariant(_) | Want::SameType(_) => Answer::Holds(standard),
-                Want::PointerCheck(PointerCheck::MutableReferenceOperand) => mutable
-                    .map_or(
-                        Answer::Unavailable(whippy_evidence::Reason::UnknownType),
-                        Answer::Holds,
-                    ),
+                Want::StandardVariant(_)
+                | Want::SameType(_)
+                | Want::PointerCheck(PointerCheck::FunctionItemOperand) => Answer::Holds(standard),
+                Want::PointerCheck(PointerCheck::MutableReferenceOperand) => mutable.map_or(
+                    Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                    Answer::Holds,
+                ),
                 Want::Type => Answer::Type(option.clone()),
                 _ => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
             },

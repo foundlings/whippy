@@ -3451,7 +3451,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Simple Option branches including borrowed and mutable bindings and selected lazy local closure fallbacks, plus selected Result branches with Ok arithmetic or owned byte slices and empty Vec fallbacks. General captures, other nonliteral Result fallbacks and expansions remain incomplete",
+            gap: "Simple Option branches including borrowed and mutable bindings, direct function calls on shared and mutable Option match bindings and selected lazy local closure fallbacks, plus selected Result branches with Ok arithmetic or owned byte slices and empty Vec fallbacks. General captures, other nonliteral Result fallbacks and expansions remain incomplete",
         },
     },
     Lint {

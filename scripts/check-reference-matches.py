@@ -77,9 +77,12 @@ with TemporaryDirectory(dir="scratch") as temporary:
         original = compare(folder, root, SOURCE, compat)
         changed = compare(folder, root, EDIT, compat)
         edits(root, (SOURCE, original), (EDIT, changed), clippy=compat)
-    # Keep the unsigned-off shapes visible, including any driver-only findings.
-    print("Additional driver sites", driver(folder, SOURCE + OTHER, {LINT}))
-    check(root, SOURCE + OTHER, {LINT}, driver(folder, SOURCE, {LINT}), messages=True)
+    # The owned and captured-argument calls remain driver-only.
+    additional = driver(folder, SOURCE + OTHER, {LINT})
+    supported = driver(folder, SOURCE, {LINT})
+    require("known driver-only sites", Counter({32: 1, 35: 1}),
+            Counter(site.line for site, _ in (additional - supported).elements()))
+    check(root, SOURCE + OTHER, {LINT}, supported, messages=True)
     isolated = shutil.copy2(BINARY, folder / "whippy")
     result = subprocess.run([isolated, root, "--message-format=json"], capture_output=True,
                             timeout=180, env=dict(os.environ, WHIPPY_CACHE_DIR=""))

@@ -898,6 +898,10 @@ pub enum PointerCheck {
     PointerConstnessCast,
     NullPointerConstnessCast,
     RawPointerOperand,
+    /// Mutability of an original reference, unavailable for non-reference operands.
+    MutableReferenceOperand,
+    /// A function path, excluding closures and function pointers.
+    FunctionItemOperand,
     WrittenReferenceCast,
     ImplicitRawBorrow,
     /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.

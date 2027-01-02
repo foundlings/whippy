@@ -209,6 +209,7 @@ nice -n 15 python3 scripts/check-needless-for-each.py
 nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-collect-option-edits.py
 nice -n 15 python3 scripts/check-option-matches.py
+nice -n 15 python3 scripts/check-reference-matches.py
 nice -n 15 python3 scripts/check-cast-const-edits.py
 nice -n 15 python3 scripts/check-filter-lifetime.py
 nice -n 15 python3 scripts/check-volatile-composites.py
