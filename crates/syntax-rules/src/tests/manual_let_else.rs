@@ -224,6 +224,7 @@ fn custom_ok_and_err_names_need_standard_result_variant_evidence() {
         .descendants()
         .filter_map(|node| super::Binding::lower(&node))
         .next();
+    assert!(site.is_some(), "custom variant names should lower for semantic checking");
     let Some(site) = site else {
         return;
     };
