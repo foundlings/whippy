@@ -1339,10 +1339,26 @@ pub(crate) fn append<'a>(
             }
             for site in &file.duplicated_trait_bounds {
                 let lint = &whippy_resolved_rules::trait_duplication_in_bounds::LINT;
-                if item.includes(site.range)
-                    && item.enabled(site.range, lint)
-                    && let Some((candidate, edit)) = site.object_finding(facts)
-                {
+                if !item.includes(site.range) || !item.enabled(site.range, lint) {
+                    continue;
+                }
+                if let Some((candidate, edit)) = site.projected_finding(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&site.range),
+                            edits: &[whippy_resolved_rules::SourceEdit {
+                                range: site.range,
+                                replacement: edit.to_owned(),
+                            }],
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else if let Some((candidate, edit)) = site.object_finding(facts) {
                     emit(
                         root,
                         item,

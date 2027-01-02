@@ -129,3 +129,58 @@ fn borrowed_objects_require_three_plain_traits_and_preserve_first_spellings() {
     );
     assert!(site.object_edit(&Facts::default()).is_none());
 }
+
+#[test]
+fn projected_where_pair_requires_resolved_equality_and_preserves_the_first_bound() {
+    let parsed = SourceFile::parse(
+        "fn read<T, U: ToOwned>() where T: Walk<Item = U::Owned> + IntoIterator<Item=U::Owned> {}",
+        Edition::Edition2024,
+    );
+    let sites: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .collect();
+    assert_eq!(sites.len(), 1);
+    let Some(site) = sites.first() else { return };
+    assert!(matches!(site.question().want, Want::RepeatedTraitBound(_)));
+    for equal in [true, false] {
+        let facts = Facts::from_iter([Fact {
+            ask: site.question(),
+            provenance: Provenance::Source,
+            answer: Answer::Holds(equal),
+        }]);
+        let finding = site.projected_finding(&facts);
+        assert_eq!(
+            finding.map(|(_, edit)| edit),
+            equal.then_some("Walk<Item = U::Owned>")
+        );
+    }
+    assert!(site.projected_finding(&Facts::default()).is_none());
+}
+
+#[test]
+fn different_projections_and_comments_do_not_offer_pair_replacements() {
+    for right in [
+        "Other::Owned",
+        "U::Different",
+        "/* keep */ U::Owned",
+        "U::Owned<'a>",
+    ] {
+        let text =
+            format!("fn f<T, U, Other>() where T: Walk<Item=U::Owned> + Walk<Item={right}> {{}}");
+        let parsed = SourceFile::parse(&text, Edition::Edition2024);
+        for site in parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| Site::lower(&n))
+        {
+            assert!(
+                !matches!(site.question().want, Want::RepeatedTraitBound(_)),
+                "{text}"
+            );
+        }
+    }
+}

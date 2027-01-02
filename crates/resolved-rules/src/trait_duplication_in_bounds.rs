@@ -22,6 +22,11 @@ pub struct Site {
 #[derive(Clone)]
 enum Origin {
     BoundList,
+    Projected {
+        first: TextRange,
+        second: TextRange,
+        replacement: String,
+    },
     Object(Vec<(whippy_evidence::Span, String)>),
     WhereClause(TextRange),
     TraitDeclaration(TextRange),
@@ -91,7 +96,7 @@ impl Site {
         }
         Some(Self {
             range: list.syntax().text_range(),
-            origin: Origin::BoundList,
+            origin: projected_pair(&list).unwrap_or(Origin::BoundList),
         })
     }
 
@@ -164,11 +169,36 @@ impl Site {
     #[must_use]
     pub fn question(&self) -> Ask {
         match self.origin {
+            Origin::Projected { first, second, .. } => {
+                ask(first, Want::RepeatedTraitBound(crate::span(second)))
+            },
             Origin::WhereClause(other) | Origin::TraitDeclaration(other) => {
                 ask(self.range, Want::RepeatedTraitBound(crate::span(other)))
             },
             Origin::BoundList | Origin::Object(_) => ask(self.range, Want::TraitBoundDuplicates),
         }
+    }
+
+    #[must_use]
+    pub fn projected_finding(&self, facts: &Facts) -> Option<(Candidate, &str)> {
+        let Origin::Projected { replacement, .. } = &self.origin else {
+            return None;
+        };
+        let question = self.question();
+        if !matches!(
+            facts.answer(question.span, question.want),
+            Some(Answer::Holds(true))
+        ) {
+            return None;
+        }
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "these where clauses contain repeated elements",
+            },
+            replacement,
+        ))
     }
 
     #[must_use]
@@ -281,4 +311,63 @@ fn simple_bound_key(bound: &ast::TypeBound) -> Option<(String, Option<String>)> 
         name,
         Some(value.path()?.as_single_name_ref()?.text().to_string()),
     ))
+}
+
+fn projected_pair(list: &ast::TypeBoundList) -> Option<Origin> {
+    let predicate = ast::WherePred::cast(list.syntax().parent()?)?;
+    let ast::Type::PathType(subject) = predicate.ty()? else {
+        return None;
+    };
+    subject.path()?.as_single_name_ref()?;
+    let mut bounds = list.bounds();
+    let first = bounds.next()?;
+    let second = bounds.next()?;
+    if bounds.next().is_some()
+        || projected_item(&first)? != projected_item(&second)?
+        || list
+            .syntax()
+            .descendants_with_tokens()
+            .any(|element| element.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+    {
+        return None;
+    }
+    Some(Origin::Projected {
+        first: first.syntax().text_range(),
+        second: second.syntax().text_range(),
+        replacement: first.syntax().text().to_string(),
+    })
+}
+
+fn projected_item(bound: &ast::TypeBound) -> Option<(String, String)> {
+    let ast::Type::PathType(ty) = bound.ty()? else {
+        return None;
+    };
+    if ty.syntax().text_range() != bound.syntax().text_range() {
+        return None;
+    }
+    let path = ty.path()?;
+    if path.qualifier().is_some() {
+        return None;
+    }
+    let mut args = path.segment()?.generic_arg_list()?.generic_args();
+    let ast::GenericArg::AssocTypeArg(binding) = args.next()? else {
+        return None;
+    };
+    if args.next().is_some()
+        || binding.name_ref()?.text() != "Item"
+        || binding.eq_token().is_none()
+        || binding
+            .syntax()
+            .descendants()
+            .any(|n| ast::GenericArgList::can_cast(n.kind()))
+    {
+        return None;
+    }
+    let ast::Type::PathType(value) = binding.ty()? else {
+        return None;
+    };
+    let projection = value.path()?;
+    let base = projection.qualifier()?.as_single_name_ref()?;
+    let associated = projection.segment()?.name_ref()?;
+    Some((base.text().to_string(), associated.text().to_string()))
 }
