@@ -127,3 +127,32 @@ fn written_print_arguments_preserve_ranges_and_require_evidence() {
         }
     }
 }
+
+#[test]
+fn forwarded_empty_print_arguments_resolve_only_one_or_two_wrappers() {
+    use ra_ap_syntax::{Edition, SourceFile, ast};
+
+    let input = r#"macro_rules! forward { ($value:expr) => { $value; }; }
+macro_rules! pass { ($value:expr) => { $value; }; }
+macro_rules! ignore { ($value:expr) => { () }; }
+fn f() {
+    forward!(dbg!());
+    pass!(forward!(std::dbg!()));
+    ignore!(dbg!());
+    forward!(dbg!(value));
+}"#;
+    let file = SourceFile::parse(input, Edition::CURRENT).tree();
+    let mut sites = Vec::new();
+    for call in file.syntax().descendants().filter_map(ast::MacroCall::cast) {
+        sites.extend(super::Printed::forwarded(call.syntax()));
+    }
+    let written: Vec<_> = sites
+        .iter()
+        .map(|site| input.get(std::ops::Range::<usize>::from(site.range)))
+        .collect();
+    assert_eq!(
+        written,
+        [Some("dbg!()"), Some("std::dbg!()"), Some("dbg!()")]
+    );
+    assert!(sites.iter().all(|site| site.replacement == "()"));
+}
