@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Test placement and pattern equality
+
+PRs #1595 and #1596 add 21 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,081 matches, 410 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 804 partial lints, 28 untracked and zero exact.
+
+- `python3 scripts/check-outside-test.py` checks test targets, guarded scopes and ordinary builds.
+- `python3 scripts/check-pattern-equality.py` checks equality, reference adjustments and const replacements.
+
+Macro output and cross-file test ancestry remain incomplete.
+
 ### Reference coverage and borrowed slices
 
 `python3 scripts/clippy_index.py --verify` attributes 10,827 locations. Two pattern equality outputs and one test placement output add 21. Excluding continuation notes from primary counts also recovers one no_effect_replace, 19 incompatible_msrv and 12 single_match_else locations.

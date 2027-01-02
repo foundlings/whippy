@@ -214,6 +214,7 @@ nice -n 15 python3 scripts/check-docs.py
 nice -n 15 python3 scripts/check-floating.py
 nice -n 15 python3 scripts/check-floating-msrv.py
 nice -n 15 python3 scripts/check-items.py
+nice -n 15 python3 scripts/check-outside-test.py
 nice -n 15 python3 scripts/check-test-prefix.py
 nice -n 15 python3 scripts/check-layout.py
 nice -n 15 python3 scripts/check-numbers.py
@@ -397,6 +398,7 @@ nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py
 nice -n 15 python3 scripts/check-suspicious-operation-groupings.py
 nice -n 15 python3 scripts/check-needless-pass-by-ref-mut.py
+nice -n 15 python3 scripts/check-pattern-equality.py
 nice -n 15 python3 scripts/check-pattern-type-mismatch.py
 nice -n 15 python3 scripts/check-debug-assert-with-mut-call.py
 nice -n 15 python3 scripts/check-unnecessary-trailing-comma.py

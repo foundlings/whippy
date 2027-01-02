@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 949 sources with 10,491 indexed occurrences from
-752 distinct Clippy names. 745 names are registered in this build
-and 7 are untracked. Untracked names account for 45
+752 distinct Clippy names. 747 names are registered in this build
+and 5 are untracked. Untracked names account for 24
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,060 | 0 | 431 | 0 | 0 |
+| 10,081 | 0 | 410 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,9 +85,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 252 |
-| `unchecked_expectation` | 160 |
+| `unchecked_expectation` | 159 |
 | `unexpanded` | 72 |
-| `untracked` | 43 |
+| `untracked` | 40 |
 | `declared_features` | 36 |
 | `unavailable` | 1 |
 
@@ -225,7 +225,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::enum_glob_use` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::enum_variant_names` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::eq_op` | yes | 42 | 0 | 0 | 0 | 0 |
-| `clippy::equatable_if_let` | no | 0 | 0 | 20 | 0 | 0 |
+| `clippy::equatable_if_let` | yes | 20 | 0 | 0 | 0 | 0 |
 | `clippy::erasing_op` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::err_expect` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::error_impl_error` | yes | 4 | 0 | 0 | 0 | 0 |
@@ -712,7 +712,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::tabs_in_doc_comments` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::temporary_assignment` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::test_attr_in_doctest` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::tests_outside_test_module` | no | 0 | 0 | 1 | 0 | 0 |
+| `clippy::tests_outside_test_module` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::to_digit_is_some` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::to_string_in_format_args` | yes | 26 | 0 | 0 | 0 | 0 |
 | `clippy::to_string_trait_impl` | yes | 1 | 0 | 0 | 0 | 0 |

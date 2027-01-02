@@ -520,6 +520,8 @@ pub enum Want {
     RecordFields,
     /// Whether a written path reads a single-underscore local binding.
     UnderscoreBindingUse,
+    /// Whether a single-value let pattern supports direct equality in this context.
+    PatternEquality,
     /// Whether the first adjustment for a written pattern is a reference.
     PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.

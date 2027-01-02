@@ -185,6 +185,8 @@
 - [x] #1589, Qew `047ag0o2j`. Attribute message-only annotations and skip continuation notes.
 - [x] #1590, Qew `047agb6b9`. Schedule eight independent checks in the combined gate.
 - [x] #1591, Qew `047aggag5`. Exclude borrowed slices and verify iterator edits.
+- [x] #1593, PR #1595, Qew `047ah3u44`. Detect tests outside cfg(test) scopes.
+- [x] #1594, PR #1596, Qew `047ah4143`. Choose equality or matches for single-value let patterns.
 
 ## Result branches and floating-point expressions
 

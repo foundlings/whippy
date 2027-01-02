@@ -202,6 +202,7 @@ pub mod let_with_type_underscore;
 pub mod disallowed_names;
 pub mod many_single_char_names;
 pub mod redundant_pattern;
+pub mod tests_outside_test_module;
 pub mod redundant_test_prefix;
 
 fn function_body(function: &ast::Fn) -> Option<ast::BlockExpr> {

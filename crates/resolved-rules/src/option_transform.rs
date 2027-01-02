@@ -526,6 +526,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IteratorCheck(_)
                 | Want::Parameter
                 | Want::ByValue
+                | Want::PatternEquality
                 | Want::PatternAdjustment
                 | Want::UnderscoreItemUse
                 | Want::UnusedInertBinding

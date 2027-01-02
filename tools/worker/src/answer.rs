@@ -629,6 +629,7 @@ pub fn answer(
         Want::NeedlessMutableVecReference => {
             crate::needless_pass_by_ref_mut::of(sema, source, ask.span)
         },
+        Want::PatternEquality => crate::equatable_if_let::of(sema, source, ask.span),
         Want::PatternAdjustment => crate::pattern_type_mismatch::adjustment(sema, source, ask.span),
         Want::UnderscoreItemUse => crate::used_underscore_items::of(sema, source, ask.span),
         Want::UnusedInertBinding => crate::no_effect_underscore_binding::of(sema, source, ask.span),

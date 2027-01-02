@@ -392,6 +392,7 @@ pub mod string_slice;
 pub mod large_enum_variant;
 pub mod let_underscore_must_use;
 pub mod match_same_arms;
+pub mod equatable_if_let;
 pub mod pattern_type_mismatch;
 pub mod used_underscore_items;
 pub mod no_effect_underscore_binding;
