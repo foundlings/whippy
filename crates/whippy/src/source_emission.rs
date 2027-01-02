@@ -1605,6 +1605,22 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            if item.profile != crate::profile::Profile::Nagz {
+                for (candidate, replacement) in file.wildcard_imports.ancestor_edits(facts) {
+                    if item.includes(candidate.range)
+                        && item.enabled(candidate.range, candidate.lint)
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.booleans {
                 if item.boolean(site)
                     && let Some(candidate) = site.check(facts)
@@ -3563,7 +3579,8 @@ fn emit<'a>(
         .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
         Site::Source(_)
-            if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name =>
+            if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
+                || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
@@ -3585,7 +3602,8 @@ fn emit<'a>(
             Some(std::slice::from_ref(&candidate.range))
         },
         Site::SourceEdit(..)
-            if candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name =>
+            if candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::wildcard_imports::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },

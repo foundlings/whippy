@@ -85,19 +85,19 @@ fn ancestor_globs_request_scoped_member_evidence_and_replace_the_full_path() {
             "super::super::one",
         ),
         (
-            "mod parent { fn one() {} } mod child { use crate::parent::*; fn call() { one(); } }",
+            "mod parent { fn one() {} mod child { use crate::parent::*; fn call() { one(); } } }",
             "crate::parent::one",
         ),
         (
-            "mod super_imports { fn one() {} } mod child { use super::super_imports::*; fn call() { one(); } }",
-            "super::super_imports::one",
+            "mod super_imports { fn one() {} mod child { use super::super::super_imports::*; fn call() { one(); } } }",
+            "super::super::super_imports::one",
         ),
     ] {
         let imports = imports(source);
         let facts = resolved(&imports);
         let edits = imports.ancestor_edits(&facts);
-        assert_eq!(edits.len(), 1);
-        assert_eq!(edits.first().map(|edit| edit.1.as_str()), Some(replacement));
+        assert_eq!(edits.len(), 1, "{source}");
+        assert_eq!(edits.first().map(|edit| edit.1), Some(replacement));
     }
 }
 
@@ -112,6 +112,14 @@ fn ancestor_globs_ignore_unused_other_scope_and_test_only_uses() {
     );
     let imports = imports(source);
     let edits = imports.ancestor_edits(&resolved(&imports));
-    assert_eq!(edits.len(), 1);
-    assert_eq!(edits.first().map(|edit| edit.1.as_str()), Some("super::one"));
+    assert_eq!(edits.len(), 1, "{source}");
+    assert_eq!(edits.first().map(|edit| edit.1), Some("super::one"));
+}
+
+#[test]
+fn never_drop_another_imported_item_from_a_single_name_edit() {
+    let source =
+        "mod a { fn f() {} struct S; mod b { use super::*; fn run() { f(); let _ = S; } } }";
+    let imports = imports(source);
+    assert!(imports.ancestor_edits(&resolved(&imports)).is_empty());
 }

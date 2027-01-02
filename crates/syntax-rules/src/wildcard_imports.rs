@@ -30,7 +30,6 @@ struct Module {
     range: TextRange,
     name: String,
     exports: Vec<String>,
-    members: Vec<String>,
 }
 
 struct Reference {
@@ -41,11 +40,7 @@ struct Reference {
 pub struct Site {
     range: TextRange,
     module: String,
-    path: String,
     spelling: Spelling,
-    scope: TextRange,
-    ancestor: bool,
-    test_only: bool,
 }
 
 #[derive(Default)]
@@ -53,6 +48,7 @@ pub struct Imports {
     modules: Vec<Module>,
     references: Vec<Reference>,
     sites: Vec<Site>,
+    ancestors: Vec<Ancestor>,
 }
 
 fn public_export(item: ast::Item) -> Option<String> {
@@ -79,29 +75,6 @@ fn public_export(item: ast::Item) -> Option<String> {
     Some(name?.text().to_string())
 }
 
-fn item_name(item: ast::Item) -> Option<String> {
-    let name = match item {
-        ast::Item::Const(item) => item.name(),
-        ast::Item::Enum(item) => item.name(),
-        ast::Item::Fn(item) => item.name(),
-        ast::Item::Module(item) => item.name(),
-        ast::Item::Static(item) => item.name(),
-        ast::Item::Struct(item) => item.name(),
-        ast::Item::Union(item) => item.name(),
-        ast::Item::TypeAlias(item) => item.name(),
-        ast::Item::Trait(item) => item.name(),
-        ast::Item::AsmExpr(_)
-        | ast::Item::ExternBlock(_)
-        | ast::Item::ExternCrate(_)
-        | ast::Item::Impl(_)
-        | ast::Item::MacroCall(_)
-        | ast::Item::MacroDef(_)
-        | ast::Item::MacroRules(_)
-        | ast::Item::Use(_) => return None,
-    };
-    Some(name?.text().to_string())
-}
-
 impl Imports {
     pub fn observe(&mut self, node: &SyntaxNode) {
         if !ast::Use::can_cast(node.kind()) {
@@ -124,46 +97,27 @@ impl Imports {
             return;
         };
         let spelling = path.syntax().text().to_string();
+        if let Some(ancestor) = Ancestor::lower(&tree, &spelling) {
+            self.ancestors.push(ancestor);
+            return;
+        }
         let module = spelling.strip_prefix("crate::").unwrap_or(&spelling);
-        let ancestor = spelling == "super"
-            || spelling.starts_with("super::")
-            || spelling.starts_with("crate::");
         if module.is_empty()
-            || (!ancestor && module.contains("::"))
+            || module.contains("::")
             || module.contains("prelude")
             || module.contains(char::is_whitespace)
         {
             return;
         }
         let range = tree.syntax().text_range();
-        let scope = node
-            .ancestors()
-            .filter_map(ast::Module::cast)
-            .next()
-            .map_or_else(
-                || node.ancestors().last().map_or(range, |root| root.text_range()),
-                |module| module.syntax().text_range(),
-            );
-        let test_only = node
-            .ancestors()
-            .filter_map(ast::Module::cast)
-            .any(|module| {
-                module.attrs().any(|attribute| {
-                    attribute.syntax().text().to_string().contains("cfg(test)")
-                })
-            });
         self.sites.push(Site {
             range,
-            module: module.rsplit("::").next().unwrap_or(module).to_owned(),
-            path: spelling,
+            module: module.to_owned(),
             spelling: if spelling.starts_with("crate::") {
                 Spelling::CrateQualified
             } else {
                 Spelling::Relative
             },
-            scope,
-            ancestor,
-            test_only,
         });
     }
 
@@ -172,23 +126,18 @@ impl Imports {
         if self.sites.is_empty() {
             return;
         }
-        self.modules.push(Module {
-            range: root.text_range(),
-            name: String::new(),
-            exports: root.children().filter_map(ast::Item::cast).filter_map(public_export).collect(),
-            members: root.children().filter_map(ast::Item::cast).filter_map(item_name).collect(),
-        });
-        for node in root.descendants() {
-            if let Some(module) = ast::Module::cast(node)
+        for node in root.children() {
+            if let Some(module) = ast::Module::cast(node.clone())
                 && let (Some(items), Some(name)) = (module.item_list(), module.name())
             {
+                if !self.sites.iter().any(|site| site.module == name.text()) {
+                    continue;
+                }
                 let exports = items.items().filter_map(public_export).collect();
-                let members = items.items().filter_map(item_name).collect();
                 self.modules.push(Module {
                     range: module.syntax().text_range(),
                     name: name.text().to_string(),
                     exports,
-                    members,
                 });
             }
         }
@@ -202,10 +151,7 @@ impl Imports {
             if !self
                 .modules
                 .iter()
-                .any(|module| {
-                    module.exports.iter().any(|export| export == name.text())
-                        || module.members.iter().any(|member| member == name.text())
-                })
+                .any(|module| module.exports.iter().any(|export| export == name.text()))
                 || path
                     .syntax()
                     .ancestors()
@@ -221,9 +167,6 @@ impl Imports {
     }
 
     fn usages<'a>(&'a self, site: &'a Site) -> impl Iterator<Item = Ask> + 'a {
-        if site.ancestor {
-            return self.ancestor_usages(site);
-        }
         self.modules
             .iter()
             .filter(move |module| module.name == site.module)
@@ -242,98 +185,33 @@ impl Imports {
             })
     }
 
-    fn ancestor_usages<'a>(&'a self, site: &'a Site) -> impl Iterator<Item = Ask> + 'a {
-        let names = self.ancestor_names(site);
-        self.references.iter().filter_map(move |reference| {
-            let in_scope = self.scope_for(reference.range) == Some(site.scope);
-            let shadowed = self.modules.iter().any(|module| {
-                module.range == site.scope && module.members.contains(&reference.name)
-            });
-            (in_scope
-                && !site.test_only
-                && !shadowed
-                && names.iter().any(|name| name == &reference.name))
-            .then_some(Ask {
-                span: span(reference.range),
-                want: Want::GlobMember(span(site.range)),
-            })
-        })
-    }
-
-    fn scope_for(&self, range: TextRange) -> Option<TextRange> {
-        self.modules
-            .iter()
-            .filter(|module| module.range.contains_range(range))
-            .min_by_key(|module| u32::from(module.range.len()))
-            .map(|module| module.range)
-    }
-
-    fn ancestor_names(&self, site: &Site) -> Vec<String> {
-        let scope = self.modules.iter().find(|module| module.range == site.scope);
-        let Some(scope) = scope else {
-            return Vec::new();
-        };
-        let parts: Vec<_> = site.path.split("::").collect();
-        let skip = parts.iter().take_while(|part| **part == "super").count();
-        let mut target = scope;
-        if parts.first() == Some(&"crate") {
-            let Some(crate_root) = self
-                .modules
-                .iter()
-                .find(|module| module.name.is_empty())
-            else {
-                return Vec::new();
-            };
-            target = crate_root;
-        }
-        for _ in 0..skip {
-            let Some(parent) = self.modules.iter().filter(|module| module.range != target.range && module.range.contains_range(target.range)).min_by_key(|module| u32::from(module.range.len())) else {
-                return Vec::new();
-            };
-            target = parent;
-        }
-        if skip == 0 && parts.first() != Some(&"crate") {
-            return Vec::new();
-        }
-        let first = usize::from(parts.first() == Some(&"crate"));
-        let remainder = parts.iter().skip(skip + first).copied();
-        for segment in remainder {
-            let Some(child) = self.modules.iter().filter(|module| module.name == segment && target.range.contains_range(module.range)).min_by_key(|module| u32::from(module.range.len())) else {
-                return Vec::new();
-            };
-            target = child;
-        }
-        target.members.clone()
-    }
-
-    #[must_use]
-    pub fn ancestor_edits(&self, facts: &Facts) -> Vec<(Candidate, String)> {
-        self.sites
-            .iter()
-            .filter(|site| site.ancestor)
-            .filter_map(|site| {
-                let mut names: Vec<_> = self.ancestor_usages(site)
-                    .filter(|ask| facts.holds(ask.span, ask.want))
-                    .filter_map(|ask| self.references.iter().find(|reference| span(reference.range) == ask.span).map(|reference| reference.name.clone()))
-                    .collect();
-                names.sort();
-                names.dedup();
-                let [name] = names.as_slice() else {
-                    return None;
-                };
-                Some((Candidate {
-                    lint: &LINT,
-                    range: site.range,
-                    message: "usage of wildcard import",
-                }, format!("{}::{name}", site.path)))
-            })
-            .collect()
-    }
-
     pub fn asks(&self) -> impl Iterator<Item = (TextRange, Ask)> + '_ {
         self.sites
             .iter()
             .flat_map(|site| self.usages(site).map(|ask| (site.range, ask)))
+            .chain(
+                self.ancestors
+                    .iter()
+                    .flat_map(|site| site.calls.iter().map(|ask| (site.range, *ask))),
+            )
+    }
+
+    #[must_use]
+    pub fn ancestor_edits(&self, facts: &Facts) -> Vec<(Candidate, &str)> {
+        self.ancestors
+            .iter()
+            .filter(|site| site.calls.iter().any(|ask| facts.holds(ask.span, ask.want)))
+            .map(|site| {
+                (
+                    Candidate {
+                        lint: &LINT,
+                        range: site.range,
+                        message: "usage of wildcard import",
+                    },
+                    site.replacement.as_str(),
+                )
+            })
+            .collect()
     }
 
     #[must_use]
@@ -348,6 +226,130 @@ impl Imports {
                 message: "usage of wildcard import",
             })
             .collect()
+    }
+}
+
+struct Ancestor {
+    range: TextRange,
+    replacement: String,
+    calls: Vec<Ask>,
+}
+
+impl Ancestor {
+    fn lower(tree: &ast::UseTree, path: &str) -> Option<Self> {
+        if !(path == "super" || path.starts_with("super::") || path.starts_with("crate::"))
+            || path.contains("prelude")
+            || tree
+                .syntax()
+                .descendants_with_tokens()
+                .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+        {
+            return None;
+        }
+        let scope = ast::ItemList::cast(tree.syntax().parent()?.parent()?)?;
+        let mut modules = scope.syntax().ancestors().filter_map(ast::Module::cast);
+        let current = modules.next()?;
+        let mut parents = Vec::new();
+        for module in modules {
+            if module.attrs().any(|attr| crate::is_test_cfg(&attr)) {
+                return None;
+            }
+            parents.push(module);
+        }
+        if current.attrs().any(|attr| crate::is_test_cfg(&attr)) {
+            return None;
+        }
+        let mut segments = path.split("::").peekable();
+        let mut depth = 0;
+        while segments.next_if_eq(&"super").is_some() {
+            depth += 1;
+        }
+        if depth == 0 {
+            segments.next_if_eq(&"crate")?;
+            depth = parents.len() + 1;
+        }
+        for part in segments {
+            depth = depth.checked_sub(1)?;
+            if parents.get(depth.checked_sub(1)?)?.name()?.text() != part {
+                return None;
+            }
+        }
+        let target = parents.get(depth.checked_sub(1)?)?.item_list()?;
+        let names: std::collections::BTreeSet<_> = target
+            .items()
+            .filter_map(|item| match item {
+                ast::Item::Fn(f) if f.visibility().is_none() => Some(f.name()?.text().to_string()),
+                _ => None,
+            })
+            .collect();
+        if names.is_empty()
+            || scope
+                .items()
+                .filter(|item| matches!(item, ast::Item::Use(_)))
+                .count()
+                != 1
+        {
+            return None;
+        }
+        let mut calls = Vec::new();
+        let mut member = None;
+        let range = tree.syntax().text_range();
+        for item in scope.items() {
+            let function = match item {
+                ast::Item::Fn(f) => f,
+                ast::Item::Use(_) | ast::Item::Module(_) => continue,
+                _ => return None,
+            };
+            if names.contains(function.name()?.text()) {
+                return None;
+            }
+            for call in function
+                .syntax()
+                .descendants()
+                .filter_map(ast::CallExpr::cast)
+            {
+                let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
+                    continue;
+                };
+                let called = callee.path()?;
+                let Some(name) = called.as_single_name_ref() else {
+                    continue;
+                };
+                let Some(name) = names.get(name.text()) else {
+                    continue;
+                };
+                if member.is_some_and(|previous| previous != name) {
+                    return None;
+                }
+                member = Some(name);
+                calls.push(Ask {
+                    span: span(called.syntax().text_range()),
+                    want: Want::GlobMember(span(range)),
+                });
+            }
+        }
+        let member = member?;
+        // Replacing a glob with a single name must preserve every other use.
+        // Unknown paths and macro tokens may also depend on this import.
+        for item in scope.items() {
+            if let ast::Item::Fn(function) = item {
+                for node in function.syntax().descendants() {
+                    if ast::MacroCall::can_cast(node.kind()) || ast::Use::can_cast(node.kind()) {
+                        return None;
+                    }
+                    if let Some(path) = ast::Path::cast(node)
+                        && path.as_single_name_ref()?.text() != member.as_str()
+                    {
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(Self {
+            range,
+            replacement: format!("{path}::{member}"),
+            calls,
+        })
     }
 }
 
