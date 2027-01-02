@@ -171,6 +171,7 @@
 - [x] #1555, PR #1557, Qew `047a9542r`. Prefer alloc for selected standard type paths.
 - [x] #1558, PR #1560, Qew `047a9uhex`. Suggest clone_from through Box.
 - [x] #1559, PR #1561, Qew `047a9up2w`. Find unused mutable parameters in awaited blocks.
+- [x] #1562, PR #1563, Qew `047ab6kf3`. Resolve direct dbg arguments in standard print macros.
 
 ## Result branches and floating-point expressions
 
