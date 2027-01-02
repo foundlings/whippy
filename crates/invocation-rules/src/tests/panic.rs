@@ -37,6 +37,16 @@ fn only_the_standard_macro_outside_exempt_contexts() {
         &settings,
         Target::Normal
     ));
+    let mut runtime_const_fn = example(true);
+    runtime_const_fn.in_runtime_const_fn = true;
+    assert!(check(
+        &runtime_const_fn,
+        Origin::Builtin,
+        "std::panic_2021",
+        &settings,
+        Target::Normal
+    )
+    .is_some());
     settings.allow_panic_in_tests = true;
     assert!(!found(
         false,
