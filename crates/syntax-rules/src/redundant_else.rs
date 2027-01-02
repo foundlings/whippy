@@ -34,13 +34,8 @@ impl Typed {
     /// Lower a written if chain with direct branches that may diverge by type.
     #[must_use]
     pub fn lower(initial: &ast::IfExpr) -> Option<Self> {
-        if check(initial).is_some() {
-            return None;
-        }
         let parent = initial.syntax().parent()?;
-        if !ast::ExprStmt::can_cast(parent.kind())
-            && !ast::StmtList::can_cast(parent.kind())
-        {
+        if !ast::ExprStmt::can_cast(parent.kind()) && !ast::StmtList::can_cast(parent.kind()) {
             return None;
         }
 
@@ -95,9 +90,7 @@ impl Typed {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         self.asks
             .iter()
-            .all(|ask| {
-                matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
-            })
+            .all(|ask| matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
@@ -129,7 +122,10 @@ fn terminal_expression(block: &ast::BlockExpr) -> Option<ast::Expr> {
 fn typed_expression_range(expression: &ast::Expr) -> Option<TextRange> {
     match expression {
         ast::Expr::PrefixExpr(prefix)
-            if matches!(prefix.op_kind(), Some(ast::UnaryOp::Deref | ast::UnaryOp::Not)) =>
+            if matches!(
+                prefix.op_kind(),
+                Some(ast::UnaryOp::Deref | ast::UnaryOp::Not)
+            ) =>
         {
             Some(expression.syntax().text_range())
         },

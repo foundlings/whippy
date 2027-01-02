@@ -143,6 +143,7 @@ nice -n 15 python3 scripts/check-operation-guards.py
 nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-late-init.py
 nice -n 15 python3 scripts/check-redundant-else.py
+nice -n 15 python3 scripts/check-never-branches.py
 nice -n 15 python3 scripts/check-format-impls.py
 nice -n 15 python3 scripts/check-multiple-inherent-impl.py
 nice -n 15 python3 scripts/check-iter_loops.py

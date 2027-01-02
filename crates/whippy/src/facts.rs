@@ -344,6 +344,7 @@ pub struct File {
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
+    pub typed_else: Vec<whippy_syntax_rules::redundant_else::Typed>,
     pub diverging_sub_expressions: Vec<whippy_syntax_rules::diverging_sub_expression::Site>,
     pub if_let_mutex: Vec<whippy_resolved_rules::if_let_mutex::Site>,
     pub let_underscore_lock: Vec<whippy_resolved_rules::let_underscore_lock::Site>,
@@ -690,6 +691,7 @@ impl File {
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
+        let mut typed_else = Vec::new();
         let mut diverging_sub_expressions = Vec::new();
         let mut if_let_mutex = Vec::new();
         let mut let_underscore_lock = Vec::new();
@@ -1981,6 +1983,8 @@ impl File {
                                 ]));
                             }
                             candidates.push(candidate);
+                        } else {
+                            typed_else.extend(whippy_syntax_rules::redundant_else::Typed::lower(&branch));
                         }
                         candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
@@ -2530,6 +2534,7 @@ impl File {
             method_sites,
             attribute_candidates,
             requests,
+            typed_else,
             diverging_sub_expressions,
             if_let_mutex,
             let_underscore_lock,

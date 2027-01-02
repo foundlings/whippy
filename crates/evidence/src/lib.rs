@@ -174,7 +174,7 @@ pub enum Want {
     CreateDir,
     /// The resolved standard Mutex constructor and its supported primitive payload.
     MutexAtomicType,
-    /// Whether a direct call matches the never-returning callable forms.
+    /// Whether a direct call or operator has an original result type of never.
     DivergingCall,
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),

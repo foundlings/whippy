@@ -152,7 +152,15 @@ fn work() {}
     let questions: Vec<_> = typed.questions().collect();
     assert_eq!(questions.len(), 7);
     assert!(questions.iter().all(|ask| ask.want == Want::DivergingCall));
-    let expected = ["*S", "!S", "S + S", "S.stop()", "stop(S)", "S::halt(S)", "S.keep()"];
+    let expected = [
+        "*S",
+        "!S",
+        "S + S",
+        "S.stop()",
+        "stop(S)",
+        "S::halt(S)",
+        "S.keep()",
+    ];
     assert_eq!(
         questions
             .iter()
