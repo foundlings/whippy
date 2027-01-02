@@ -141,7 +141,8 @@ pub fn same_type(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         let ast::Expr::FieldExpr(projection) = field.expr().ok_or(Reason::NoNode)? else {
             return Ok(Answer::Holds(false));
         };
-        if projection.name_ref().map(|name| name.text()) != field.name_ref().map(|name| name.text())
+        if projection.name_ref().ok_or(Reason::NoNode)?.text()
+            != field.name_ref().ok_or(Reason::NoNode)?.text()
         {
             return Ok(Answer::Holds(false));
         }
