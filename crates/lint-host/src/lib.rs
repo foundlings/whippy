@@ -12,9 +12,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
-use whippy_lint_api::{
-    Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status,
-};
+use whippy_lint_api::{Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status};
 
 const MAX_LIBRARIES: usize = 128;
 const MAX_RULES_PER_LIBRARY: u32 = 256;
@@ -335,7 +333,9 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             raw_descriptors.push((index, id, descriptor.schema, descriptor.required));
         }
-        let requires_contract = raw_descriptors.iter().any(|(_, _, _, required)| required & 2 != 0);
+        let requires_contract = raw_descriptors
+            .iter()
+            .any(|(_, _, _, required)| required & 2 != 0);
         let contract_entry = if requires_contract {
             Some(unsafe {
                 loaded
@@ -363,7 +363,9 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 ));
                 continue;
             }
-            let contract_entry = contract_entry.as_ref().ok_or(Error::MissingContractExport)?;
+            let contract_entry = contract_entry
+                .as_ref()
+                .ok_or(Error::MissingContractExport)?;
             let contract = contract_entry(index);
             let contract_id = bounded_string(contract.id, 256)?;
             if contract_id != id || contract.schema != descriptor_schema {
@@ -376,8 +378,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             if !matches!(
                 (contract.scope, contract.schema),
-                (Scope::File, 1)
-                    | (Scope::Crate | Scope::Manifest | Scope::Workspace, 2)
+                (Scope::File, 1) | (Scope::Crate | Scope::Manifest | Scope::Workspace, 2)
             ) {
                 return Err(Error::InconsistentContract);
             }
@@ -453,14 +454,11 @@ fn contract_load_error(error: Box<dyn std::error::Error + Send + Sync>) -> Error
     match error.downcast_ref::<libloading::Error>() {
         Some(libloading::Error::DlSym { .. } | libloading::Error::DlSymUnknown) => {
             Error::MissingContractExport
-        }
+        },
         #[cfg(windows)]
         Some(
-            libloading::Error::GetProcAddress { .. }
-            | libloading::Error::GetProcAddressUnknown,
-        ) => {
-            Error::MissingContractExport
-        }
+            libloading::Error::GetProcAddress { .. } | libloading::Error::GetProcAddressUnknown,
+        ) => Error::MissingContractExport,
         _ => Error::WrongContractLayout,
     }
 }
@@ -479,10 +477,7 @@ enum SelectorKind {
     Group,
 }
 
-fn parse_selectors(
-    value: stabby::str::Str<'_>,
-    kind: SelectorKind,
-) -> Result<Vec<String>, Error> {
+fn parse_selectors(value: stabby::str::Str<'_>, kind: SelectorKind) -> Result<Vec<String>, Error> {
     let value = value.as_str();
     if value.len() > MAX_SELECTOR_BYTES {
         return Err(Error::Limit);

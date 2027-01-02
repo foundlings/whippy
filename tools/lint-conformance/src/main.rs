@@ -1,4 +1,5 @@
 //! Only opens explicitly supplied, trusted synthetic fixtures.
+mod contracts;
 use stabby::{libloading::StabbyLibrary};
 use libloading::Library;
 use whippy_lint_api::{Batch, Descriptor, Fix, Input, Row, Status};
@@ -44,7 +45,16 @@ fn admit(lib: &Library, index: u32) -> Result<Descriptor, Rejection> {
     reason = "Load only the two locally built conformance libraries"
 )]
 fn main() -> Result<(), Failure> {
-    let mut args = std::env::args_os().skip(1);
+    let mut args = std::env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--contracts") {
+        args.next();
+        let pack = args.next().ok_or("missing pack")?;
+        let directory = args.next().ok_or("missing manifests")?;
+        return contracts::check(
+            std::path::Path::new(&pack),
+            std::path::Path::new(&directory),
+        );
+    }
     // SAFETY: These two fixtures are built by the conformance script from reviewed code.
     let (good, bad) = unsafe {
         (
