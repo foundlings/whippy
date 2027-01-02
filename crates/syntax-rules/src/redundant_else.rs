@@ -1,7 +1,8 @@
 //! Written else blocks preceded by branches with explicit exits.
 use ra_ap_syntax::ast::HasName as _;
-use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast, ast::ArithOp};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -21,6 +22,123 @@ pub fn check(initial: &ast::IfExpr) -> Option<Candidate> {
         ),
         message: "redundant else block",
     })
+}
+
+/// An else chain whose earlier branches need type evidence to prove divergence.
+pub struct Typed {
+    pub range: TextRange,
+    asks: Vec<Ask>,
+}
+
+impl Typed {
+    /// Lower a written if chain with direct branches that may diverge by type.
+    #[must_use]
+    pub fn lower(initial: &ast::IfExpr) -> Option<Self> {
+        let parent = initial.syntax().parent()?;
+        if !ast::ExprStmt::can_cast(parent.kind()) && !ast::StmtList::can_cast(parent.kind()) {
+            return None;
+        }
+
+        let mut branch = initial.clone();
+        let mut asks = Vec::new();
+        loop {
+            if branch
+                .condition()?
+                .syntax()
+                .descendants()
+                .any(|part| ast::LetExpr::can_cast(part.kind()))
+            {
+                return None;
+            }
+            let then = branch.then_branch()?;
+            if !exits(&then) {
+                let expression = terminal_expression(&then)?;
+                let range = typed_expression_range(&expression)?;
+                asks.push(Ask {
+                    span: Span {
+                        start: range.start().into(),
+                        end: range.end().into(),
+                    },
+                    want: Want::DivergingCall,
+                });
+            }
+            match branch.else_branch()? {
+                ast::ElseBranch::IfExpr(next) => branch = next,
+                ast::ElseBranch::Block(other) => {
+                    if asks.is_empty() {
+                        return None;
+                    }
+                    return Some(Self {
+                        range: TextRange::new(
+                            then.syntax().text_range().end(),
+                            other.syntax().text_range().end(),
+                        ),
+                        asks,
+                    });
+                },
+            }
+        }
+    }
+
+    /// Return one divergence query for each type-dependent branch expression.
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.asks.iter().copied()
+    }
+
+    /// Report only when every queried branch has positive divergence evidence.
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.asks
+            .iter()
+            .all(|ask| matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))))
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "redundant else block",
+            })
+    }
+}
+
+fn terminal_expression(block: &ast::BlockExpr) -> Option<ast::Expr> {
+    if block.label().is_some()
+        || block.async_token().is_some()
+        || block.const_token().is_some()
+        || block.gen_token().is_some()
+        || block.move_token().is_some()
+        || block.unsafe_token().is_some()
+        || block.try_block_modifier().is_some()
+    {
+        return None;
+    }
+    let body = block.stmt_list()?;
+    body.tail_expr().or_else(|| {
+        let ast::Stmt::ExprStmt(statement) = body.statements().last()? else {
+            return None;
+        };
+        statement.expr()
+    })
+}
+
+fn typed_expression_range(expression: &ast::Expr) -> Option<TextRange> {
+    match expression {
+        ast::Expr::PrefixExpr(prefix)
+            if matches!(
+                prefix.op_kind(),
+                Some(ast::UnaryOp::Deref | ast::UnaryOp::Not)
+            ) =>
+        {
+            Some(expression.syntax().text_range())
+        },
+        ast::Expr::BinExpr(binary)
+            if binary.op_kind() == Some(ast::BinaryOp::ArithOp(ArithOp::Add)) =>
+        {
+            Some(expression.syntax().text_range())
+        },
+        ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => {
+            Some(expression.syntax().text_range())
+        },
+        _ => None,
+    }
 }
 
 /// A small edit for a one-line else block containing one ordinary statement.

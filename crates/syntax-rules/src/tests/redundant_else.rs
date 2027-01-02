@@ -1,4 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 #[test]
 fn recognizes_plain_nested_exit_blocks_and_rejects_other_control_flow() {
@@ -95,6 +96,7 @@ fn check(flag: bool) {
         work();
     }
 }
+
 "#,
         Edition::Edition2024,
     );
@@ -113,4 +115,106 @@ fn check(flag: bool) {
         tree.syntax().text().slice(edit.range).to_string(),
         " else { work(); }"
     );
+}
+
+#[test]
+fn typed_redundant_else_requires_divergence_evidence_for_each_branch() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        r#"struct S;
+impl std::ops::Add for S { type Output = !; fn add(self, _: Self) -> ! { panic!() } }
+impl std::ops::Not for S { type Output = !; fn not(self) -> ! { panic!() } }
+impl std::ops::Deref for S { type Target = !; fn deref(&self) -> &! { panic!() } }
+impl S { fn stop(self) -> ! { panic!() } fn halt(_: Self) -> ! { panic!() } fn keep(self) {} }
+fn stop(_: S) -> ! { panic!() }
+fn f(a: bool, b: bool) {
+    if a { *S } else if b { !S; } else if a { return; } else if b { S + S }
+    else if a { S.stop(); } else if b { stop(S) } else if a { S::halt(S) }
+    else if b { S.keep(); } else { work() };
+    if a { *S; } else if b { !S; } else { work() };
+    if let Some(_) = Some(()) { return; } else { work() }
+    if a { || stop(S) } else { work() }
+    if a { macro_call!() } else { work() }
+    if a { S + S } else { work() }
+}
+fn work() {}
+"#,
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let branches: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .collect();
+    let first = branches.first().ok_or("first if expression is absent")?;
+    let typed = super::Typed::lower(first).ok_or("typed chain did not lower")?;
+    let questions: Vec<_> = typed.questions().collect();
+    assert_eq!(questions.len(), 7);
+    assert!(questions.iter().all(|ask| ask.want == Want::DivergingCall));
+    let expected = [
+        "*S",
+        "!S",
+        "S + S",
+        "S.stop()",
+        "stop(S)",
+        "S::halt(S)",
+        "S.keep()",
+    ];
+    assert_eq!(
+        questions
+            .iter()
+            .map(|ask| {
+                tree.syntax()
+                    .text()
+                    .slice(ask.span.start.into()..ask.span.end.into())
+                    .to_string()
+            })
+            .collect::<Vec<_>>(),
+        expected
+    );
+    assert!(typed.check(&Facts::default()).is_none());
+    let partial: Facts = questions
+        .iter()
+        .take(questions.len() - 1)
+        .copied()
+        .map(|ask| Fact {
+            ask,
+            answer: Answer::Holds(true),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(typed.check(&partial).is_none());
+    let proven: Facts = questions
+        .iter()
+        .copied()
+        .map(|ask| Fact {
+            ask,
+            answer: Answer::Holds(true),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(typed.check(&proven).is_some());
+    let rejected: Facts = questions
+        .iter()
+        .enumerate()
+        .map(|(index, ask)| Fact {
+            ask: *ask,
+            answer: Answer::Holds(index != 2),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(typed.check(&rejected).is_none());
+
+    let lowered = branches
+        .iter()
+        .filter(|branch| {
+            branch.syntax().parent().is_some_and(|parent| {
+                ast::ExprStmt::can_cast(parent.kind()) || ast::StmtList::can_cast(parent.kind())
+            })
+        })
+        .filter_map(super::Typed::lower)
+        .count();
+    assert_eq!(lowered, 3);
+    Ok(())
 }
