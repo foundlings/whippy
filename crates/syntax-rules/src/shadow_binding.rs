@@ -1,14 +1,14 @@
 //! Classify written local rebindings without rescanning preceding statements.
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
-    ast::{self, HasName},
+    ast::{self, HasName, HasArgList},
 };
 use std::collections::HashMap;
 use whippy_candidate::Candidate;
 
 #[derive(Default)]
 pub struct Bindings {
-    locals: HashMap<(TextRange, String), Vec<TextRange>>,
+    locals: HashMap<(TextRange, String), ra_ap_syntax::TextSize>,
 }
 
 enum Classification {
@@ -74,12 +74,14 @@ impl Bindings {
             }
             let name = ident.text();
             let key = (scope, name.to_owned());
-            let history = self.locals.entry(key).or_default();
-            if history.is_empty() && !parameter_or_arm(node, name) {
-                history.push(node.text_range());
-                return None;
+            // Preorder traversal visits a let before its initializer. Keep the
+            // earliest point at which this name is in scope for nested patterns.
+            if let std::collections::hash_map::Entry::Vacant(entry) = self.locals.entry(key) {
+                entry.insert(node.text_range().end());
+                if !parameter_or_arm(node, name) {
+                    return None;
+                }
             }
-            history.push(node.text_range());
             let init = statement.initializer()?;
             let class = if matches!(pattern, ast::Pat::IdentPat(_)) && same(init.clone(), name) {
                 Classification::Same
@@ -99,78 +101,72 @@ impl Bindings {
     }
 
     fn pattern_binding(&self, node: &SyntaxNode) -> Option<(Candidate, String)> {
-        let (pattern, initializer, closure_binding) = if let Some(arm) = ast::MatchArm::cast(node.clone()) {
-            let matching = node.ancestors().find_map(ast::MatchExpr::cast)?;
-            (arm.pat()?, matching.expr()?, false)
-        } else if let Some(condition) = ast::LetExpr::cast(node.clone()) {
-            (condition.pat()?, condition.expr()?, false)
-        } else if let Some(closure) = ast::ClosureExpr::cast(node.clone()) {
-            let initializer = node
-                .ancestors()
-                .skip(1)
-                .find_map(ast::LetStmt::cast)?;
-            let init = initializer.initializer()?;
-            if init.syntax().text_range() != node.text_range() {
+        let (pattern, initializer, closure_binding) =
+            if let Some(arm) = ast::MatchArm::cast(node.clone()) {
+                let matching = node.ancestors().find_map(ast::MatchExpr::cast)?;
+                (arm.pat()?, matching.expr()?, false)
+            } else if let Some(condition) = ast::LetExpr::cast(node.clone()) {
+                (condition.pat()?, condition.expr()?, false)
+            } else if let Some(closure) = ast::ClosureExpr::cast(node.clone()) {
+                let initializer = node.ancestors().skip(1).find_map(ast::LetStmt::cast)?;
+                let init = initializer.initializer()?;
+                if init.syntax().text_range() != node.text_range() {
+                    return None;
+                }
+                let mut params = closure.param_list()?.params();
+                let param = params.next()?;
+                if params.next().is_some() {
+                    return None;
+                }
+                let pattern = param.pat()?;
+                if !matches!(pattern, ast::Pat::SlicePat(_)) {
+                    return None;
+                }
+                (pattern, init, true)
+            } else {
                 return None;
-            }
-            let mut params = closure.param_list()?.params();
-            let param = params.next()?;
-            if params.next().is_some() {
-                return None;
-            }
-            let pattern = param.pat()?;
-            if !matches!(pattern, ast::Pat::SlicePat(_)) {
-                return None;
-            }
-            (pattern, init, true)
-        } else {
+            };
+        let mut fields = match pattern {
+            ast::Pat::TupleStructPat(tuple)
+                if !closure_binding && tuple.path()?.syntax().text() == "Some" =>
+            {
+                tuple.fields()
+            },
+            ast::Pat::SlicePat(slice) if closure_binding => slice.pats(),
+            _ => return None,
+        };
+        let ast::Pat::IdentPat(binding) = fields.next()? else {
             return None;
         };
-        let mut names = binding_names(pattern.syntax());
-        let ident = names.next()?;
-        if names.next().is_some() {
-            return None;
-        }
-        if !closure_binding
-            && !pattern
-                .syntax()
-                .parent()
-                .is_some_and(|parent| parent.text().to_string().starts_with("Some("))
+        if fields.next().is_some()
+            || binding.pat().is_some()
+            || binding.mut_token().is_some()
+            || binding.ref_token().is_some()
         {
             return None;
         }
-        let scope = node.ancestors().find_map(ast::StmtList::cast)?.syntax().text_range();
-        let previous = self.locals.get(&(scope, ident.text().to_owned()))?;
-        let current_let = node.ancestors().find_map(ast::LetStmt::cast).filter(|statement| {
-            statement
-                .initializer()
-                .is_some_and(|init| init.syntax().text_range().contains_range(node.text_range()))
-                && statement.pat().is_some_and(|pat| {
-                    binding_names(pat.syntax()).any(|name| name.text() == ident.text())
-                })
-        });
-        let prior_exists = previous
-            .iter()
-            .rev()
-            .skip(usize::from(current_let.is_some()))
-            .next()
-            .is_some();
-        if !prior_exists {
-            return None;
-        }
-        let class = if closure_binding {
-            Classification::Unrelated
-        } else if same(initializer.clone(), ident.text()) {
-            Classification::Same
-        } else if initializer
+        let ident = binding.name()?;
+        let scope = node
+            .ancestors()
+            .find_map(ast::StmtList::cast)?
             .syntax()
-            .descendants()
-            .filter_map(ast::PathExpr::cast)
-            .any(|path| path.syntax().text() == ident.text())
-        {
-            Classification::Reuse
-        } else {
-            Classification::Unrelated
+            .text_range();
+        if *self.locals.get(&(scope, ident.text().to_owned()))? > node.text_range().start() {
+            return None;
+        }
+        let class = match &initializer {
+            ast::Expr::ClosureExpr(_) if closure_binding => Classification::Unrelated,
+            ast::Expr::PathExpr(path) if path.syntax().text() == ident.text() => {
+                Classification::Reuse
+            },
+            ast::Expr::CallExpr(call) if call.expr()?.syntax().text() == "Some" => {
+                let mut args = call.arg_list()?.args();
+                if !matches!(args.next()?, ast::Expr::Literal(_)) || args.next().is_some() {
+                    return None;
+                }
+                Classification::Unrelated
+            },
+            _ => return None,
         };
         finding(&ident, &initializer, class)
     }
@@ -186,7 +182,10 @@ fn finding(
     let (lint, message) = match class {
         Classification::Same => (
             &crate::shadow_same::LINT,
-            format!("`{pat}` is shadowed by itself in `{}`", init.syntax().text()),
+            format!(
+                "`{pat}` is shadowed by itself in `{}`",
+                init.syntax().text()
+            ),
         ),
         Classification::Reuse => (&crate::shadow_reuse::LINT, format!("`{pat}` is shadowed")),
         Classification::Unrelated => (

@@ -13,12 +13,15 @@ fn findings(source: &str) -> Vec<(std::ops::Range<usize>, String)> {
 }
 
 #[test]
-fn detects_direct_some_pattern_bindings_against_prior_locals() {
+fn detects_direct_some_pattern_bindings_against_prior_locals() -> Result<(), &'static str> {
     let source = "fn f() { let value = 1; match Some(2) { Some(value) => (), None => () } }";
     let matches = findings(source);
-    assert_eq!(matches.len(), 1);
-    assert_eq!(source.get(matches[0].0.clone()), Some("value"));
-    assert_eq!(matches[0].1, "`value` shadows a previous, unrelated binding");
+    let [(range, message)] = matches.as_slice() else {
+        return Err("expected one shadow");
+    };
+    assert_eq!(source.get(range.clone()), Some("value"));
+    assert_eq!(message, "`value` shadows a previous, unrelated binding");
+    Ok(())
 }
 
 #[test]
@@ -34,9 +37,12 @@ fn ignores_an_enclosing_let_that_is_not_introduced_until_its_initializer_finishe
 }
 
 #[test]
-fn detects_array_binding_in_a_direct_let_initializer_closure() {
+fn detects_array_binding_in_a_direct_let_initializer_closure() -> Result<(), &'static str> {
     let source = "fn f() { let value = 1; let result = |[value]: [i32; 1]| value; }";
     let matches = findings(source);
-    assert_eq!(matches.len(), 1);
-    assert_eq!(source.get(matches[0].0.clone()), Some("value"));
+    let [(range, _)] = matches.as_slice() else {
+        return Err("expected one shadow");
+    };
+    assert_eq!(source.get(range.clone()), Some("value"));
+    Ok(())
 }
