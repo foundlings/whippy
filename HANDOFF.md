@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Unsafe operations in macros
+
+PRs #1566 and #1567 add six indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,029 matches, 409 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
+- `python3 scripts/check-unsafe-assembly.py` checks mixed operations and separate blocks.
+- `python3 scripts/check-unsafe-arguments.py` checks repeated, ignored and distinct arguments.
+
+Other macro expansions, assembly operands and adjusted union projections remain incomplete.
+
 ### Debug calls inside print macros
 
 PR #1563 recovers two indexed sites. `python3 scripts/scan_ui.py --verify` checks

@@ -15,6 +15,8 @@ mod pointers;
 mod print_dbg;
 mod printed_pointer;
 mod standard_assign_operator;
+mod unsafe_arguments;
+mod unsafe_assembly;
 mod unsafe_operations;
 mod unchecked_sibling;
 mod ptr_as_ptr;

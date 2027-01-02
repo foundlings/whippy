@@ -172,6 +172,8 @@
 - [x] #1558, PR #1560, Qew `047a9uhex`. Suggest clone_from through Box.
 - [x] #1559, PR #1561, Qew `047a9up2w`. Find unused mutable parameters in awaited blocks.
 - [x] #1562, PR #1563, Qew `047ab6kf3`. Resolve direct dbg arguments in standard print macros.
+- [x] #1564, PR #1566, Qew `047abwk5p`. Count standard literal assembly.
+- [x] #1565, PR #1567, Qew `047abwtf9`. Count macro arguments by written unsafe operation.
 
 ## Result branches and floating-point expressions
 
