@@ -35,12 +35,22 @@ fn lowers_collection_targets_in_trait_impl_self_types() -> Result<(), &'static s
         .descendants()
         .filter_map(ast::Impl::cast)
         .collect::<Vec<_>>();
-    let first = implementations.first().ok_or("missing generic implementation")?;
-    let tuple = implementations.get(1).ok_or("missing tuple implementation")?;
+    let first = implementations
+        .first()
+        .ok_or("missing generic implementation")?;
+    let tuple = implementations
+        .get(1)
+        .ok_or("missing tuple implementation")?;
     let set = implementations.get(2).ok_or("missing set implementation")?;
-    let explicit = implementations.get(3).ok_or("missing explicit implementation")?;
-    let custom = implementations.get(4).ok_or("missing custom implementation")?;
-    let inherent = implementations.get(5).ok_or("missing inherent implementation")?;
+    let explicit = implementations
+        .get(3)
+        .ok_or("missing explicit implementation")?;
+    let custom = implementations
+        .get(4)
+        .ok_or("missing custom implementation")?;
+    let inherent = implementations
+        .get(5)
+        .ok_or("missing inherent implementation")?;
 
     let generic_sites = super::Site::lower(first.syntax());
     assert_eq!(generic_sites.len(), 1);

@@ -185,13 +185,20 @@ impl Site {
                 if !map && name != "HashSet" {
                     return None;
                 }
-                let args = segment.generic_arg_list()?.generic_args().collect::<Vec<_>>();
+                let args = segment
+                    .generic_arg_list()?
+                    .generic_args()
+                    .collect::<Vec<_>>();
                 if args.len() != if map { 2 } else { 1 } {
                     return None;
                 }
                 Some(Self {
                     range: collection.syntax().text_range(),
-                    type_text: args.iter().map(|arg| arg.syntax().text().to_string()).collect::<Vec<_>>().join(", "),
+                    type_text: args
+                        .iter()
+                        .map(|arg| arg.syntax().text().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", "),
                     generic_range,
                     generic_text: generic_text.clone(),
                     constructors: constructors.clone(),
@@ -293,7 +300,10 @@ fn constructor_edit(call: ast::CallExpr) -> Option<SourceEdit> {
     } else {
         format!("{name}::default()")
     };
-    Some(SourceEdit { range: call.syntax().text_range(), replacement })
+    Some(SourceEdit {
+        range: call.syntax().text_range(),
+        replacement,
+    })
 }
 
 #[cfg(test)]

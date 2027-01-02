@@ -1,5 +1,5 @@
 use crate::{answer::node, definition, iterator_maps::Sema};
-use ra_ap_hir::{HasVisibility, ModuleDef, Type};
+use ra_ap_hir::{HasVisibility, ModuleDef, Type, Visibility};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -25,9 +25,17 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         let Some(trait_) = implementation.trait_(sema.db) else {
             return Ok(Answer::Holds(false));
         };
-        let root = trait_.module(sema.db).krate(sema.db).root_module(sema.db);
+        let db = sema.db;
         return Ok(Answer::Holds(
-            trait_.is_visible_from(sema.db, root) && standard_collection(sema, &ty),
+            trait_.visibility(db) == Visibility::Public
+                && trait_
+                    .module(db)
+                    .path_to_root(db)
+                    .into_iter()
+                    .all(|module| {
+                        module.parent(db).is_none() || module.visibility(db) == Visibility::Public
+                    })
+                && standard_collection(sema, &ty),
         ));
     }
     Ok(Answer::Holds(standard_collection(sema, &ty)))
