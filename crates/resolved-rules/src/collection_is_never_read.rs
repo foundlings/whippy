@@ -20,7 +20,17 @@ impl Site {
         let ast::Pat::IdentPat(binding) = statement.pat()? else {
             return None;
         };
-        binding.mut_token()?;
+        let mutable = binding.mut_token().is_some();
+        if !mutable {
+            let initializer = statement.initializer()?;
+            let ast::Expr::MacroExpr(expression) = crate::vector::unparen(initializer)? else {
+                return None;
+            };
+            let call = expression.macro_call()?;
+            if crate::vector::vec_macro(call.syntax()).is_none() {
+                return None;
+            }
+        }
         let range = statement.syntax().text_range();
         Some(Self {
             range,
