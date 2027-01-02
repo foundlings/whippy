@@ -21,7 +21,7 @@ fn main() {}
 """
 CHANGED = SOURCE.replace("Debug + Send + Send", "Debug + Send", 1).replace(
     "Transfer + Sync + Send", "Transfer + Sync")
-UNKNOWN = f"#![warn({LINT})]\nfn main() {{}}\nfn bad(_: &(dyn Unknown + Send + Send)) {{}}\n"
+UNKNOWN = f"#![warn({LINT})]\nfn main() {{}}\npub fn bad(_: &(dyn Unknown + Send + Send)) {{}}\n"
 
 
 def main():
