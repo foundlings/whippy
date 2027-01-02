@@ -75,3 +75,47 @@ fn requires_adjacent_immutable_binding_and_distinct_simple_destination() {
     "#;
     assert!(lowered(source).is_empty());
 }
+
+#[test]
+fn lowers_last_use_clones_of_owned_tuple_fields() {
+    let source = r#"
+        use std::{ffi::OsString, path::PathBuf};
+        fn owned() {
+            let text = (String::new(),);
+            let _text = text.0.clone();
+            let path = (PathBuf::new(),);
+            let _path = path.0.clone();
+            let name = (OsString::new(),);
+            let _name = name.0.clone();
+        }
+    "#;
+    let results = lowered(source);
+    assert_eq!(results.len(), 3);
+    assert!(results.iter().all(|result| result.ends_with(".clone()")));
+}
+
+#[test]
+fn lowers_clone_before_standard_path_join_and_rejects_tuple_use_errors() {
+    let source = r#"
+        use std::path::PathBuf;
+        fn joined() {
+            let base = PathBuf::new();
+            let _child = base.clone().join("child");
+        }
+        fn rejected() {
+            let borrowed = &(String::new(),);
+            let _borrowed = borrowed.0.clone();
+            let live = (String::new(),);
+            let _copy = live.0.clone();
+            consume(&live.0);
+            let separated = (String::new(),);
+            let gap = 1;
+            let _separated = separated.0.clone();
+            let _ = gap;
+        }
+        fn consume(_: &String) {}
+    "#;
+    let results = lowered(source);
+    assert_eq!(results.len(), 1);
+    assert_eq!(results, ["base.clone()"]);
+}

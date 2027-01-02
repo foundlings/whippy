@@ -1,5 +1,10 @@
 # Plan
 
+## Record reconstruction and redundant clones
+
+- [x] #1695, Qew `047b29505`. Check copied self, boxed temporaries and range endpoints.
+- [x] #1696, Qew `047b29d82`. Check owned tuple fields and cloned path joins.
+
 ## Mutable receivers and inferred pointer casts
 
 - [x] #1691, Qew `047b1fq8k`. Separate receiver mutations from mutable argument writes.

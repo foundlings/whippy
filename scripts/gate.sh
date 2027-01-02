@@ -358,6 +358,7 @@ nice -n 15 python3 scripts/check-module-files.py
 nice -n 15 python3 scripts/check-variant-tuples.py
 nice -n 15 python3 scripts/check-error-mapping.py
 nice -n 15 python3 scripts/check-record-updates.py
+nice -n 15 python3 scripts/check-record-source.py
 nice -n 15 python3 scripts/check-policy.py
 nice -n 15 python3 scripts/check-lifetimes.py
 nice -n 15 python3 scripts/check-needless-borrow.py
@@ -392,6 +393,7 @@ nice -n 15 python3 scripts/check-implicit-return-loop-returns.py
 nice -n 15 python3 scripts/check-assigning-clones.py
 nice -n 15 python3 scripts/check-deref-clone.py
 nice -n 15 python3 scripts/check-clone-move.py
+nice -n 15 python3 scripts/check-clone-source.py
 nice -n 15 python3 scripts/check-async-io-amount.py
 nice -n 15 python3 scripts/check-needless-borrows-for-generic-args-temporary.py
 nice -n 15 python3 scripts/check-path-literals.py

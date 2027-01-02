@@ -113,14 +113,41 @@ impl Site {
             return None;
         }
         let parent = node.parent()?;
-        if let Some(stmt) = ast::LetStmt::cast(parent) {
+        if let Some(stmt) = ast::LetStmt::cast(parent.clone()) {
             if stmt.initializer()?.syntax() != node {
                 return None;
             }
             match call.receiver()? {
                 ast::Expr::PathExpr(path) => last_use(stmt.syntax(), &path)?,
+                ast::Expr::FieldExpr(field) if call.name_ref()?.text() == "clone" => {
+                    let ast::Expr::PathExpr(path) = field.expr()? else {
+                        return None;
+                    };
+                    let previous = ast::LetStmt::cast(stmt.syntax().prev_sibling()?)?;
+                    if !matches!(previous.initializer()?, ast::Expr::TupleExpr(_))
+                        || !field.name_ref()?.text().bytes().all(|b| b.is_ascii_digit())
+                    {
+                        return None;
+                    }
+                    last_use(stmt.syntax(), &path)?;
+                },
                 ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
                 _ => return None,
+            }
+        } else if let Some(join) = ast::MethodCallExpr::cast(parent) {
+            if call.name_ref()?.text() != "clone"
+                || join.name_ref()?.text() != "join"
+                || join.receiver()?.syntax() != node
+                || join.arg_list()?.args().count() != 1
+                || !matches!(join.arg_list()?.args().next()?, ast::Expr::Literal(literal)
+                    if matches!(literal.kind(), ast::LiteralKind::String(_)))
+                || !matches!(call.receiver()?, ast::Expr::PathExpr(_))
+            {
+                return None;
+            }
+            let stmt = ast::LetStmt::cast(join.syntax().parent()?)?;
+            if stmt.initializer()?.syntax() != join.syntax() {
+                return None;
             }
         } else {
             if call.name_ref()?.text() != "clone" {

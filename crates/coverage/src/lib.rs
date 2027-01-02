@@ -1261,7 +1261,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_clone",
         status: Status::Partial {
-            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent immutable locals. Covers last-use clone calls in direct push statements and simple assignments. Also removes selected owned conversions on borrowed standard temporaries and arrays. General control flow, field moves, custom types and expansions remain incomplete",
+            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent immutable locals. Covers last-use clone calls in direct push statements and simple assignments. Also removes selected owned conversions on borrowed standard temporaries and arrays. Also checks selected last-use tuple fields and PathBuf clones before standard join with a string literal. General control flow, other field moves, custom types and expansions remain incomplete",
         },
     },
     Lint {
@@ -3559,7 +3559,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_struct_initialization",
         status: Status::Partial {
-            gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
+            gap: "Written local record reconstruction from one source, copied self, selected boxed record temporaries and half-open ranges rebuilt from one owned standard range. Other dereferences, range kinds and macros remain incomplete",
         },
     },
     Lint {

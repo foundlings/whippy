@@ -1,6 +1,6 @@
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, LangItem, ModuleDef, Trait, Type};
-use ra_ap_syntax::{SourceFile, ast};
-use whippy_evidence::{Answer, CloneEffect, Reason, Span};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
+use whippy_evidence::{Answer, CloneEffect, Definition, Origin, Owner, Reason, Span};
 
 use crate::{
     definition,
@@ -95,6 +95,16 @@ pub fn redundant_owned(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resu
         .type_of_expr(&call.receiver().ok_or(Reason::NoNode)?)
         .ok_or(Reason::UnknownType)?
         .original;
+    if let Some(join) = call.syntax().parent().and_then(ast::MethodCallExpr::cast) {
+        let method = definition::method(sema, &join).ok_or(Reason::Unresolved)?;
+        if builtin_type(sema, &input).as_deref() != Some("path::PathBuf")
+            || !matches!(method, Definition::Method {
+                owner: Owner::Inherent { origin: Origin::Builtin, path }, name
+            } if path == "path::Path" && name == "join")
+        {
+            return Ok(Answer::Holds(false));
+        }
+    }
     let output = sema
         .type_of_expr(&ast::Expr::MethodCallExpr(call))
         .ok_or(Reason::UnknownType)?
