@@ -4519,7 +4519,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::trait_duplication_in_bounds",
         status: Status::Partial {
-            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Also checks matching inline and where bounds and repeated Self supertraits with simple Item equalities. Borrowed dyn objects with at least three plain trait paths have review edits. Pairs of matching Item projections in simple where predicates have resolved edits. Other trait objects, general associated bindings, callable signatures, other projections, const bounds, expansions and other fixes remain unchecked",
+            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Also checks matching inline and where bounds and repeated Self supertraits with simple Item equalities. Borrowed dyn objects with at least three plain trait paths have review edits. Pairs of matching Item projections in simple where predicates and paired bracketed const bounds on type parameters have resolved edits. Other trait objects, general associated bindings, callable signatures, other projections, other const bounds, expansions and other fixes remain unchecked",
         },
     },
     Lint {

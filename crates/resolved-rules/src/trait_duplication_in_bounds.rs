@@ -22,7 +22,8 @@ pub struct Site {
 #[derive(Clone)]
 enum Origin {
     BoundList,
-    Projected {
+    Pair {
+        kind: PairKind,
         first: TextRange,
         second: TextRange,
         replacement: String,
@@ -30,6 +31,12 @@ enum Origin {
     Object(Vec<(whippy_evidence::Span, String)>),
     WhereClause(TextRange),
     TraitDeclaration(TextRange),
+}
+
+#[derive(Clone, Copy)]
+enum PairKind {
+    ProjectedItem,
+    ConstParameter,
 }
 
 #[cfg(test)]
@@ -96,7 +103,7 @@ impl Site {
         }
         Some(Self {
             range: list.syntax().text_range(),
-            origin: projected_pair(&list).unwrap_or(Origin::BoundList),
+            origin: duplicate_pair(&list).unwrap_or(Origin::BoundList),
         })
     }
 
@@ -169,7 +176,7 @@ impl Site {
     #[must_use]
     pub fn question(&self) -> Ask {
         match self.origin {
-            Origin::Projected { first, second, .. } => {
+            Origin::Pair { first, second, .. } => {
                 ask(first, Want::RepeatedTraitBound(crate::span(second)))
             },
             Origin::WhereClause(other) | Origin::TraitDeclaration(other) => {
@@ -180,8 +187,11 @@ impl Site {
     }
 
     #[must_use]
-    pub fn projected_finding(&self, facts: &Facts) -> Option<(Candidate, &str)> {
-        let Origin::Projected { replacement, .. } = &self.origin else {
+    pub fn pair_finding(&self, facts: &Facts) -> Option<(Candidate, &str)> {
+        let Origin::Pair {
+            kind, replacement, ..
+        } = &self.origin
+        else {
             return None;
         };
         let question = self.question();
@@ -195,7 +205,10 @@ impl Site {
             Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: "these where clauses contain repeated elements",
+                message: match kind {
+                    PairKind::ProjectedItem => "these where clauses contain repeated elements",
+                    PairKind::ConstParameter => "these bounds contain repeated elements",
+                },
             },
             replacement,
         ))
@@ -313,17 +326,11 @@ fn simple_bound_key(bound: &ast::TypeBound) -> Option<(String, Option<String>)> 
     ))
 }
 
-fn projected_pair(list: &ast::TypeBoundList) -> Option<Origin> {
-    let predicate = ast::WherePred::cast(list.syntax().parent()?)?;
-    let ast::Type::PathType(subject) = predicate.ty()? else {
-        return None;
-    };
-    subject.path()?.as_single_name_ref()?;
+fn duplicate_pair(list: &ast::TypeBoundList) -> Option<Origin> {
     let mut bounds = list.bounds();
     let first = bounds.next()?;
     let second = bounds.next()?;
     if bounds.next().is_some()
-        || projected_item(&first)? != projected_item(&second)?
         || list
             .syntax()
             .descendants_with_tokens()
@@ -331,7 +338,39 @@ fn projected_pair(list: &ast::TypeBoundList) -> Option<Origin> {
     {
         return None;
     }
-    Some(Origin::Projected {
+    let parent = list.syntax().parent()?;
+    let kind = if ast::TypeParam::can_cast(parent.kind()) {
+        for bound in [&first, &second] {
+            bound.l_brack_token()?;
+            bound.const_token()?;
+            bound.r_brack_token()?;
+            let ast::Type::PathType(ty) = bound.ty()? else {
+                return None;
+            };
+            let name = ty.path()?.as_single_name_ref()?;
+            if name.syntax().text_range() != ty.syntax().text_range()
+                || bound.for_binder().is_some()
+                || bound.question_mark_token().is_some()
+                || bound.async_token().is_some()
+                || bound.tilde_token().is_some()
+            {
+                return None;
+            }
+        }
+        PairKind::ConstParameter
+    } else {
+        let predicate = ast::WherePred::cast(parent)?;
+        let ast::Type::PathType(subject) = predicate.ty()? else {
+            return None;
+        };
+        subject.path()?.as_single_name_ref()?;
+        if projected_item(&first)? != projected_item(&second)? {
+            return None;
+        }
+        PairKind::ProjectedItem
+    };
+    Some(Origin::Pair {
+        kind,
         first: first.syntax().text_range(),
         second: second.syntax().text_range(),
         replacement: first.syntax().text().to_string(),

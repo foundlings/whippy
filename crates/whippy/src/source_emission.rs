@@ -1342,7 +1342,7 @@ pub(crate) fn append<'a>(
                 if !item.includes(site.range) || !item.enabled(site.range, lint) {
                     continue;
                 }
-                if let Some((candidate, edit)) = site.projected_finding(facts) {
+                if let Some((candidate, edit)) = site.pair_finding(facts) {
                     emit(
                         root,
                         item,

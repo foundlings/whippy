@@ -151,13 +151,13 @@ fn projected_where_pair_requires_resolved_equality_and_preserves_the_first_bound
             provenance: Provenance::Source,
             answer: Answer::Holds(equal),
         }]);
-        let finding = site.projected_finding(&facts);
+        let finding = site.pair_finding(&facts);
         assert_eq!(
             finding.map(|(_, edit)| edit),
             equal.then_some("Walk<Item = U::Owned>")
         );
     }
-    assert!(site.projected_finding(&Facts::default()).is_none());
+    assert!(site.pair_finding(&Facts::default()).is_none());
 }
 
 #[test]
