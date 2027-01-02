@@ -62,6 +62,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         if nested_scope(&path, block.syntax()) {
             return Ok(Answer::Holds(false));
         }
+        if let Some(assignment) = direct_assignment(&path)
+            && assignment.op_kind() == Some(ast::BinaryOp::Assignment { op: None })
+        {
+            let left = assignment.lhs().and_then(direct_path);
+            if left.as_ref().is_some_and(|left| same_local(sema, left, local)) {
+                saw_mutation = true;
+                continue;
+            }
+        }
         let Some(call) = receiver_call(&path) else {
             return Ok(Answer::Holds(false));
         };
@@ -79,6 +88,48 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         saw_mutation = true;
     }
     Ok(Answer::Holds(saw_mutation))
+}
+
+fn direct_assignment(path: &ast::PathExpr) -> Option<ast::BinExpr> {
+    let direct = unparenthesized(path.syntax().clone());
+    let assignment = direct.parent().and_then(ast::BinExpr::cast)?;
+    let left = assignment.lhs()?;
+    (unparenthesized(left.syntax().clone()) == direct).then_some(assignment)
+        .or_else(|| {
+            let right = assignment.rhs()?;
+            (unparenthesized(right.syntax().clone()) == direct).then_some(assignment)
+        })
+}
+
+fn direct_path(expression: ast::Expr) -> Option<ast::PathExpr> {
+    let expression = match expression {
+        ast::Expr::PathExpr(path) => path,
+        ast::Expr::ParenExpr(paren) => {
+            let inner = paren.expr()?;
+            let ast::Expr::PathExpr(path) = inner else {
+                return None;
+            };
+            path
+        }
+        _ => return None,
+    };
+    Some(expression)
+}
+
+fn unparenthesized(mut node: SyntaxNode) -> SyntaxNode {
+    while let Some(parent) = node.parent()
+        && ast::ParenExpr::can_cast(parent.kind())
+    {
+        node = parent;
+    }
+    node
+}
+
+fn same_local(sema: &Sema<'_>, path: &ast::PathExpr, local: Local<'_>) -> bool {
+    let Some(path) = path.path() else {
+        return false;
+    };
+    matches!(sema.resolve_path(&path), Some(PathResolution::Local(found)) if found == local)
 }
 
 fn supported_type(sema: &Sema<'_>, local: Local<'_>) -> bool {
@@ -202,5 +253,50 @@ fn standard_mutation(sema: &Sema<'_>, local: Local<'_>, call: &ast::MethodCallEx
         },
         "string::String" => matches!(name.as_str(), "push" | "clear"),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ra_ap_syntax::{Edition, SourceFile, ast};
+
+    use super::direct_assignment;
+
+    #[test]
+    fn direct_assignment_recognizes_both_self_assignment_sides() {
+        let source = SourceFile::parse("fn run() { values = values; }", Edition::Edition2024);
+        let paths = source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .collect::<Vec<_>>();
+        assert_eq!(paths.len(), 2);
+        assert!(paths.iter().all(|path| direct_assignment(path).is_some()));
+    }
+
+    #[test]
+    fn projected_assignment_target_is_not_direct() {
+        let source = SourceFile::parse("fn run() { values.field = 1; }", Edition::Edition2024);
+        let path = source
+            .tree()
+            .syntax()
+            .descendants()
+            .find_map(ast::PathExpr::cast);
+        assert!(path.is_some_and(|path| direct_assignment(&path).is_none()));
+    }
+
+    #[test]
+    fn compound_assignment_is_distinguished_from_plain_assignment() {
+        let source = SourceFile::parse("fn run() { values += 1; }", Edition::Edition2024);
+        let assignment = source
+            .tree()
+            .syntax()
+            .descendants()
+            .find_map(ast::PathExpr::cast)
+            .and_then(|path| direct_assignment(&path));
+        assert!(assignment.is_some_and(|assignment| {
+            assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None })
+        }));
     }
 }
