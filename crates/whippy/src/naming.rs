@@ -24,6 +24,7 @@ pub struct Naming {
     variants: Vec<ast::Variant>,
     paths: HashSet<String>,
     shadowing_names: HashSet<String>,
+    local_shadows: Vec<(ra_ap_syntax::TextRange, String)>,
     imports: PreludeImports,
 }
 
@@ -73,7 +74,25 @@ impl Naming {
                 "Option" | "Result" | "Some" | "Ok" | "std" | "core"
             )
         {
-            self.shadowing_names.insert(name.text().to_string());
+            // A nested function is visible within its enclosing body only.
+            // Conservatively exclude that whole body, including nested items.
+            if let Some(owner) = name
+                .syntax()
+                .parent()
+                .and_then(ast::Fn::cast)
+                .and_then(|item| {
+                    item.syntax()
+                        .ancestors()
+                        .skip(1)
+                        .filter_map(ast::Fn::cast)
+                        .last()
+                })
+            {
+                self.local_shadows
+                    .push((owner.syntax().text_range(), name.text().to_string()));
+            } else {
+                self.shadowing_names.insert(name.text().to_string());
+            }
         }
         if let Some(tree) = ast::UseTree::cast(node.clone()) {
             if tree.star_token().is_some() {
@@ -108,6 +127,9 @@ impl Naming {
             if let Some(finding) = unnecessary_wraps::check(&function, |name| {
                 matches!(self.imports, PreludeImports::Uncertain)
                     || self.shadowing_names.contains(name)
+                    || self.local_shadows.iter().any(|(range, spelling)| {
+                        spelling == name && range.contains_range(function.syntax().text_range())
+                    })
             }) {
                 candidates.push(finding);
             } else {

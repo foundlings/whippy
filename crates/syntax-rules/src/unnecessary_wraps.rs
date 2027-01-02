@@ -49,7 +49,7 @@ pub fn check(function: &ast::Fn, shadowed: impl Fn(&str) -> bool) -> Option<Cand
         return None;
     }
     let statements = body.stmt_list()?;
-    if !safe_exits(&body, constructor, shadowed) {
+    if !safe_exits(&body, constructor, shadowed(constructor)) {
         return None;
     }
     if !wrapped(statements.tail_expr()?, constructor, shadowed(constructor)) {
@@ -59,9 +59,16 @@ pub fn check(function: &ast::Fn, shadowed: impl Fn(&str) -> bool) -> Option<Cand
         Some(ast::Type::TupleType(tuple)) if tuple.fields().next().is_none());
     Some(Candidate {
         lint: &LINT,
-        range: crate::item_span(function.syntax())?,
+        range: signature(function)?,
         message: if unit { UNIT_MESSAGE } else { message },
     })
+}
+
+fn signature(function: &ast::Fn) -> Option<TextRange> {
+    Some(TextRange::new(
+        crate::item_span(function.syntax())?.start(),
+        function.ret_type()?.syntax().text_range().end(),
+    ))
 }
 
 fn safe_exits(body: &ast::BlockExpr, constructor: &str, shadowed: bool) -> bool {
@@ -86,6 +93,16 @@ fn safe_exits(body: &ast::BlockExpr, constructor: &str, shadowed: bool) -> bool 
     true
 }
 
+fn exit(list: ast::StmtList) -> Option<ast::Expr> {
+    list.tail_expr().or_else(|| {
+        let ast::Stmt::ExprStmt(last) = list.statements().last()? else {
+            return None;
+        };
+        last.expr()
+            .filter(|expr| matches!(expr, ast::Expr::ReturnExpr(_)))
+    })
+}
+
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "only written wrapper calls and their tail positions are recognized"
@@ -97,8 +114,7 @@ fn wrapped(expression: ast::Expr, constructor: &str, shadowed: bool) -> bool {
             .is_some_and(|value| wrapped(value, constructor, shadowed)),
         ast::Expr::BlockExpr(block) => block
             .stmt_list()
-            .as_ref()
-            .and_then(ast::StmtList::tail_expr)
+            .and_then(exit)
             .is_some_and(|value| wrapped(value, constructor, shadowed)),
         ast::Expr::ReturnExpr(expression) => expression
             .expr()
@@ -108,8 +124,7 @@ fn wrapped(expression: ast::Expr, constructor: &str, shadowed: bool) -> bool {
                 .then_branch()
                 .as_ref()
                 .and_then(ast::BlockExpr::stmt_list)
-                .as_ref()
-                .and_then(ast::StmtList::tail_expr)
+                .and_then(exit)
                 .is_some_and(|value| wrapped(value, constructor, shadowed))
                 && match branch.else_branch() {
                     Some(ast::ElseBranch::Block(block)) => {
@@ -244,7 +259,7 @@ impl CheckedResult {
             None
         };
         Some(Self {
-            range: crate::item_span(function.syntax())?,
+            range: signature(function)?,
             returned: span(returned.syntax()),
             constructor: span(callee.syntax()),
             payload: span(call.arg_list()?.args().next()?.syntax()),

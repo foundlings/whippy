@@ -84,7 +84,14 @@ fn accepts_early_success_returns_and_conditional_success_tails() {
             names.push(ra_ap_syntax::ast::HasName::name(&function).map(|name| name.to_string()));
         }
     }
-    assert_eq!(names, [Some("option".into()), Some("result".into()), Some("option_unit".into())]);
+    assert_eq!(
+        names,
+        [
+            Some("option".into()),
+            Some("result".into()),
+            Some("option_unit".into())
+        ]
+    );
 }
 
 #[test]
