@@ -2863,7 +2863,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::multiple_unsafe_ops_per_block",
         status: Status::Partial {
-            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Raw addresses of plain struct fields count an explicit raw pointer dereference or mutable static base once. Standard asm with a single literal and caller-written calls in selected formatting, assertion and forwarding macros are counted by source range. Other macro expansion, assembly operands, union fields, adjusted raw-address projections and operation attribution remains unanswered",
+            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Raw addresses of plain struct fields count an explicit raw pointer dereference or mutable static base once. Standard asm with a single literal and caller-written calls in selected formatting, assertion and forwarding macros are counted by source range. Same-file declarative templates count once per written invocation. Raw addresses of local union fields distinguish plain projections from explicit dereferences and adjusted reference reads. External macros, assembly operands and more complex projections remain incomplete",
         },
     },
     Lint {

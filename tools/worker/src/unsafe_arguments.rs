@@ -35,7 +35,9 @@ pub fn written(
     source: HirFileId,
     node: &ra_ap_syntax::SyntaxNode,
 ) -> Result<TextRange, Reason> {
-    let mapped = sema.original_range_opt(node).ok_or(Reason::Unresolved)?;
+    let Some(mapped) = sema.original_range_opt(node) else {
+        return crate::unsafe_generated::invocation(sema, source, node);
+    };
     if HirFileId::FileId(mapped.file_id) != source {
         return Err(Reason::Unresolved);
     }
