@@ -2755,7 +2755,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
-            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, inherent Self record constructors using integers or None, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
+            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, inherent Self record constructors using integers, None or a directly moved parameter, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
         },
     },
     Lint {
@@ -2971,7 +2971,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_collect",
         status: Status::Partial {
-            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Adjacent pushes and extends before iteration include review edits. Native mode reverses successive front pushes to preserve order. Clippy mode retains the pinned suggestion in source order. Nonadjacent uses, other generic obligations, custom collections, expansions and other fixes remain unchecked",
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Immediate emptiness and membership queries include edits and support wrappers dereferencing to Vec. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Adjacent pushes and extends before iteration include review edits. Native mode reverses successive front pushes to preserve order. Clippy mode retains the pinned suggestion in source order. Nonadjacent uses, other generic obligations, other custom collections, expansions and other fixes remain unchecked",
         },
     },
     Lint {
