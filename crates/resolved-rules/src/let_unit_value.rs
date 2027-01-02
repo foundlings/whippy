@@ -25,7 +25,11 @@ impl Site {
             {
                 return None;
             }
-            return Some(Self { range: node.text_range(), value: value.syntax().text_range(), removable_prefix: None });
+            return Some(Self {
+                range: node.text_range(),
+                value: value.syntax().text_range(),
+                removable_prefix: None,
+            });
         }
         let assignment = ast::BinExpr::cast(node.clone())?;
         if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None })
@@ -34,13 +38,21 @@ impl Site {
             return None;
         }
         let value = assignment.rhs()?;
-        if !matches!(value, ast::Expr::CallExpr(_) | ast::Expr::IfExpr(_) | ast::Expr::BlockExpr(_)) {
+        if !matches!(
+            value,
+            ast::Expr::CallExpr(_) | ast::Expr::IfExpr(_) | ast::Expr::BlockExpr(_)
+        ) {
             return None;
         }
         let value_range = value.syntax().text_range();
         let prefix = TextRange::new(node.text_range().start(), value_range.start());
-        let commented = node.children_with_tokens().filter_map(|element| element.into_token())
-            .any(|token| token.kind() == ra_ap_syntax::SyntaxKind::COMMENT && prefix.contains_range(token.text_range()));
+        let commented = node
+            .children_with_tokens()
+            .filter_map(|element| element.into_token())
+            .any(|token| {
+                token.kind() == ra_ap_syntax::SyntaxKind::COMMENT
+                    && prefix.contains_range(token.text_range())
+            });
         Some(Self {
             range: node.text_range(),
             value: value_range,
@@ -70,7 +82,10 @@ impl Site {
 
     #[must_use]
     pub fn edit(&self) -> Option<crate::SourceEdit> {
-        Some(crate::SourceEdit { range: self.removable_prefix?, replacement: String::new() })
+        Some(crate::SourceEdit {
+            range: self.removable_prefix?,
+            replacement: String::new(),
+        })
     }
 }
 #[cfg(test)]

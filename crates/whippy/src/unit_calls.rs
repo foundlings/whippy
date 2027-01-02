@@ -92,17 +92,17 @@ impl Sites {
         asks
     }
 
+    pub(crate) fn bindings(&self) -> impl Iterator<Item = &let_unit_value::Site> {
+        self.bindings.iter().map(|(site, _)| site)
+    }
+
     pub(crate) fn candidates(&self, facts: &Facts) -> Vec<Candidate> {
         let mut candidates = Vec::new();
         candidates.extend(self.comparisons.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.hashes.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.ord_returns.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.arguments.iter().filter_map(|site| site.check(facts)));
-        candidates.extend(
-            self.bindings
-                .iter()
-                .filter_map(|(site, _)| site.check(facts)),
-        );
+
         candidates.extend(self.option_maps.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.result_maps.iter().filter_map(|site| site.check(facts)));
         candidates.extend(

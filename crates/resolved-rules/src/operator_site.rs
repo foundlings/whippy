@@ -159,12 +159,20 @@ impl Site {
                         .map(Self::Ordered),
                     );
                     questions.extend(
-                        crate::manual_range_contains::Site::lower(lhs, rhs, range, true)
+                        bin.lhs()
+                            .zip(bin.rhs())
+                            .and_then(|(lhs, rhs)| {
+                                crate::manual_range_contains::Site::lower(lhs, rhs, range, true)
+                            })
                             .map(Self::ManualRangeContains),
                     );
                 },
                 BinaryOp::LogicOp(LogicOp::Or) => questions.extend(
-                    crate::manual_range_contains::Site::lower(lhs, rhs, range, false)
+                    bin.lhs()
+                        .zip(bin.rhs())
+                        .and_then(|(lhs, rhs)| {
+                            crate::manual_range_contains::Site::lower(lhs, rhs, range, false)
+                        })
                         .map(Self::ManualRangeContains),
                 ),
                 BinaryOp::CmpOp(CmpOp::Eq { .. }) => {

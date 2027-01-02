@@ -35,11 +35,23 @@ fn underscore_assignment_accepts_supported_rhs_and_edits_prefix() -> Result<(), 
         "fn f(x: bool) { _ = call(); _ = if x { call() } else { call() }; _ = { call(); }; let y = call(); }",
         Edition::Edition2024,
     ).tree();
-    let sites: Vec<_> = tree.syntax().descendants().filter_map(|node| super::Site::lower(&node)).collect();
-    let [call, conditional, block, binding] = sites.as_slice() else { return Err("expected three assignments and one binding"); };
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .collect();
+    let [call, conditional, block, binding] = sites.as_slice() else {
+        return Err("expected three assignments and one binding");
+    };
     for site in [call, conditional, block, binding] {
         let ask = site.ask();
-        let facts = [Fact { ask, answer: Answer::Holds(true), provenance: Provenance::Source }].into_iter().collect();
+        let facts = [Fact {
+            ask,
+            answer: Answer::Holds(true),
+            provenance: Provenance::Source,
+        }]
+        .into_iter()
+        .collect();
         assert!(site.check(&facts).is_some());
     }
     assert!(call.edit().is_some());
@@ -50,7 +62,11 @@ fn underscore_assignment_accepts_supported_rhs_and_edits_prefix() -> Result<(), 
 #[test]
 fn assignment_edit_does_not_remove_comments() -> Result<(), &'static str> {
     let tree = SourceFile::parse("fn f() { _ /* keep */ = call(); }", Edition::Edition2024).tree();
-    let sites = tree.syntax().descendants().filter_map(|node| super::Site::lower(&node)).collect::<Vec<_>>();
+    let sites = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .collect::<Vec<_>>();
     let [site] = sites.as_slice() else {
         return Err("expected one assignment");
     };

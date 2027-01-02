@@ -804,7 +804,25 @@ pub(crate) fn append<'a>(
                     item.package.settings.msrv.as_deref(),
                     manifest_msrv,
                 ) {
-                    if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
+                    if let whippy_resolved_rules::operator_site::Site::ManualRangeContains(interval) =
+                        site
+                        && item.includes(candidate.range)
+                        && let Some(edit) = interval.edit()
+                        && edit.range == candidate.range
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
                         && item.includes(candidate.range)
                         && let Some(edit) = site.identity_edit(facts)
                         && edit.range == candidate.range
@@ -1555,6 +1573,28 @@ pub(crate) fn append<'a>(
                     .flat_map(|site| site.candidates(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in file.unit_calls.bindings() {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    if let Some(edit) = site.edit() {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
             for site in &file.unit_calls.option_maps {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::option_map_unit_fn::LINT)

@@ -2137,7 +2137,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::let_unit_value",
         status: Status::Partial {
-            gap: "Direct written local initializers with worker-proven unit type. Direct unit literals and explicit unit annotations are skipped. Generic output inference, assignments, expansions and fixes remain unchecked",
+            gap: "Direct written local initializers with worker-proven unit type. Direct unit literals and explicit unit annotations are skipped. Also checks discarded unit calls, blocks and if expressions with assignment prefix removals. Generic output inference, other assignments, expansions and local binding fixes remain unchecked",
         },
     },
     Lint {
@@ -2431,7 +2431,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_range_contains",
         status: Status::Partial {
-            gap: "Paired ordered integer comparisons and floating-point interval conjunctions outside constant contexts. Local MSRV attributes gate the check. Custom operators, expanded conditions, workspace MSRV and fixes are unchecked",
+            gap: "Paired ordered integer comparisons and floating-point interval conjunctions outside constant contexts. Local MSRV attributes gate the check. Checks adjacent comparisons in logical chains and suggests contains for simple named integer intervals. Custom operators, expanded conditions, workspace MSRV and general fixes remain unchecked",
         },
     },
     Lint {
