@@ -2,7 +2,25 @@
 
 ## Current checkpoint
 
-### Last-use moves and clone assignments
+### Loop consumers and integer aliases
+
+`python3 scripts/scan_ui.py --check` records 10,154 matches and 337 misses.
+There were no lost matches, indexed extras, severity differences or failed
+scans. The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1681. `python3 scripts/check-collect-loop.py` checks the two edits for
+  single-use collection lengths in tail loop headers and membership checks
+  after a sibling collection. The replay gained needless_collect_indirect.rs
+  lines 149, 176, 207, 245, 272, 296 and 320. General control flow and
+  arbitrary intervening work remain outside this comparison.
+- #1684. `python3 scripts/check-bits-alias.py` checks resolved integer
+  arguments and BITS edits preserving the written name. A local alias of
+  u32 to bool stays quiet. The replay gained manual_bits.rs line 68.
+  Cast and method contexts still lack edits.
+- Next reviewed scopes are #1685 for returned break values and #1686 for
+  discarded collection queries and writes.
+
+### Earlier last-use moves and clone assignments
 
 `python3 scripts/scan_ui.py --check` records 10,146 matches and 345 misses.
 The replay added only the seven sites below. No matches were lost and
@@ -18,8 +36,6 @@ The 24 untracked sites, 1,329 other diagnostics and 561 gaps are unchanged.
   The replay gained assigning_clones.rs lines 200, 205 and 220. The worker
   requires a mutable owned wrapper implementing DerefMut and a separate
   parameter matching its dereferenced type.
-- Next reviewed scope is #1681, Qew `047azcxh2`, covering loop conditions
-  and single-use collection queries.
 
 ### Earlier pattern scopes and lazy string lengths
 

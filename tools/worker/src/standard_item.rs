@@ -132,30 +132,24 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("convert::identity")
         ),
-        StandardItem::SizeOf => matches!(
-            resolved,
-            Some(definition @ ModuleDef::Function(_))
-                if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
-        ),
-        StandardItem::IntegerSizeOf => {
+        StandardItem::SizeOf | StandardItem::IntegerSizeOf => {
             let is_standard = matches!(
                 resolved,
                 Some(definition @ ModuleDef::Function(_))
                     if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
             );
-            if !is_standard {
-                return Ok(Answer::Holds(false));
+            if !is_standard || expected == StandardItem::SizeOf {
+                return Ok(Answer::Holds(is_standard));
             }
             let path = node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
             let segment = path
                 .path()
                 .and_then(|path| path.segment())
                 .ok_or(Reason::NoNode)?;
-            let arguments = segment
+            let mut arguments = segment
                 .generic_arg_list()
                 .ok_or(Reason::NoNode)?
                 .generic_args();
-            let mut arguments = arguments;
             let Some(ast::GenericArg::TypeArg(argument)) = arguments.next() else {
                 return Ok(Answer::Holds(false));
             };
@@ -166,6 +160,9 @@ pub fn of(
             let Some(resolved_type) = sema.resolve_type(&written) else {
                 return Err(Reason::UnknownType);
             };
+            if resolved_type.contains_unknown() {
+                return Err(Reason::UnknownType);
+            }
             resolved_type.is_int_or_uint()
         },
         StandardItem::BuildHasherMethod => matches!(

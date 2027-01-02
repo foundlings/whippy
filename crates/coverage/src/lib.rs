@@ -2245,7 +2245,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_bits",
         status: Status::Partial {
-            gap: "A standard size_of call with a written integer type multiplied by the literal eight. Aliases, associated types, constant expressions, macros and fixes are unchecked",
+            gap: "Standard size_of multiplied by literal eight in either order with a resolved integer or bare integer alias. Standalone statements and direct let initializers include BITS edits preserving the written type. Associated types, generic alias arguments, constant expressions, macros and other edit contexts remain unchecked",
         },
     },
     Lint {
@@ -2971,7 +2971,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_collect",
         status: Status::Partial {
-            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Immediate emptiness and membership queries include edits and support wrappers dereferencing to Vec. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Adjacent pushes and extends before iteration include review edits. Native mode reverses successive front pushes to preserve order. Clippy mode retains the pinned suggestion in source order. Nonadjacent uses, other generic obligations, other custom collections, expansions and other fixes remain unchecked",
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Immediate emptiness and membership queries include edits and support wrappers dereferencing to Vec. Direct collect arguments to selected IntoIterator parameters include removal edits. Single-use collection bindings include two-part suggestions for adjacent queries, selected loop header lengths and same-iteration membership after a sibling collection. Adjacent pushes and extends before iteration include review edits. Native mode reverses successive front pushes to preserve order. Clippy mode retains the pinned suggestion in source order. Other nonadjacent uses, other generic obligations, other custom collections, expansions and other fixes remain unchecked",
         },
     },
     Lint {

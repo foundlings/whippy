@@ -8,12 +8,10 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-#[derive(Clone, Copy)]
 pub struct Site {
     pub range: TextRange,
     function: Ask,
-    written_type: String,
-    editable: bool,
+    written_type: Option<Box<str>>,
 }
 
 impl Site {
@@ -46,32 +44,31 @@ impl Site {
         {
             return None;
         }
-        let editable = direct_statement(&expression)
-            || direct_let_initializer(&expression);
+        let editable = direct_statement(&expression) || direct_let_initializer(&expression);
         Some(Self {
             range: crate::item_span(&crate::literal_spelling::grouped(node))?,
             function: crate::range_context::ask(
                 function,
                 Want::StandardItem(StandardItem::IntegerSizeOf),
             ),
-            written_type,
-            editable,
+            written_type: editable.then(|| written_type.text().to_string().into_boxed_str()),
         })
     }
 
     #[must_use]
-    pub fn ask(self) -> Ask {
+    pub fn ask(&self) -> Ask {
         self.function
     }
 
     #[must_use]
-    pub fn replacement(self) -> Option<String> {
-        self.editable
-            .then(|| format!("{}::BITS as usize", self.written_type))
+    pub fn replacement(&self) -> Option<String> {
+        self.written_type
+            .as_deref()
+            .map(|name| format!("{name}::BITS as usize"))
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         facts
             .holds(self.function.span, self.function.want)
             .then_some(Candidate {
@@ -82,7 +79,7 @@ impl Site {
     }
 }
 
-fn size_of(expression: &ast::Expr) -> Option<(TextRange, String)> {
+fn size_of(expression: &ast::Expr) -> Option<(TextRange, ast::NameRef)> {
     let ast::Expr::CallExpr(call) = expression else {
         return None;
     };
@@ -113,7 +110,7 @@ fn size_of(expression: &ast::Expr) -> Option<(TextRange, String)> {
     if ty_path.qualifier().is_some() || ty_segment.generic_arg_list().is_some() {
         return None;
     }
-    let written_type = ty_path.syntax().text().to_string();
+    let written_type = ty_path.as_single_name_ref()?;
     Some((path_expression.syntax().text_range(), written_type))
 }
 
@@ -122,7 +119,9 @@ fn direct_statement(expression: &ast::BinExpr) -> bool {
         return false;
     };
     ast::ExprStmt::cast(parent).is_some_and(|statement| {
-        statement.expr().is_some_and(|expr| expr.syntax() == expression.syntax())
+        statement
+            .expr()
+            .is_some_and(|expr| expr.syntax() == expression.syntax())
     })
 }
 

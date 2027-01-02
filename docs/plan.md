@@ -2,7 +2,10 @@
 
 ## Moves, clone assignments and collection queries
 
-- [ ] #1681, Qew `047azcxh2`. Distinguish loop headers and single-use membership queries from repeated consumers.
+- [ ] #1685, Qew `047b06y3j`. Follow break targets returning and_then values.
+- [ ] #1686, Qew `047b0760h`. Check discarded Vec queries and Option writes.
+- [x] #1684, Qew `047azkt9a`. Resolve integer aliases and retain the written name in BITS edits.
+- [x] #1681, Qew `047azcxh2`. Distinguish loop headers and single-use membership queries from repeated consumers.
 - [x] #1680, Qew `047ayzebe`. Check the dereferenced payload for explicit clone_from on mutable wrapper assignments.
 - [x] #1679, Qew `047ayvw38`. Identify adjacent last-use owned clones in direct push and assignment statements.
 
