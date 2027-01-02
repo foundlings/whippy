@@ -2868,6 +2868,40 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.get_unwrap {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::get_unwrap::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.ref_option {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::ref_option::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.implicit_hashers {
                 if item.includes(site.range)
                     && let Some((candidate, edits)) = site.check(facts)
@@ -3693,7 +3727,8 @@ fn emit<'a>(
             Some(std::slice::from_ref(&candidate.range))
         },
         Site::UnspecifiedEditAt(..)
-            if candidate.lint.name == whippy_resolved_rules::assigning_clones::LINT.name =>
+            if candidate.lint.name == whippy_resolved_rules::assigning_clones::LINT.name
+                || candidate.lint.name == whippy_resolved_rules::ref_option::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
