@@ -1,5 +1,7 @@
 # Plan
 
+- [x] #1714, Qew `047b66k4z`. Resolve function-local wildcard imports through one public self glob.
+
 ## Const arithmetic and generic array returns
 
 - [x] #1710, Qew `047b5ji0u`. Check primitive integer arithmetic tails for const eligibility.

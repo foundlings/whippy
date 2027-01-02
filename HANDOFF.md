@@ -2,7 +2,18 @@
 
 ## Current checkpoint
 
-### Const arithmetic and generic array returns
+### Private glob imports through reexports
+
+`python3 scripts/scan_ui.py --check` records 10,186 matches and 305 misses.
+The replay gained wildcard_imports.rs lines 193 and 203 with no losses,
+indexed extras, level mismatches or failed scans. The 24 untracked sites,
+1,329 other diagnostics and 561 gaps remain.
+
+#1714. `python3 scripts/check-glob-reexports.py` checks exact replacement
+order and whitespace for file-local public glob reexports. The worker must
+confirm every referenced member before an edit is offered.
+
+### Earlier const arithmetic and generic array returns
 
 `python3 scripts/scan_ui.py --check` records 10,184 matches and 307 misses.
 Two new matches, no losses, indexed extras, wrong levels or failed scans.
