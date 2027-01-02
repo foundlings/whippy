@@ -50,7 +50,8 @@ fn beware_implicit_reads_and_transformed_or_nested_bindings() {
 }
 
 #[test]
-fn local_integer_bindings_are_collected_only_when_syntactically_absent() {
+fn local_integer_bindings_are_collected_only_when_syntactically_absent(
+) -> Result<(), Box<dyn std::error::Error>> {
     use super::super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
@@ -60,15 +61,20 @@ fn local_integer_bindings_are_collected_only_when_syntactically_absent() {
         .syntax()
         .descendants()
         .find_map(ast::Fn::cast)
-        .expect("function syntax");
+        .ok_or("function syntax")?;
     let found = locals(function.syntax());
     assert_eq!(found.len(), 1);
-    let range = found[0];
-    assert_eq!(source.get(usize::from(range.start())..usize::from(range.end())), Some("unused"));
+    let range = *found.first().ok_or("local range")?;
+    assert_eq!(
+        source.get(usize::from(range.start())..usize::from(range.end())),
+        Some("unused")
+    );
+    Ok(())
 }
 
 #[test]
-fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings() {
+fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings(
+) -> Result<(), Box<dyn std::error::Error>> {
     use super::super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
@@ -77,6 +83,7 @@ fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings() {
         "fn f() { let value = 1; let capture = || value; }",
         "fn f() { let value = 1; dbg!(value); }",
         "fn f() { #[cfg(any())] let value = 1; }",
+        "fn f() { #[cfg_attr(any(), allow(dead_code))] let value = 1; }",
         "#[cfg(any())] fn f() { let value = 1; }",
     ] {
         let tree = SourceFile::parse(source, Edition::Edition2024).tree();
@@ -84,13 +91,15 @@ fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings() {
             .syntax()
             .descendants()
             .find_map(ast::Fn::cast)
-            .expect("function syntax");
+            .ok_or("function syntax")?;
         assert!(locals(function.syntax()).is_empty(), "{source}");
     }
+    Ok(())
 }
 
 #[test]
-fn local_scan_is_scoped_to_each_function_and_integer_initializers() {
+fn local_scan_is_scoped_to_each_function_and_integer_initializers(
+) -> Result<(), Box<dyn std::error::Error>> {
     use super::super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
@@ -103,6 +112,10 @@ fn local_scan_is_scoped_to_each_function_and_integer_initializers() {
         .flat_map(|function| locals(function.syntax()))
         .collect::<Vec<_>>();
     assert_eq!(found.len(), 1);
-    let range = found[0];
-    assert_eq!(source.get(usize::from(range.start())..usize::from(range.end())), Some("same"));
+    let range = *found.first().ok_or("local range")?;
+    assert_eq!(
+        source.get(usize::from(range.start())..usize::from(range.end())),
+        Some("same")
+    );
+    Ok(())
 }

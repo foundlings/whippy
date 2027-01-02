@@ -152,6 +152,100 @@ impl Parameter {
     }
 }
 
+/// Return name ranges for direct, simple integer-initialized locals whose names are absent.
+///
+/// Bodies with macros, conditional compilation, or closures are outside the syntax-only subset.
+pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
+    let Some(function) = ast::Fn::cast(node.clone()) else {
+        return Vec::new();
+    };
+    if !matches!(
+        node.parent().map(|parent| parent.kind()),
+        Some(SyntaxKind::SOURCE_FILE | SyntaxKind::ITEM_LIST)
+    ) || function.abi().is_some()
+    {
+        return Vec::new();
+    }
+    let Some(body) = function.body() else {
+        return Vec::new();
+    };
+    let body_syntax = body.syntax();
+    if node
+        .descendants()
+        .filter_map(ast::Attr::cast)
+        .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+        || body_syntax.descendants().any(|part| {
+            ast::MacroCall::can_cast(part.kind()) || ast::ClosureExpr::can_cast(part.kind())
+        })
+    {
+        return Vec::new();
+    }
+
+    let Some(statements) = body.stmt_list() else {
+        return Vec::new();
+    };
+    let mut candidates = BTreeMap::<String, TextRange>::new();
+    for statement in statements.statements() {
+        let ast::Stmt::LetStmt(local) = statement else {
+            continue;
+        };
+        let Some(ast::Pat::IdentPat(binding)) = local.pat() else {
+            continue;
+        };
+        if binding.at_token().is_some()
+            || binding.ref_token().is_some()
+            || binding.mut_token().is_some()
+            || binding.attrs().next().is_some()
+            || local
+                .attrs()
+                .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+        {
+            continue;
+        }
+        let Some(name) = binding.name() else {
+            continue;
+        };
+        let Some(ast::Expr::Literal(literal)) = local.initializer() else {
+            continue;
+        };
+        if !matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) {
+            continue;
+        }
+        let raw = name.syntax().text().to_string();
+        let spelling = raw.strip_prefix("r#").unwrap_or(&raw);
+        if spelling.starts_with('_') || !spelling.is_ascii() {
+            continue;
+        }
+        candidates.insert(spelling.to_owned(), name.syntax().text_range());
+    }
+
+    for token in body_syntax
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+    {
+        if token.kind() != SyntaxKind::IDENT {
+            continue;
+        }
+        let nearest_function = token
+            .parent()
+            .and_then(|parent| parent.ancestors().find_map(ast::Fn::cast));
+        if nearest_function
+            .as_ref()
+            .is_some_and(|nested| nested.syntax().text_range() != function.syntax().text_range())
+        {
+            continue;
+        }
+        let spelling = token.text().strip_prefix("r#").unwrap_or(token.text());
+        if candidates
+            .get(spelling)
+            .is_some_and(|range| *range != token.text_range())
+        {
+            candidates.remove(spelling);
+        }
+    }
+    candidates.into_values().collect()
+}
+
 #[cfg(test)]
 #[path = "tests/unused_variables.rs"]
 mod tests;
