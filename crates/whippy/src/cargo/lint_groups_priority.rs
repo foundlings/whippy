@@ -26,6 +26,7 @@ pub(super) fn diagnostic(
     let position = position(source, conflict.group_range.start)?;
     Some(Diagnostic {
         suggestions: Vec::new(),
+        native_location: None,
         primary_spans: Vec::new(),
         code: Code::Lint(&LINT, severity),
         message: format!(

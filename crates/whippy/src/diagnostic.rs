@@ -134,6 +134,8 @@ impl From<Code> for WireCode {
 
 #[derive(Serialize)]
 pub struct Diagnostic {
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub native_location: Option<Box<NativeLocation>>,
     #[serde(flatten)]
     pub code: Code,
     pub message: String,
@@ -332,6 +334,7 @@ impl Diagnostic {
             message: error.to_string(),
             site: None,
             suggestions: Vec::new(),
+            native_location: None,
             primary_spans: Vec::new(),
         }
     }
@@ -377,6 +380,7 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
                 diagnostics.push(Diagnostic {
                     code: Code::Parse,
                     suggestions: Vec::new(),
+                    native_location: None,
                     primary_spans: Vec::new(),
                     message: issue.to_string(),
                     site: Some(site(Some(Position::at(text, issue.range().start().into())))),
@@ -397,6 +401,22 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
         message: error.to_string(),
         site: Some(site(None)),
         suggestions: Vec::new(),
+        native_location: None,
         primary_spans: Vec::new(),
     });
+}
+
+#[derive(Serialize)]
+pub struct NativeLocation {
+    pub location_kind: LocationKind,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub related_spans: Vec<SourceRange>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LocationKind {
+    Span,
+    Whole,
+    Virtual,
 }

@@ -149,6 +149,7 @@ pub(crate) fn compare(
                         position: Some(emission.position),
                     }),
                     suggestions: Vec::new(),
+                    native_location: None,
                     primary_spans: Vec::new(),
                 });
             }

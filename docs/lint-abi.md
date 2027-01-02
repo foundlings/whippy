@@ -295,3 +295,29 @@ The optional metrics file reports newly encoded tables as
 Run `python3 scripts/check-native-auxiliary.py` with the release CLI
 and debug `whippy-fixture-auxiliary` library. It compares fresh and
 served reports, callback counts, unavailable inputs and recovery.
+
+## Workspace locations
+
+A full inventory rule can set capability 128 alongside 32 and 2 in both
+the descriptor and contract. Use schema 2, workspace scope and the sole
+input `sources`. Keep the ordinary v1 exports and add
+`export_target_lints!(scan)`. The two extra checked symbols are
+`whippy_scan_targets_v1` and `whippy_read_target_v1`.
+
+The callback receives the full source map and a revision valid for that
+call. File IDs are zero-based positions in ascending workspace-relative
+path order. Return `Target::Span` with half-open UTF-8 byte offsets,
+`Target::Whole` with a file ID, or `Target::Virtual` without a file.
+Only a span may carry an edit. Related locations must be spans.
+The location reader uses index zero for the primary and one through
+`related` for additional locations. Text reads and release use the v1
+batch handle. Releasing it expires all associated locations.
+
+JSON emits `location_kind` and optional `related_spans` on these results.
+Invalid locations, stale revisions and conflicting edits reject the entire
+batch. Other rules continue. Successful batches share the native cache
+budget and are reused only for the same rule and inventory content.
+
+Build `cargo build --locked -p whippy-fixture-join` and run
+`python3 scripts/check-native-targets.py` with a release CLI to compare
+clean, repeated, edited and reversed scans.

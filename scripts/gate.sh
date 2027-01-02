@@ -67,6 +67,7 @@ nice -n 15 python3 scripts/check-native-branches.py
 nice -n 15 python3 scripts/check-native-auxiliary.py
 nice -n 15 python3 scripts/check-native-units.py
 nice -n 15 python3 scripts/check-native-join.py
+nice -n 15 python3 scripts/check-native-targets.py
 case "$(uname -s)" in
     Darwin|Linux) nice -n 15 python3 scripts/check-inventory.py ;;
 esac

@@ -227,6 +227,7 @@ pub(crate) fn append<'a>(
                     diagnostics.push(Diagnostic {
                         code: Code::MissingFields,
                         suggestions: Vec::new(),
+                        native_location: None,
                         primary_spans: Vec::new(),
                         message: "missing fields in initializer".into(),
                         site: Some(diagnostic::site(
@@ -4488,6 +4489,7 @@ fn emit<'a>(
         },
         site: Some(site),
         suggestions,
+        native_location: None,
         primary_spans,
     });
 }

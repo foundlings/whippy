@@ -9,7 +9,8 @@ fn id(index: u32) -> &'static str {
     match index {
         0 => "fixture_join::full",
         1 => "fixture_join::incremental",
-        _ => "fixture_join::second",
+        2 => "fixture_join::second",
+        _ => "fixture_join::targets",
     }
 }
 
@@ -17,8 +18,8 @@ fn describe(index: u32) -> Descriptor {
     Descriptor {
         major: 1,
         minor: 1,
-        required: REQUIRED,
-        rules: 3,
+        required: REQUIRED | if index == 3 { 128 } else { 0 },
+        rules: 4,
         rule: id(index).into(),
         schema: 2,
     }
@@ -30,9 +31,9 @@ fn contract(index: u32) -> Contract {
         scope: Scope::Workspace,
         baseline: Baseline::Eligible,
         schema: 2,
-        required: REQUIRED,
+        required: REQUIRED | if index == 3 { 128 } else { 0 },
         inputs: match index {
-            0 => "sources",
+            0 | 3 => "sources",
             1 => "sources,facts.v1",
             _ => "sources,facts.v2",
         }
@@ -159,3 +160,6 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
 
 whippy_lint_api::export_lints!(describe, scan);
 whippy_lint_api::export_contract!(contract);
+
+mod targets;
+whippy_lint_api::export_target_lints!(targets::scan);
