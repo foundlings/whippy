@@ -16,6 +16,9 @@ fn b() { other(panic!("stop")); }
 fn c() { consume(todo!()); }
 fn d() { consume(1); }
 fn e() { let _later = || panic!(); }
+fn deferred() { let _later = || Some(panic!()); }
+fn initializer() { let _value = Some(panic!()); }
+fn tail() -> Option<u8> { Some(panic!()) }
 fn shadowed() {
     macro_rules! panic { () => { 7u8 } }
     consume(panic!());
@@ -56,7 +59,7 @@ if __name__ == "__main__":
         folder = Path(tmp).resolve()
         root = package(folder)
         reports = []
-        for text, lines in [(SOURCE, (4, 5)), (SOURCE.replace("deny(", "allow("), ())]:
+        for text, lines in [(SOURCE, (4, 5, 10)), (SOURCE.replace("deny(", "allow("), ())]:
             expected, spans = reference(folder, text)
             require("panic arguments", Counter(lines), Counter(s.line for s, _ in expected.elements()))
             report = check(root, text, {LINT}, expected, messages=True, clippy=True)
