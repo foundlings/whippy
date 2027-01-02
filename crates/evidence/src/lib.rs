@@ -827,6 +827,7 @@ pub enum StandardItem {
     TryInto,
     Into,
     SizeOf,
+    IntegerSizeOf,
     OptionAsDeref,
     OptionAsDerefMut,
     DerefProjection,
