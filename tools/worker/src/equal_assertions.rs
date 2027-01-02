@@ -7,7 +7,11 @@ use ra_ap_syntax::{
 };
 use whippy_evidence::{Answer, Reason, Span};
 
-fn operands(sema: &Sema<'_>, call: &ast::MacroCall, name: &str) -> Option<(ast::Expr, ast::Expr)> {
+pub(crate) fn operands(
+    sema: &Sema<'_>,
+    call: &ast::MacroCall,
+    name: &str,
+) -> Option<(ast::Expr, ast::Expr)> {
     let expansion = sema.expand_macro_call(call)?.value;
     if let Some(inner) = name.strip_prefix("debug_") {
         let nested = expansion
