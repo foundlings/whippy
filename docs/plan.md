@@ -1,5 +1,8 @@
 # Plan
 
+- [x] #1717, Qew `047b7ozg1`. Resolve duplicate trait paths on borrowed dyn objects.
+- [ ] #1718, Qew `047b7wecs`. Compare projected Item constraints in where clauses.
+
 - [x] #1627, Qew `047anyk75`. Verify shared native semantic requests across edits, cancellation and missing evidence.
 
 - [x] #1714, Qew `047b66k4z`. Resolve function-local wildcard imports through one public self glob.
