@@ -145,6 +145,8 @@ Only install trusted code with trusted native dependencies and loader search
 paths. The digest covers the library itself. Use a protected installation and
 temporary directory. The host maps a private copy of the verified bytes.
 A served process pins the selected versions and options until restart.
+Run `python3 scripts/check-native-branches.py` with the debug good and
+other fixtures to verify path changes, branch switching and restart behavior.
 Select multiple descriptors from a pack by listing them in its rules array.
 Each ID must be unique. Levels are `allow`, `warn`, `deny` or `forbid`.
 
@@ -196,8 +198,17 @@ During planning, use `PlanAccess.syntax` to locate written expressions.
 Call `ask` with their handles and `Query::Type` or `Query::Definition`.
 Return `PlanResult::Submit` to schedule the batch. Returning
 `PlanResult::Cancelled` discards that rule's requests and reports a gap.
-Planning runs on each scan. Only requests survive planning. The scan
-receives fresh syntax handles.
+The session reuses successful request lists for the same rule, source
+content and edition. Planning sees only the rule index and syntax, so it
+must be deterministic for those inputs. Cancelled or rejected plans are
+retried on the next request. The cache holds up to 8,192 plans and
+8 MiB of request payloads. No syntax handles or answers are stored in it.
+Each scan callback receives fresh syntax handles.
+
+With `WHIPPY_PLUGIN_METRICS` enabled, semantic plugins report
+`planning_callbacks` separately from scan `callbacks`. A dependency
+edit can require a new scan while leaving the request list valid.
+
 Whippy combines identical requests within a file and compilation unit
 with built-in queries. The `semantic_v1` array in the scan's JSON facts
 contains each requested `ask` (span and want) and its typed `answer`.
