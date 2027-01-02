@@ -13,6 +13,7 @@ pub struct Site {
     pub range: TextRange,
     receiver: TextRange,
     temporary_owners: Vec<TextRange>,
+    break_replacement: Option<String>,
 }
 
 impl Site {
@@ -43,6 +44,7 @@ impl Site {
             range: call.syntax().text_range(),
             receiver: receiver.syntax().text_range(),
             temporary_owners,
+            break_replacement: break_replacement(&call),
         })
     }
 
@@ -146,14 +148,22 @@ impl Site {
             )
         })
     }
+
+    #[must_use]
+    pub fn break_replacement(&self) -> Option<String> {
+        self.break_replacement.clone()
+    }
 }
 
 fn returned(call: &ast::MethodCallExpr) -> bool {
     let range = call.syntax().text_range();
     let mut current = call.syntax().clone();
     while let Some(parent) = current.parent() {
-        if ast::BreakExpr::can_cast(parent.kind()) {
-            return false;
+        if let Some(jump) = ast::BreakExpr::cast(parent.clone()) {
+            let Some(target) = break_target(&jump) else {
+                return false;
+            };
+            return returned_from_target(&target);
         }
         if let Some(return_expr) = ast::ReturnExpr::cast(parent.clone()) {
             return return_expr
@@ -199,6 +209,126 @@ fn returned(call: &ast::MethodCallExpr) -> bool {
         current = parent;
     }
     false
+}
+
+fn returned_from_target(target: &SyntaxNode) -> bool {
+    let range = target.text_range();
+    let mut current = target.clone();
+    while let Some(parent) = current.parent() {
+        if let Some(return_expr) = ast::ReturnExpr::cast(parent.clone()) {
+            return return_expr
+                .expr()
+                .is_some_and(|expression| expression.syntax().text_range().contains_range(range));
+        }
+        if let Some(statements) = ast::StmtList::cast(parent.clone()) {
+            if !statements
+                .tail_expr()
+                .is_some_and(|tail| tail.syntax().text_range().contains_range(range))
+            {
+                return false;
+            }
+        } else if let Some(arm) = ast::MatchArm::cast(parent.clone()) {
+            if !arm
+                .expr()
+                .is_some_and(|expression| expression.syntax().text_range().contains_range(range))
+            {
+                return false;
+            }
+        } else if let Some(branch) = ast::IfExpr::cast(parent.clone()) {
+            if !if_branch_contains(&branch, range) {
+                return false;
+            }
+        } else if let Some(matching) = ast::MatchExpr::cast(parent.clone()) {
+            if !matching.match_arm_list().is_some_and(|arms| {
+                arms.arms().any(|arm| {
+                    arm.expr().is_some_and(|expression| {
+                        expression.syntax().text_range().contains_range(range)
+                    })
+                })
+            }) {
+                return false;
+            }
+        } else if ast::Fn::can_cast(parent.kind()) || ast::ClosureExpr::can_cast(parent.kind()) {
+            return true;
+        } else if !ast::ParenExpr::can_cast(parent.kind())
+            && !ast::BlockExpr::can_cast(parent.kind())
+            && !ast::MatchArmList::can_cast(parent.kind())
+        {
+            return false;
+        }
+        current = parent;
+    }
+    false
+}
+
+fn break_target(jump: &ast::BreakExpr) -> Option<SyntaxNode> {
+    let label = jump.lifetime().map(|name| name.syntax().text().to_string());
+    for node in jump.syntax().ancestors().skip(1) {
+        if ast::ClosureExpr::can_cast(node.kind()) || ast::Fn::can_cast(node.kind()) {
+            return None;
+        }
+        let candidate = if let Some(block) = ast::BlockExpr::cast(node.clone()) {
+            block.label()
+        } else if let Some(looping) = ast::LoopExpr::cast(node.clone()) {
+            looping.label()
+        } else if let Some(looping) = ast::ForExpr::cast(node.clone()) {
+            looping.label()
+        } else if let Some(looping) = ast::WhileExpr::cast(node.clone()) {
+            looping.label()
+        } else {
+            continue;
+        };
+        if let Some(label) = &label {
+            if candidate
+                .and_then(|candidate| candidate.lifetime())
+                .is_some_and(|name| name.syntax().text() == label)
+            {
+                return Some(node);
+            }
+        } else if !ast::BlockExpr::can_cast(node.kind()) {
+            return Some(node);
+        }
+    }
+    None
+}
+
+fn break_replacement(call: &ast::MethodCallExpr) -> Option<String> {
+    let closure = call.arg_list()?.args().next()?;
+    let ast::Expr::ClosureExpr(closure) = closure else {
+        return None;
+    };
+    let body = closure.body()?.expr()?;
+    let text = body.syntax().text().to_string();
+    if matches!(body, ast::Expr::BlockExpr(_))
+        || text.contains('\n')
+        || !closure
+            .param_list()
+            .is_some_and(|params| params.params().count() == 1)
+        || direct_some_or_ok(&text)
+    {
+        return None;
+    }
+    let jump = call.syntax().ancestors().find_map(ast::BreakExpr::cast)?;
+    let source_node = jump.syntax().ancestors().last()?;
+    let source = source_node.text().to_string();
+    let offset = usize::from(jump.syntax().text_range().start());
+    let line_start = source.get(..offset)?.rfind('\n').map_or(0, |index| index + 1);
+    let base_indent: String = source
+        .get(line_start..offset)?
+        .chars()
+        .take_while(|character| matches!(character, ' ' | '\t'))
+        .collect();
+    let inner_indent = format!("{base_indent}    ");
+    let arg = closure.param_list()?.params().next()?.pat()?.syntax().text().to_string();
+    let recv = call.receiver()?.syntax().text().to_string();
+    Some(format!(
+        "({{\n{inner_indent}let {arg} = {recv}?;\n{inner_indent}{text}\n{base_indent}}})"
+    ))
+}
+
+fn direct_some_or_ok(body: &str) -> bool {
+    let trimmed = body.trim_start();
+    trimmed.starts_with("Some(") || trimmed.starts_with("Ok(")
 }
 
 fn if_branch_contains(branch: &ast::IfExpr, range: TextRange) -> bool {
