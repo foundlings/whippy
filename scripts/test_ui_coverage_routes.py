@@ -1,4 +1,6 @@
 """Keep each registered lint in a checked verification population."""
+import json
+import shlex
 from pathlib import Path
 import unittest
 
@@ -34,3 +36,13 @@ class CoverageRoutes(unittest.TestCase):
     def test_stale_control_fails(self):
         with self.assertRaisesRegex(ValueError, "stale independent control"):
             self.routes(self.ordinary, {self.control})
+
+    def test_independent_scripts_are_scheduled_once(self):
+        entries = json.loads(Path("corpus/control/ui-independent-controls.json").read_text())
+        gate = Path("scripts/gate.sh").read_text()
+        _, boundary, combined = gate.partition("rust_checks --clippy --workspace")
+        self.assertTrue(boundary)
+        commands = [shlex.split(line, comments=True) for line in combined.splitlines()]
+        for script in {path for _, path in entries}:
+            with self.subTest(script=script):
+                self.assertEqual(commands.count(["nice", "-n", "15", "python3", script]), 1)
