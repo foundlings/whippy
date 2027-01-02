@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Indexing and borrowed Option signatures
+
+PRs #1552 and #1553 cover two previously untracked lints.
+`python3 scripts/clippy_catalog.py --check` records 800 partial, 32 untracked and zero exact.
+`python3 scripts/scan_ui.py --verify` checks 10,015 matches, 423 misses and zero extras, incorrect levels or failed inputs.
+
+- `python3 scripts/check-get-unwrap.py` checks five indexing edits. Other containers and complex receivers remain open.
+- `python3 scripts/check-ref-option.py` checks three parameter and return edits. Multiple affected types and closures remain open.
+
 ### Inline modules and ignored unit patterns
 
 PRs #1548 and #1549 cover two previously untracked lints.

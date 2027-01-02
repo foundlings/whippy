@@ -165,6 +165,8 @@
 - [x] #1543, PR #1545, Qew `047a6wmg5`. Preserve lazy Option fallbacks.
 - [x] #1546, PR #1548, Qew `047a7q0ez`. Detect written inline modules.
 - [x] #1547, PR #1549, Qew `047a7q77p`. Suggest explicit unit patterns for wildcard lets.
+- [x] #1550, PR #1552, Qew `047a8ee4f`. Suggest indexing for get followed by unwrap.
+- [x] #1551, PR #1553, Qew `047a8engh`. Suggest Option of a reference in private signatures.
 
 ## Result branches and floating-point expressions
 
