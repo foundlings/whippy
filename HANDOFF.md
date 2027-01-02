@@ -2,7 +2,24 @@
 
 ## Current checkpoint
 
-### Declared plugin inputs and early returns
+### Direct unused locals and indexing expectations
+
+`python3 scripts/scan_ui.py --check` records 10,127 indexed Clippy
+matches, 364 misses and zero extras, level differences or failed inputs.
+There are 32 more Rust unused-variable diagnostics. The indexed Clippy
+score counts these separately. All 32 matched both drivers on three
+complete fixtures and three isolated functions from macro-dependent files.
+
+- #1648. `python3 scripts/check-unused-local.py` compares three direct
+  integer-literal bindings and their underscore edits with rustc and
+  Clippy. The proof needs a resolved binding and no possible read.
+- #1647. `python3 scripts/check-index-expect.py` checks stale expectations
+  on direct slice first and get calls, fulfilled indexing and suppression.
+  A ban on all string-key map indexing goes beyond the pinned Clippy rule.
+- Next, #1652 targets never-returning branches. #1623 covers native crate
+  and manifest units. The file callback still refuses those scopes.
+
+### Previous checkpoint · Declared plugin inputs and early returns
 
 `python3 scripts/scan_ui.py --check` records 10,127 matches, 364 misses,
 zero extras, wrong levels or failed inputs. The full replay retained all
@@ -16,9 +33,6 @@ Whippy omits eight Clippy suggestion groups across four functions.
   See docs/lint-abi.md for the manifest and cache limits.
 - #1646. Run `python3 scripts/check-wrap-exits.py` and
   `python3 scripts/check-result-wraps.py` with the release scanner.
-- Open gaps include unused locals (#1648) and stale indexing expectations
-  (#1647). A policy against all map indexing goes beyond the pinned
-  indexing_slicing check on a HashMap with a string key.
 
 ### Previous checkpoint · Source inventory and Result matches
 

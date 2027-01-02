@@ -65,7 +65,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unused_must_use` | 441 |
 | `dead_code` | 397 |
-| `unused_variables` | 282 |
+| `unused_variables` | 314 |
 | `path_statements` | 57 |
 | `unexpected_cfgs` | 31 |
 | `unreachable_code` | 20 |

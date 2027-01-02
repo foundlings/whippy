@@ -81,6 +81,7 @@ if [ -n "${WHIPPY_NAGZ:-}" ]; then
 fi
 nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/check-parameters.py
+nice -n 15 python3 scripts/check-unused-local.py
 nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-decision-guards.py
@@ -307,6 +308,7 @@ nice -n 15 python3 scripts/check-equal-assertions.py
 nice -n 15 python3 scripts/check-cast-receivers.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
+nice -n 15 python3 scripts/check-index-expect.py
 nice -n 15 python3 scripts/check-integer-casts.py
 nice -n 15 python3 scripts/check-lossless-casts.py
 nice -n 15 python3 scripts/check-map-default.py

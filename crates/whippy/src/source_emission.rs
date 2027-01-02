@@ -3716,6 +3716,13 @@ pub(crate) fn append<'a>(
                 &item.source.facts.signatures,
             )
             .or_else(|| {
+                whippy_syntax_rules::unfulfilled_lint_expectations::indexing(
+                    &target.name,
+                    target.range,
+                    &item.source.facts.slice_accessors,
+                )
+            })
+            .or_else(|| {
                 let Ok(path) = item.source.physical.strip_prefix(root) else {
                     return None;
                 };
@@ -3891,7 +3898,9 @@ fn emit<'a>(
         .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
         Site::Source(_)
-            if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
+            if candidate.lint.name
+                == whippy_syntax_rules::unfulfilled_lint_expectations::LINT.name
+                || candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
                 || candidate.lint.name
@@ -4351,6 +4360,10 @@ fn emit<'a>(
         edit.message.clone()
     } else if let Some(edit) = projection {
         edit.message.clone()
+    } else if candidate.lint.name == whippy_syntax_rules::unused_variables::LINT.name
+        && let Some(name) = expression_edit.and_then(|text| text.strip_prefix('_'))
+    {
+        format!("unused variable: `{name}`")
     } else if let Some(message) = custom_message {
         message.to_owned()
     } else if candidate.lint.name == whippy_resolved_rules::unnecessary_cast::LINT.name
@@ -4859,6 +4872,11 @@ fn resolved_candidates(
                 item.profile != crate::profile::Profile::Nagz
                     || spelling == whippy_syntax_rules::wildcard_imports::Spelling::Relative
             }))
+            .chain(
+                file.unused_locals.iter().filter_map(|&range| {
+                    whippy_syntax_rules::unused_variables::local(range, facts)
+                }),
+            )
             .chain(
                 file.parameters
                     .iter()

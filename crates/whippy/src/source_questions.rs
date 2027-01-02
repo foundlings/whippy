@@ -1454,6 +1454,17 @@ impl<'a> Active<'a> {
                         })
                         .map(whippy_syntax_rules::unused_variables::Parameter::ask),
                 )
+                .chain(
+                    file.unused_locals
+                        .iter()
+                        .copied()
+                        .filter(|range| {
+                            every
+                                || self
+                                    .enabled(*range, &whippy_syntax_rules::unused_variables::LINT)
+                        })
+                        .map(whippy_syntax_rules::unused_variables::local_question),
+                )
                 .chain(operations)
                 .chain(float_arithmetic)
                 .chain(
