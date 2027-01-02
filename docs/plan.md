@@ -153,6 +153,8 @@
 - [x] #1519, PR #1521, Qew `047a22h74`. Remove redundant unit semicolons.
 - [x] #1522, PR #1524, Qew `047a30edh`. Flag identifiers outside the default script policy.
 - [x] #1523, PR #1525, Qew `047a30n5c`. Suggest new for zero-capacity constructors.
+- [x] #1526, PR #1528, Qew `047a3twaa`. Recognize nested divergent fallbacks.
+- [x] #1527, PR #1529, Qew `047a3u30e`. Identify eager map lookups.
 
 ## Result branches and floating-point expressions
 

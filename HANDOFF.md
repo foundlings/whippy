@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Nested divergence and eager indexing
+
+PRs #1528 and #1529 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,994 matches, 444 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-nested-divergence.py` checks five divergent branches.
+- `python3 scripts/check-map-index.py` checks both standard maps and placeholder edits.
+
+The five manual let-else placeholder edits remain missing. Other indexing and arbitrary control flow remain incomplete.
+
 ### Identifier scripts and zero capacity
 
 PRs #1524 and #1525 add two indexed matches.
