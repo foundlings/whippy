@@ -117,6 +117,12 @@ impl Imports {
                 return;
             }
             if tree.star_token().is_some()
+                && let Some(site) = reexport(&tree, &scope)
+            {
+                self.local_sites.push(site);
+                return;
+            }
+            if tree.star_token().is_some()
                 && tree
                     .path()
                     .is_some_and(|p| p.syntax().text().to_string().contains(char::is_whitespace))
@@ -278,7 +284,7 @@ impl Imports {
                     .iter()
                     .filter(|site| {
                         include(Spelling::CrateQualified)
-                            && site.calls.iter().any(|ask| facts.holds(ask.span, ask.want))
+                            && site.calls.iter().all(|ask| facts.holds(ask.span, ask.want))
                     })
                     .map(|site| Candidate {
                         lint: &LINT,
@@ -504,3 +510,116 @@ impl Ancestor {
 #[cfg(test)]
 #[path = "tests/wildcard_imports.rs"]
 mod tests;
+
+// Resolve each use against the inner glob's module. The outer module
+// reexports the definition but does not own it.
+fn reexport(tree: &ast::UseTree, scope: &ast::StmtList) -> Option<Ancestor> {
+    let path = tree.path()?;
+    if path.qualifier()?.syntax().text() != "crate" {
+        return None;
+    }
+    let name = path.segment()?.name_ref()?;
+    if name.text().contains("prelude") {
+        return None;
+    }
+    let root = scope.syntax().ancestors().last()?;
+    let mut modules = root
+        .children()
+        .filter_map(ast::Module::cast)
+        .filter(|m| m.name().is_some_and(|n| n.text() == name.text()));
+    let items = modules.next()?.item_list()?;
+    if modules.next().is_some() {
+        return None;
+    }
+    let mut exports = std::collections::BTreeMap::new();
+    for item in items.items() {
+        let ast::Item::Use(import) = item else {
+            if matches!(
+                item,
+                ast::Item::Trait(_)
+                    | ast::Item::MacroCall(_)
+                    | ast::Item::MacroRules(_)
+                    | ast::Item::TypeAlias(_)
+            ) || public_export(item).is_some()
+            {
+                return None;
+            }
+            continue;
+        };
+        if import.visibility().is_none() {
+            continue;
+        }
+        let glob = import.use_tree()?;
+        glob.star_token()?;
+        let child = glob.path()?;
+        if child.qualifier()?.syntax().text() != "self" {
+            return None;
+        }
+        let child_name = child.segment()?.name_ref()?;
+        let mut children = items
+            .items()
+            .filter_map(|i| ast::Module::cast(i.syntax().clone()))
+            .filter(|m| m.name().is_some_and(|n| n.text() == child_name.text()));
+        let members = children.next()?.item_list()?;
+        if children.next().is_some() {
+            return None;
+        }
+        for member in members.items() {
+            if !matches!(&member, ast::Item::Fn(_) | ast::Item::Enum(_))
+                && !matches!(&member, ast::Item::Struct(s) if s.field_list().is_none())
+            {
+                return None;
+            }
+            if exports
+                .insert(public_export(member)?, span(glob.syntax().text_range()))
+                .is_some()
+            {
+                return None;
+            }
+        }
+    }
+    if exports.is_empty() {
+        return None;
+    }
+    let mut calls = Vec::new();
+    let mut names = Vec::new();
+    for node in scope.syntax().descendants() {
+        if ast::MacroCall::can_cast(node.kind()) {
+            return None;
+        }
+        let Some(reference) = ast::Path::cast(node) else {
+            continue;
+        };
+        let Some(member) = reference.as_single_name_ref() else {
+            continue;
+        };
+        let Some(&origin) = exports.get(member.text()) else {
+            continue;
+        };
+        if reference
+            .syntax()
+            .ancestors()
+            .any(|n| ast::Use::can_cast(n.kind()))
+        {
+            return None;
+        }
+        calls.push(Ask {
+            span: span(reference.syntax().text_range()),
+            want: Want::GlobMember(origin),
+        });
+        let text = member.text().to_string();
+        if !names.contains(&text) {
+            names.push(text);
+        }
+    }
+    let suffix = match names.as_slice() {
+        [] => return None,
+        [one] => one.to_owned(),
+        _ => format!("{{{}}}", names.join(", ")),
+    };
+    Some(Ancestor {
+        range: tree.syntax().text_range(),
+        calls,
+        replacement: format!("{}::{suffix}", path.syntax().text()),
+    })
+}

@@ -5023,7 +5023,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::wildcard_imports",
         status: Status::Partial {
-            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Includes single-name replacements for private ancestor functions and selected function-local nested and whitespace-split glob imports of direct functions. General nested and external modules, reexports, competing imports, enum globs, expansions, broader suggestions and configuration remain unchecked",
+            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Includes single-name replacements for private ancestor functions and selected function-local nested and whitespace-split glob imports of direct functions. Function-local crate paths can follow one public self glob to functions, unit structs and enums. General nested and external modules, other reexports, competing imports, enum globs, expansions, broader suggestions and configuration remain unchecked",
         },
     },
     Lint {
