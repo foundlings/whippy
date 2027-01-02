@@ -20,6 +20,13 @@ enum Custom { Ok(String), Err(()) }
 fn custom(input: Custom) -> String {
     match input { Custom::Ok(s) => s.clone(), Custom::Err(_) => String::new() }
 }
+fn annotated(input: Result<String, ()>) -> String {
+    match input {
+        // Prefer the provided text
+        Ok(text) => text.clone(),
+        Err(_) => String::new(),
+    }
+}
 fn main() {}
 """
 
@@ -34,7 +41,7 @@ def main():
         root = package(folder)
         for profile in (True, False):
             options = dict(companions=0, applicability="MaybeIncorrect", clippy=profile)
-            initial = compare(folder, root, LINT, SOURCE, (4, 7), **options)
+            initial = compare(folder, root, LINT, SOURCE, (4, 7, 17), **options)
             quiet = compare(folder, root, LINT, SUPPRESSED, (), **options)
             edits(root, (SOURCE, initial), (SUPPRESSED, quiet), clippy=profile)
             check(root, BORROWED, {LINT}, Counter(), clippy=profile)

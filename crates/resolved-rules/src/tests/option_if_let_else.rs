@@ -528,3 +528,25 @@ fn cloned_string_match_preserves_the_binding_and_requires_an_explicit_error() {
             })
     }));
 }
+
+#[test]
+fn only_leading_standalone_line_comments_allow_a_string_review_edit() {
+    for (before, between, expected) in [
+        ("\n// rationale\n", "", 1),
+        (" // trailing\n", "", 0),
+        ("\n/* block */\n", "", 0),
+        ("", "\n// next arm\n", 0),
+    ] {
+        let source = format!(
+            "fn f(r: Result<String, ()>) -> String {{ match r {{{before}Ok(s) => s.clone(),{between}Err(_) => String::new() }} }}"
+        );
+        let parsed = SourceFile::parse(&source, Edition::Edition2024);
+        let count = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| super::lower(&n))
+            .count();
+        assert_eq!(count, expected, "{source}");
+    }
+}
