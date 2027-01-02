@@ -37,7 +37,7 @@ fn direct_edits_cover_deref_wrapped_empty_and_contains_consumers() {
         found
             .iter()
             .filter_map(Site::direct_edit)
-            .map(|edit| edit.replacement)
+            .map(|edit| edit.replacement.as_str())
             .collect::<Vec<_>>(),
         ["next().is_none()", "any(|x| x == &7)"]
     );

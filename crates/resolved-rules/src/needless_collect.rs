@@ -17,8 +17,14 @@ pub struct Site {
     pub range: TextRange,
     collect: TextRange,
     kind: NeedlessCollect,
-    direct_edit: Option<crate::SourceEdit>,
-    indirect_edits: Option<[crate::SourceEdit; 2]>,
+    edits: Edits,
+}
+
+#[derive(Clone)]
+enum Edits {
+    None,
+    Direct(crate::SourceEdit),
+    Indirect([crate::SourceEdit; 2]),
 }
 
 impl Site {
@@ -53,7 +59,7 @@ impl Site {
                 ),
                 collect: call.syntax().text_range(),
                 kind: NeedlessCollect::IntoIteratorArgument,
-                indirect_edits: None,
+                edits: Edits::None,
             });
         }
         let parent = call.syntax().parent()?;
@@ -67,7 +73,7 @@ impl Site {
             };
             (kind, consumer.syntax().text_range().end())
         } else {
-            let index = ast::IndexExpr::cast(parent)?;
+            let index = ast::IndexExpr::cast(parent.clone())?;
             (NeedlessCollect::Index, index.syntax().text_range().end())
         };
         let direct_edit = match kind {
@@ -93,8 +99,7 @@ impl Site {
             range: TextRange::new(call.name_ref()?.syntax().text_range().start(), end),
             collect: call.syntax().text_range(),
             kind,
-            direct_edit,
-            indirect_edits: None,
+            edits: direct_edit.map_or(Edits::None, Edits::Direct),
         })
     }
 
@@ -175,8 +180,7 @@ impl Site {
             range: call.name_ref()?.syntax().text_range(),
             collect: call.syntax().text_range(),
             kind: NeedlessCollect::Indirect,
-            direct_edit: None,
-            indirect_edits: Some(edits),
+            edits: Edits::Indirect(edits),
         })
     }
 
@@ -202,12 +206,18 @@ impl Site {
 
     #[must_use]
     pub fn indirect_edits(&self) -> Option<&[crate::SourceEdit; 2]> {
-        self.indirect_edits.as_ref()
+        match &self.edits {
+            Edits::Indirect(edits) => Some(edits),
+            _ => None,
+        }
     }
 
     #[must_use]
-    pub fn direct_edit(&self) -> Option<crate::SourceEdit> {
-        self.direct_edit.clone()
+    pub fn direct_edit(&self) -> Option<&crate::SourceEdit> {
+        match &self.edits {
+            Edits::Direct(edit) => Some(edit),
+            _ => None,
+        }
     }
 }
 
