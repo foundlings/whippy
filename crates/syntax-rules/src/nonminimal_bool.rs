@@ -43,43 +43,54 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     proof.finish(&grouped(node), &LINT, MESSAGE)
 }
 
-// Clippy can rewrite a negated conjunction or disjunction containing one
-// negated standard predicate and one negated boolean name. The worker proves
-// predicate identity and boolean type before this prospective site is served.
 fn negated_predicate_pair(node: &SyntaxNode, expression: &Expr) -> Option<Site> {
-    let inner = negated(expression)?;
-    let (operator, left, right) = logical(&inner)?;
-    let (predicate, boolean) = if let (Some(predicate), Some(boolean)) =
-        (predicate_call(&left), negated(&right))
-    {
-        (predicate, boolean)
-    } else if let (Some(predicate), Some(boolean)) =
-        (predicate_call(&right), negated(&left))
-    {
-        (predicate, boolean)
-    } else {
+    use ast::HasArgList;
+    let (operator, left, right) = logical(&negated(expression)?)?;
+    let (call, boolean, reversed) = match (left, right) {
+        (Expr::MethodCallExpr(call), other) => (call, negated(&other)?, false),
+        (other, Expr::MethodCallExpr(call)) => (call, negated(&other)?, true),
+        _ => return None,
+    };
+    let Expr::PathExpr(path) = boolean else {
         return None;
     };
-    if !matches!(operator, LogicOp::And | LogicOp::Or)
-        || !matches!(boolean, Expr::PathExpr(_))
+    let name = path.path()?.as_single_name_ref()?;
+    let receiver = call.receiver()?;
+    if call.arg_list()?.args().next().is_some()
+        || !matches!(receiver, Expr::PathExpr(_))
+        || node
+            .descendants_with_tokens()
+            .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
     {
         return None;
     }
-    let name = predicate.name_ref()?;
-    if !matches!(name.text(), "is_some" | "is_none" | "is_ok" | "is_err") {
-        return None;
-    }
+    let inverse = match call.name_ref()?.text() {
+        "is_some" => "is_none",
+        "is_none" => "is_some",
+        "is_ok" => "is_err",
+        "is_err" => "is_ok",
+        _ => return None,
+    };
+    let op = match operator {
+        LogicOp::And => "||",
+        LogicOp::Or => "&&",
+    };
+    let combine = |term: String| {
+        if reversed {
+            format!("{name} {op} {term}")
+        } else {
+            format!("{term} {op} {name}")
+        }
+    };
     let mut proof = Proof::default();
-    proof.require(predicate.syntax().text_range(), Want::NegatablePredicate);
-    proof.require(boolean.syntax().text_range(), Want::Boolean);
-    proof.finish(&grouped(node), &LINT, MESSAGE)
-}
-
-fn predicate_call(expression: &Expr) -> Option<ast::MethodCallExpr> {
-    let Expr::MethodCallExpr(call) = expression else {
-        return None;
-    };
-    Some(call)
+    let range = call.syntax().text_range();
+    proof.require(range, Want::Boolean);
+    proof.require(path.syntax().text_range(), Want::Boolean);
+    Some(proof.finish(node, &LINT, MESSAGE)?.with_inversion(
+        range,
+        combine(format!("{receiver}.{inverse}()")),
+        combine(format!("!{call}")),
+    ))
 }
 
 const MESSAGE: &str = "this boolean expression can be simplified";

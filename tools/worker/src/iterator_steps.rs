@@ -4,8 +4,8 @@ use crate::{
     definition::{builtin_path, builtin_trait_method},
 };
 use ra_ap_hir::{
-    Adjust, AsAssocItem, AssocItemContainer, AutoBorrow, Function, ModuleDef, Mutability, ScopeDef,
-    Semantics, Trait,
+    Access, Adjust, AsAssocItem, AssocItem, AssocItemContainer, AutoBorrow, Function, LangItem,
+    ModuleDef, Mutability, ScopeDef, Semantics, Trait,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -167,6 +167,9 @@ pub fn of(
         ByRefPeekablePeek => by_ref_peekable_peek(sema, &call()?)?,
         SkipWhileNext => skip_while_next(sema, &call()?)?,
         ExplicitIterLoop { allow_long_arrays } => {
+            if let Some(adjustment) = local_explicit_iter_adjustment(sema, source, span)? {
+                return Ok(Answer::ReceiverAdjustment(Some(adjustment)));
+            }
             explicit_iter_loop(sema, source, span, allow_long_arrays)?
         },
         IteratorCheck::ExplicitIntoIterLoop => {
@@ -174,6 +177,137 @@ pub fn of(
         },
     };
     Ok(Answer::Holds(holds))
+}
+
+/// Prove a custom `iter` method returns the associated iterator for a borrowed receiver.
+#[path = "block_iteration.rs"]
+mod block_iteration;
+
+fn local_explicit_iter_adjustment(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Option<ReceiverAdjustment>, Reason> {
+    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let Some(name) = call.name_ref() else {
+        return Ok(None);
+    };
+    if !matches!(name.text(), "iter" | "iter_mut")
+        || !call
+            .arg_list()
+            .is_some_and(|args| args.args().next().is_none())
+    {
+        return Ok(None);
+    }
+    let Some(loop_expression) = call.syntax().ancestors().find_map(ast::ForExpr::cast) else {
+        return Ok(None);
+    };
+    if loop_expression
+        .iterable()
+        .and_then(ungroup)
+        .is_none_or(|written| written.syntax() != call.syntax())
+    {
+        return Ok(None);
+    }
+    let Some(function) = sema.resolve_method_call(&call) else {
+        return Ok(None);
+    };
+    let Some(AssocItemContainer::Impl(owner)) = function
+        .as_assoc_item(sema.db)
+        .map(|item| item.container(sema.db))
+    else {
+        return Ok(None);
+    };
+    if owner.trait_(sema.db).is_some()
+        || owner
+            .self_ty(sema.db)
+            .as_adt()
+            .is_none_or(|adt| adt.module(sema.db).krate(sema.db).is_builtin(sema.db))
+    {
+        return Ok(None);
+    }
+    let Some(self_param) = function.self_param(sema.db) else {
+        return Ok(None);
+    };
+    let wanted = match self_param.access(sema.db) {
+        Access::Shared => Mutability::Shared,
+        Access::Exclusive => Mutability::Mut,
+        Access::Owned => return Ok(None),
+    };
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let receiver_type = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if receiver_type.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let krate = owner
+        .self_ty(sema.db)
+        .as_adt()
+        .ok_or(Reason::Unresolved)?
+        .module(sema.db)
+        .krate(sema.db);
+    let into_iterator =
+        Trait::lang(sema.db, krate, LangItem::IntoIterator).ok_or(Reason::Unresolved)?;
+    let into_iter = into_iterator
+        .items(sema.db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::TypeAlias(alias) if alias.name(sema.db).as_str() == "IntoIter" => {
+                Some(alias)
+            },
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+        })
+        .ok_or(Reason::Unresolved)?;
+    let base = receiver_type.strip_references();
+    if base.as_adt() != owner.self_ty(sema.db).as_adt()
+        || receiver_type
+            .as_reference()
+            .is_some_and(|(inner, mutability)| {
+                inner.as_reference().is_some() || mutability == Mutability::Mut
+            })
+    {
+        return Ok(None);
+    }
+    let borrowed = base.add_reference(sema.db, wanted);
+    let matches = if let Some(ra_ap_hir::Adt::Struct(structure)) = base.as_adt()
+        && let Some(declared) = sema.source(structure)
+        && declared
+            .value
+            .syntax()
+            .parent()
+            .is_some_and(|node| ast::StmtList::can_cast(node.kind()))
+    {
+        block_iteration::matches(sema, structure, function, into_iterator, wanted)?
+    } else {
+        if !borrowed.impls_trait(sema.db, into_iterator, &[]) {
+            return Ok(None);
+        }
+        let projected = borrowed
+            .normalize_trait_assoc_type(sema.db, &[], into_iter)
+            .ok_or(Reason::Unresolved)?;
+        let returned = sema
+            .type_of_expr(&ast::Expr::MethodCallExpr(call))
+            .ok_or(Reason::UnknownType)?
+            .original;
+        if returned.contains_unknown() || projected.contains_unknown() {
+            return Err(Reason::UnknownType);
+        }
+        projected == returned
+    };
+    if !matches {
+        return Ok(None);
+    }
+    let adjustment = match (receiver_type.as_reference(), wanted) {
+        (Some((_, Mutability::Shared)), Mutability::Shared) => ReceiverAdjustment::None,
+        (Some((_, Mutability::Mut)), Mutability::Shared) => ReceiverAdjustment::Reborrow,
+        (Some((_, Mutability::Shared)), Mutability::Mut) => return Ok(None),
+        (Some((_, Mutability::Mut)), Mutability::Mut) => ReceiverAdjustment::ReborrowMut,
+        (None, Mutability::Shared) => ReceiverAdjustment::Borrow,
+        (None, Mutability::Mut) => ReceiverAdjustment::BorrowMut,
+    };
+    Ok(Some(adjustment))
 }
 
 fn explicit_into_iter_loop(

@@ -12,11 +12,12 @@ use ra_ap_syntax::{
     AstNode, TextRange,
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, IteratorCheck, Want};
+use whippy_evidence::{Answer, ReceiverAdjustment, Ask, Facts, IteratorCheck, Want};
 
 pub struct Site {
     pub range: TextRange,
     written: Msrv,
+    receiver: Option<String>,
 }
 
 impl Site {
@@ -32,6 +33,17 @@ impl Site {
         }
         Some(Self {
             range: call.syntax().text_range(),
+            receiver: match call.receiver()? {
+                ast::Expr::PathExpr(path)
+                    if !call
+                        .syntax()
+                        .descendants_with_tokens()
+                        .any(|part| part.kind() == ra_ap_syntax::SyntaxKind::COMMENT) =>
+                {
+                    Some(path.syntax().text().to_string())
+                },
+                _ => None,
+            },
             written: inherited(call.syntax())?,
         })
     }
@@ -57,13 +69,32 @@ impl Site {
         facts: &Facts,
         configured: Option<&str>,
         manifest: Option<(u64, u64)>,
-    ) -> Option<Candidate> {
+    ) -> Option<(Candidate, Option<crate::SourceEdit>)> {
         let ask = self.question(configured, manifest);
-        facts.holds(ask.span, ask.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "it is more concise to loop over references to containers instead of using explicit iteration methods",
-        })
+        let edit = match facts.answer(ask.span, ask.want)? {
+            Answer::Holds(true) => None,
+            Answer::ReceiverAdjustment(Some(adjustment)) => {
+                let prefix = match adjustment {
+                    ReceiverAdjustment::None => "",
+                    ReceiverAdjustment::Borrow => "&",
+                    ReceiverAdjustment::BorrowMut => "&mut ",
+                    ReceiverAdjustment::Reborrow | ReceiverAdjustment::ReborrowMut => return None,
+                };
+                self.receiver.as_ref().map(|name| crate::SourceEdit {
+                    range: self.range,
+                    replacement: format!("{prefix}{name}"),
+                })
+            },
+            _ => return None,
+        };
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "it is more concise to loop over references to containers instead of using explicit iteration methods",
+            },
+            edit,
+        ))
     }
 }
 

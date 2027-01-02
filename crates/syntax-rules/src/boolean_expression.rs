@@ -192,6 +192,7 @@ impl Proof {
                 message,
             },
             requirements: self.0,
+            inversion: None,
             minimum: None,
         })
     }
@@ -201,10 +202,44 @@ impl Proof {
 pub struct Site {
     candidate: Candidate,
     requirements: Vec<Requirement>,
+    inversion: Option<Box<Inversion>>,
     minimum: Option<(u64, u64)>,
 }
 
+struct Inversion {
+    standard: Ask,
+    inverted: String,
+    negated: String,
+}
+
 impl Site {
+    pub(crate) fn with_inversion(
+        mut self,
+        range: TextRange,
+        inverted: String,
+        negated: String,
+    ) -> Self {
+        self.inversion = Some(Box::new(Inversion {
+            standard: Ask {
+                span: span(range),
+                want: Want::NegatablePredicate,
+            },
+            inverted,
+            negated,
+        }));
+        self
+    }
+
+    #[must_use]
+    pub fn inversion(&self, facts: &Facts) -> Option<&str> {
+        let edit = self.inversion.as_ref()?;
+        match facts.answer(edit.standard.span, edit.standard.want)? {
+            whippy_evidence::Answer::Holds(true) => Some(&edit.inverted),
+            whippy_evidence::Answer::Holds(false) => Some(&edit.negated),
+            _ => None,
+        }
+    }
+
     pub(crate) fn at(mut self, range: TextRange) -> Self {
         self.candidate.range = range;
         self
@@ -246,6 +281,7 @@ impl Site {
             .iter()
             .copied()
             .flat_map(Requirement::questions)
+            .chain(self.inversion.iter().map(|edit| edit.standard))
     }
 
     #[must_use]

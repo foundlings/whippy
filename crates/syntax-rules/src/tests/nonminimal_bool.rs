@@ -31,7 +31,7 @@ fn lowers_only_supported_shapes() {
 }
 
 #[test]
-fn negated_predicate_pairs_require_standard_predicate_and_boolean_evidence() {
+fn negated_predicate_pairs_require_boolean_evidence() -> Result<(), &'static str> {
     use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
     let tree = SourceFile::parse(
         "fn f(a: Option<u8>, c: bool) { let _ = !(a.is_some() && !c); }",
@@ -43,14 +43,12 @@ fn negated_predicate_pairs_require_standard_predicate_and_boolean_evidence() {
         .descendants()
         .filter_map(|node| lower(&node))
         .next();
-    let Some(site) = site else {
-        return;
-    };
+    let site = site.ok_or("missing pair")?;
     let asks = site.asks().collect::<Vec<_>>();
-    assert_eq!(asks.iter().map(|ask| ask.want).collect::<Vec<_>>(), [
-        Want::NegatablePredicate,
-        Want::Boolean,
-    ]);
+    assert_eq!(
+        asks.iter().map(|ask| ask.want).collect::<Vec<_>>(),
+        [Want::Boolean, Want::Boolean, Want::NegatablePredicate,]
+    );
     assert!(site.check(&Facts::default()).is_none());
     let facts = asks
         .into_iter()
@@ -60,7 +58,18 @@ fn negated_predicate_pairs_require_standard_predicate_and_boolean_evidence() {
             provenance: Provenance::Source,
         })
         .collect::<Facts>();
-    assert!(site.check(&facts).is_some());
+    assert_eq!(site.inversion(&facts), Some("a.is_none() || c"));
+    let custom = site
+        .asks()
+        .map(|ask| Fact {
+            ask,
+            answer: Answer::Holds(ask.want != Want::NegatablePredicate),
+            provenance: Provenance::Source,
+        })
+        .collect::<Facts>();
+    assert_eq!(site.inversion(&custom), Some("!a.is_some() || c"));
+    assert!(site.check(&custom).is_some());
+    Ok(())
 }
 
 #[test]
