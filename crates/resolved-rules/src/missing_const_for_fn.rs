@@ -1,8 +1,9 @@
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
-    ast::{HasName, HasTypeBounds, HasAttrs, HasGenericParams, HasVisibility},
+    ast::{HasArgList, HasName, HasTypeBounds, HasAttrs, HasGenericParams, HasVisibility},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, StandardItem, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -17,6 +18,7 @@ pub struct Site {
     written: crate::written_msrv::Msrv,
     minimum: (u32, u32),
     update: Option<TextRange>,
+    constructors: Vec<TextRange>,
     replacement: &'static str,
 }
 
@@ -29,16 +31,16 @@ impl Site {
             .any(|item| ast::Impl::can_cast(item.kind()));
         let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
         let integer_mut_update = !in_impl && integer_mut_update(&function);
+        let constructors = empty_constructor_questions(&function);
         let minimum = if integer_mut_update {
             (1, 83)
         } else if array_identity {
             (1, 51)
         } else if in_impl {
-            crate::const_record::minimum(&function)?
+            crate::const_record::minimum(&function)
+                .or_else(|| constructors.as_ref().map(|_| (1, 46)))?
         } else {
-            function
-                .abi()
-                .map_or(Some((1, 46)), |abi| supported_abi_minimum(&abi))?
+            function.abi().map_or(Some((1, 46)), |abi| supported_abi_minimum(&abi))?
         };
         if !crate::written_msrv::supports_at(node, minimum)
             || function.name()?.text() == "main"
@@ -78,6 +80,16 @@ impl Site {
         match (statements.statements().next(), tail) {
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
+            (None, Some(ast::Expr::CallExpr(_))) if !in_impl && parameter.is_none() => {
+                if constructors.is_none() {
+                    return None;
+                }
+            },
+            (Some(ast::Stmt::LetStmt(_)), Some(ast::Expr::RecordExpr(_))) if in_impl => {
+                if constructors.is_none() {
+                    return None;
+                }
+            },
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
                 if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
@@ -178,6 +190,13 @@ impl Site {
             ),
             None => (start, "const ", start),
         };
+        let mut constructor_ranges = constructors
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(range, _)| range)
+            .collect::<Vec<_>>();
+        constructor_ranges.sort_unstable_by_key(|range| (range.start(), range.end()));
+        constructor_ranges.dedup();
         Some(Self {
             range: TextRange::new(start, node.text_range().end()),
             insertion: TextRange::empty(insertion),
@@ -185,7 +204,22 @@ impl Site {
             written: crate::written_msrv::inherited(node)?,
             minimum,
             update,
+            constructors: constructor_ranges,
         })
+    }
+
+    #[must_use]
+    pub fn questions(&self) -> Vec<Ask> {
+        let mut questions = self
+            .constructors
+            .iter()
+            .flat_map(|range| {
+                [StandardItem::StringNew, StandardItem::VecNew]
+                    .map(|item| crate::ask(*range, Want::StandardItem(item)))
+            })
+            .collect::<Vec<_>>();
+        questions.extend(self.update_question());
+        questions
     }
 
     #[must_use]
@@ -197,12 +231,20 @@ impl Site {
     /// Integer spellings can denote local types with overloaded assignment.
     #[must_use]
     pub fn supported_update(&self, facts: Option<&whippy_evidence::Facts>) -> bool {
-        self.update_question().is_none_or(|q| {
+        let update_supported = self.update_question().is_none_or(|q| {
             matches!(
                 facts.and_then(|f| f.type_of(q.span)),
                 Some(whippy_evidence::Type::Integer(_))
             )
-        })
+        });
+        update_supported
+            && self.constructors.iter().all(|range| {
+                facts.is_some_and(|facts| {
+                    [StandardItem::StringNew, StandardItem::VecNew]
+                        .into_iter()
+                        .any(|item| facts.holds(crate::span(*range), Want::StandardItem(item)))
+                })
+            })
     }
 
     #[must_use]
@@ -274,6 +316,133 @@ fn integer_mut_update(function: &ast::Fn) -> bool {
                 | "usize"
         )
     })
+}
+
+fn empty_constructor_questions(function: &ast::Fn) -> Option<Vec<(TextRange, StandardItem)>> {
+    let inputs = function.param_list()?;
+    if inputs.self_param().is_some() {
+        return None;
+    }
+    let mut params = inputs.params();
+    let parameter = params.next();
+    if params.next().is_some() {
+        return None;
+    }
+    let parameter_name = parameter
+        .as_ref()
+        .and_then(|parameter| parameter.pat())
+        .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))
+        .and_then(|pattern| pattern.name())
+        .map(|name| name.text().to_string());
+    if parameter.is_some() && parameter_name.is_none() {
+        return None;
+    }
+
+    let body = function.body()?;
+    let statements = body.stmt_list()?;
+    let mut statements_iter = statements.statements();
+    let local = match statements_iter.next() {
+        None => None,
+        Some(ast::Stmt::LetStmt(binding)) if statements_iter.next().is_none() => {
+            if binding.mut_token().is_some() || binding.else_branch().is_some() {
+                return None;
+            }
+            let initializer = binding.initializer()?;
+            if !matches!(initializer, ast::Expr::CallExpr(_)) {
+                return None;
+            }
+            let name = binding
+                .pat()
+                .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
+                .name()?
+                .text()
+                .to_string();
+            Some((name, initializer.syntax().text_range()))
+        },
+        Some(_) => return None,
+    };
+    let tail = statements.tail_expr()?;
+    if function.ret_type()?.ty()?.syntax().text().to_string() != "Self" {
+        if local.is_some() || parameter.is_some() || !matches!(tail, ast::Expr::CallExpr(_)) {
+            return None;
+        }
+        let ast::Expr::CallExpr(call) = tail else {
+            return None;
+        };
+        if call.arg_list()?.args().next().is_some() {
+            return None;
+        }
+        let range = call.syntax().text_range();
+        return Some(vec![
+            (range, StandardItem::StringNew),
+            (range, StandardItem::VecNew),
+        ]);
+    }
+
+    let implementation = ast::Impl::cast(function.syntax().parent()?.parent()?)?;
+    if implementation.trait_().is_some()
+        || implementation.generic_param_list().is_some()
+        || implementation.where_clause().is_some()
+        || function.generic_param_list().is_some()
+        || function.where_clause().is_some()
+    {
+        return None;
+    }
+    let ast::Expr::RecordExpr(record) = tail else {
+        return None;
+    };
+    if record.path()?.syntax().text().to_string() != "Self" {
+        return None;
+    }
+    let fields = record.record_expr_field_list()?;
+    if fields.spread().is_some() {
+        return None;
+    }
+
+    let local_name = local.as_ref().map(|(name, _)| name.as_str());
+    let mut local_uses = 0usize;
+    let mut parameter_uses = 0usize;
+    let mut requirements = Vec::new();
+    if let Some((_, range)) = local.as_ref() {
+        requirements.push((*range, StandardItem::StringNew));
+        requirements.push((*range, StandardItem::VecNew));
+    }
+    for field in fields.fields() {
+        let expression = field.expr()?;
+        match expression {
+            ast::Expr::CallExpr(call) if call.arg_list()?.args().next().is_none() => {
+                let range = call.syntax().text_range();
+                requirements.push((range, StandardItem::StringNew));
+                requirements.push((range, StandardItem::VecNew));
+            },
+            ast::Expr::PathExpr(path) => {
+                let name = path.path()?.as_single_name_ref()?.text();
+                if name == "None" {
+                    continue;
+                }
+                if local_name == Some(name) && path.path()?.qualifier().is_none() {
+                    local_uses += 1;
+                    continue;
+                }
+                if parameter_name.as_deref() == Some(name) && path.path()?.qualifier().is_none() {
+                    parameter_uses += 1;
+                    continue;
+                }
+                return None;
+            },
+            ast::Expr::Literal(literal)
+                if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) => {},
+            _ => return None,
+        }
+    }
+    if requirements.is_empty()
+        || local.as_ref().is_some_and(|_| local_uses != 1)
+        || (parameter.is_some() && parameter_uses != 1)
+        || (parameter.is_none() && parameter_uses != 0)
+    {
+        return None;
+    }
+    Some(requirements)
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {

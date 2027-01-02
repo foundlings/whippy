@@ -100,6 +100,9 @@ fn requires_standard_constructor_evidence_for_empty_string_and_vectors() {
         vec![
             Want::StandardItem(StandardItem::StringNew),
             Want::StandardItem(StandardItem::VecNew),
+            Want::StandardItem(StandardItem::StringNew),
+            Want::StandardItem(StandardItem::VecNew),
+            Want::StandardItem(StandardItem::VecNew),
             Want::StandardItem(StandardItem::VecNew),
         ]
     );
