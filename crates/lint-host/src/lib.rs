@@ -888,3 +888,28 @@ mod workspace_contract_tests {
         }
     }
 }
+
+#[test]
+fn semantic_contract_requires_matching_file_syntax_capabilities() {
+    let inputs = ["source", "syntax", "semantic"].map(String::from);
+    let valid = |scope, descriptor, contract, inputs| {
+        semantic_contract_is_valid(scope, descriptor, contract, inputs)
+    };
+    assert!(valid(Scope::File, 70, 70, &inputs[..]));
+    assert!(valid(Scope::File, 6, 6, &inputs[..2]));
+    for (descriptor, contract) in [
+        (6, 70),
+        (70, 6),
+        (6, 6),
+        (66, 66),
+        (68, 68),
+        (78, 78),
+        (86, 86),
+        (102, 102),
+    ] {
+        assert!(!valid(Scope::File, descriptor, contract, &inputs));
+    }
+    assert!(!valid(Scope::File, 70, 70, &inputs[..2]));
+    assert!(!valid(Scope::File, 70, 70, &inputs[1..]));
+    assert!(!valid(Scope::Workspace, 70, 70, &inputs));
+}
