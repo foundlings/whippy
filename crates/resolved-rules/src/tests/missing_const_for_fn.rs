@@ -60,7 +60,11 @@ fn suggests_const_for_shared_borrowed_array_identity_methods_only() {
             .collect::<Vec<_>>(),
         vec![Some("const ".to_owned()), Some(" const".to_owned())]
     );
-    assert!(found.iter().all(|site| site.edit(None, Some((1, 50))).is_none()));
+    assert!(
+        found
+            .iter()
+            .all(|site| site.edit(None, Some((1, 50))).is_none())
+    );
 }
 
 #[test]

@@ -26,7 +26,7 @@ impl Site {
         let in_impl = node
             .ancestors()
             .any(|item| ast::Impl::can_cast(item.kind()));
-        let array_identity = borrowed_array_identity_method(&function);
+        let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
         let minimum = if array_identity {
             (1, 51)
         } else if in_impl {
@@ -65,14 +65,13 @@ impl Site {
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
-        if array_identity {
-            return Self::new(&function, node, minimum);
-        }
+
         if function.abi().is_some() && (statements.statements().next().is_some() || tail.is_some())
         {
             return None;
         }
         match (statements.statements().next(), tail) {
+            (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
@@ -146,29 +145,6 @@ impl Site {
         })
     }
 
-    fn new(
-        function: &ast::Fn,
-        node: &ra_ap_syntax::SyntaxNode,
-        minimum: (u32, u32),
-    ) -> Option<Self> {
-        let start = function.fn_token()?.text_range().start();
-        let (insertion, replacement, start) = match function.visibility() {
-            Some(vis) => (
-                vis.syntax().text_range().end(),
-                " const",
-                vis.syntax().text_range().start(),
-            ),
-            None => (start, "const ", start),
-        };
-        Some(Self {
-            range: TextRange::new(start, node.text_range().end()),
-            insertion: TextRange::empty(insertion),
-            replacement,
-            written: crate::written_msrv::inherited(node)?,
-            minimum,
-        })
-    }
-
     #[must_use]
     pub fn edit(
         &self,
@@ -224,124 +200,60 @@ fn simple_generics(function: &ast::Fn) -> bool {
     }) && function.where_clause().is_none()
 }
 
-fn borrowed_array_identity_method(function: &ast::Fn) -> bool {
-    if function.abi().is_some() || function.unsafe_token().is_some() {
-        return false;
-    }
-    let Some(implementation) = function.syntax().ancestors().find_map(ast::Impl::cast) else {
-        return false;
-    };
-    if implementation.trait_().is_some() || implementation.where_clause().is_some() {
-        return false;
-    }
-    let Some(receiver) = function
-        .param_list()
-        .and_then(|parameters| parameters.self_param())
-    else {
-        return false;
-    };
-    if receiver.amp_token().is_none() || receiver.mut_token().is_some() || receiver.ty().is_some() {
-        return false;
-    }
-    let Some(parameters) = function.param_list() else {
-        return false;
-    };
-    let mut arguments = parameters.params();
-    let Some(argument) = arguments.next() else {
-        return false;
-    };
-    if arguments.next().is_some() {
-        return false;
-    }
-    let Some(ast::Type::RefType(reference)) = argument.ty() else {
-        return false;
-    };
-    if reference.mut_token().is_some() {
-        return false;
-    }
-    let Some(ast::Type::ArrayType(array)) = reference.ty() else {
-        return false;
-    };
-    let Some(argument_name) = argument
-        .pat()
-        .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))
-        .and_then(|pattern| pattern.name())
-    else {
-        return false;
-    };
-    let Some(ast::Expr::PathExpr(returned)) = function
-        .body()
-        .and_then(|body| body.stmt_list())
-        .and_then(|statements| statements.tail_expr())
-    else {
-        return false;
-    };
-    if returned
-        .path()
-        .and_then(|path| path.as_single_name_ref())
-        .is_none_or(|name| name.text() != argument_name.text())
+fn borrowed_array_identity_method(function: &ast::Fn) -> Option<()> {
+    let implementation = ast::Impl::cast(function.syntax().parent()?.parent()?)?;
+    let inputs = function.param_list()?;
+    let receiver = inputs.self_param()?;
+    if implementation.trait_().is_some()
+        || implementation.where_clause().is_some()
+        || function.abi().is_some()
+        || function.unsafe_token().is_some()
+        || function.where_clause().is_some()
+        || receiver.amp_token().is_none()
+        || receiver.mut_token().is_some()
+        || receiver.ty().is_some()
     {
-        return false;
+        return None;
     }
-    let Some(return_type) = function.ret_type().and_then(|return_type| return_type.ty()) else {
-        return false;
+    let argument = inputs.params().next()?;
+    let ast::Type::RefType(reference) = argument.ty()? else {
+        return None;
     };
-    let Some(argument_type) = argument.ty() else {
-        return false;
+    let ast::Type::ArrayType(array) = reference.ty()? else {
+        return None;
     };
-    if compact_type(return_type.syntax()) != compact_type(argument_type.syntax()) {
-        return false;
+    let ast::Pat::IdentPat(binding) = argument.pat()? else {
+        return None;
+    };
+    let body = function.body()?.stmt_list()?;
+    let ast::Expr::PathExpr(returned) = body.tail_expr()? else {
+        return None;
+    };
+    if body.statements().next().is_some()
+        || reference.mut_token().is_some()
+        || returned.path()?.as_single_name_ref()?.text() != binding.name()?.text()
+        || function.ret_type()?.ty()?.syntax().text().to_string()
+            != reference.syntax().text().to_string()
+    {
+        return None;
     }
-    let Some(generics) = function.generic_param_list() else {
-        return false;
-    };
-    if function.where_clause().is_some() || generics.generic_params().count() != 3 {
-        return false;
-    }
-    let mut const_name = None;
-    let mut lifetime_count = 0;
-    let mut type_count = 0;
-    for parameter in generics.generic_params() {
-        match parameter {
-            ast::GenericParam::LifetimeParam(_) => lifetime_count += 1,
-            ast::GenericParam::TypeParam(parameter)
-                if parameter.type_bound_list().is_none() && parameter.default_type().is_none() =>
+    let mut length = None;
+    for param in function.generic_param_list()?.generic_params() {
+        match param {
+            ast::GenericParam::LifetimeParam(_) => {},
+            ast::GenericParam::TypeParam(ty)
+                if ty.type_bound_list().is_none() && ty.default_type().is_none() => {},
+            ast::GenericParam::ConstParam(value)
+                if length.is_none()
+                    && value.default_val().is_none()
+                    && value.ty()?.syntax().text() == "usize" =>
             {
-                type_count += 1;
+                length = Some(value.name()?)
             },
-            ast::GenericParam::ConstParam(parameter) => {
-                let text = parameter.syntax().text().to_string();
-                let compact = text
-                    .chars()
-                    .filter(|character| !character.is_whitespace())
-                    .collect::<String>();
-                let Some(name) = compact
-                    .strip_prefix("const")
-                    .and_then(|rest| rest.strip_suffix(":usize"))
-                else {
-                    return false;
-                };
-                if name.is_empty() || const_name.replace(name.to_owned()).is_some() {
-                    return false;
-                }
-            },
-            _ => return false,
+            _ => return None,
         }
     }
-    let Some(const_name) = const_name else {
-        return false;
-    };
-    lifetime_count == 1
-        && type_count == 1
-        && compact_type(array.syntax()).ends_with(&format!(";{const_name}]"))
-}
-
-fn compact_type(node: &ra_ap_syntax::SyntaxNode) -> String {
-    node.text()
-        .to_string()
-        .chars()
-        .filter(|character| !character.is_whitespace())
-        .collect()
+    (array.const_arg()?.syntax().text() == length?.text()).then_some(())
 }
 
 fn has_test_attribute(function: &ast::Fn) -> bool {
