@@ -318,6 +318,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::DormantTupleItem
                 | Want::RedundantPubCrate
                 | Want::TraitBoundDuplicates
+                | Want::RepeatedTraitBound(_)
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
             Fact {

@@ -513,6 +513,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StandardDefaultFallback
                 | Want::IdentityConversion
                 | Want::TraitBoundDuplicates
+                | Want::RepeatedTraitBound(_)
                 | Want::EagerFallback
                 | Want::NeedlessMutableVecReference
                 | Want::NeedlessQuestionMark
