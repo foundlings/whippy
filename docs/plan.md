@@ -167,6 +167,8 @@
 - [x] #1547, PR #1549, Qew `047a7q77p`. Suggest explicit unit patterns for wildcard lets.
 - [x] #1550, PR #1552, Qew `047a8ee4f`. Suggest indexing for get followed by unwrap.
 - [x] #1551, PR #1553, Qew `047a8engh`. Suggest Option of a reference in private signatures.
+- [x] #1554, PR #1556, Qew `047a94xdx`. Prefer core for selected standard type paths.
+- [x] #1555, PR #1557, Qew `047a9542r`. Prefer alloc for selected standard type paths.
 
 ## Result branches and floating-point expressions
 

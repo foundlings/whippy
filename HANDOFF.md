@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Standard library reexports
+
+PRs #1556 and #1557 cover two previously untracked lints.
+`python3 scripts/clippy_catalog.py --check` records 802 partial, 30 untracked and zero exact.
+`python3 scripts/scan_ui.py --verify` checks 10,015 matches, 423 misses and zero extras, incorrect levels or failed inputs.
+
+- `python3 scripts/check-std-instead-of-core.py` checks six core replacements.
+- `python3 scripts/check-std-instead-of-alloc.py` checks six alloc replacements.
+
+Grouped imports, general MSRV checks and other reexports remain open.
+
 ### Indexing and borrowed Option signatures
 
 PRs #1552 and #1553 cover two previously untracked lints.
