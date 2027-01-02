@@ -1,0 +1,121 @@
+use whippy_lint_api::{Baseline, Contract, Descriptor, Finding, Request, Scope, Status};
+
+const REQUIRED: u64 = 18;
+
+fn id(index: u32) -> &'static str {
+    if index == 0 {
+        "fixture_units::crate_sources"
+    } else {
+        "fixture_units::graph"
+    }
+}
+
+fn describe(index: u32) -> Descriptor {
+    Descriptor {
+        major: 1,
+        minor: 1,
+        required: REQUIRED,
+        rules: 2,
+        rule: id(index).into(),
+        schema: 2,
+    }
+}
+
+fn contract(index: u32) -> Contract {
+    Contract {
+        id: id(index).into(),
+        scope: if index == 0 { Scope::Crate } else { Scope::Manifest },
+        baseline: Baseline::Eligible,
+        schema: 2,
+        required: REQUIRED,
+        inputs: if index == 0 {
+            "path,source,graph,sources".into()
+        } else {
+            "path,source,graph".into()
+        },
+        groups: id(index).into(),
+    }
+}
+
+fn scan(_: Request<'_>) -> Result<Vec<Finding>, Status> {
+    Err(Status::Unsupported)
+}
+
+whippy_lint_api::export_lints!(describe, scan);
+whippy_lint_api::export_contract!(contract);
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use super::{contract, describe, scan};
+    use whippy_lint_api::{Baseline, Request, Scope, Status};
+
+    const FACTS: &str = r#"{"graph":{"members":["a","b"]},"sources":{"src/lib.rs":"anchor","src/child.rs":"child"}}"#;
+
+    fn request(rule: u32, path: &str, source: &str, facts: &str) -> Request<'_> {
+        Request {
+            rule,
+            path: path.into(),
+            source: source.into(),
+            options: "".into(),
+            facts: facts.into(),
+        }
+    }
+
+    #[test]
+    fn descriptors_and_contracts_advertise_unit_capabilities() {
+        assert_eq!(describe(0).required, 18);
+        assert_eq!(describe(1).required, 18);
+        assert_eq!(describe(0).schema, 2);
+        assert_eq!(describe(1).schema, 2);
+        assert_eq!(contract(0).scope, Scope::Crate);
+        assert_eq!(contract(1).scope, Scope::Manifest);
+        assert_eq!(contract(0).baseline, Baseline::Eligible);
+        assert_eq!(contract(1).baseline, Baseline::Eligible);
+        assert_eq!(contract(0).required, 18);
+        assert_eq!(contract(1).required, 18);
+    }
+
+    #[test]
+    fn crate_rule_returns_facts_verbatim_at_first_byte() {
+        let output = scan(request(0, "src/lib.rs", "anchor", FACTS)).unwrap();
+        assert_eq!(output.len(), 1);
+        let finding = output.first().unwrap();
+        assert_eq!((finding.start, finding.end), (0, 1));
+        assert_eq!(finding.message, FACTS);
+        assert!(finding.replacement.is_empty());
+        assert_eq!(finding.fix, whippy_lint_api::Fix::None);
+    }
+
+    #[test]
+    fn manifest_rule_returns_graph_facts_verbatim_at_first_byte() {
+        let facts = r#"{"graph":{"packages":["a"]}}"#;
+        let output = scan(request(1, "Cargo.toml", "[package]", facts)).unwrap();
+        let finding = output.first().unwrap();
+        assert_eq!((finding.start, finding.end), (0, 1));
+        assert_eq!(finding.message, facts);
+    }
+
+    #[test]
+    fn malformed_and_mismatched_unit_inputs_are_invalid() {
+        for (rule, path, source, facts) in [
+            (0, "src/lib.rs", "anchor", "not json"),
+            (0, "src/lib.rs", "anchor", r#"{"sources":{}}"#),
+            (0, "src/lib.rs", "different", FACTS),
+            (0, "src/lib.rs", "", FACTS),
+            (0, "", "anchor", FACTS),
+            (0, "src/lib.rs", "é", FACTS),
+            (1, "Cargo.toml", "[package]", r#"{"graph":[],"sources":{}}"#),
+            (1, "Cargo.toml", "[package]", FACTS),
+            (2, "Cargo.toml", "[package]", r#"{"graph":{}}"#),
+        ] {
+            assert_eq!(scan(request(rule, path, source, facts)).err(), Some(Status::Invalid));
+        }
+    }
+}
