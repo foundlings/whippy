@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from edit_observations import batches, response, same_report, require_questions
-from edit_workspace import PUBLIC_CALL, PUBLIC_RETURN, CUSTOM, PROVIDER, USER, generate, require_disk_census
+from edit_workspace import PUBLIC_CALL, DATABASE_QUERIES, question_rows, CUSTOM, PROVIDER, USER, generate, require_disk_census
 from benchmark import canonical_json
 
 BINARY = Path("target/release/whippy").resolve()
@@ -128,14 +128,9 @@ def check(directory):
         "independent/src/lib.rs": PUBLIC_CALL,
         "independent/src/checks.rs": PUBLIC_CALL,
         "user0/src/lib.rs": PUBLIC_CALL,
-        "provider/src/lib.rs": PUBLIC_RETURN * 2,
+        "provider/src/lib.rs": DATABASE_QUERIES,
     }
-    evidence = json.loads(baseline)["evidence"]
-    for rows in evidence.values():
-        for row in rows:
-            want = row["ask"]["want"]
-            if isinstance(want, dict):
-                row["ask"]["want"] = json.dumps(want, sort_keys=True)
+    evidence = question_rows(baseline)
     require_questions(evidence, expected)
     # A same-size substitution must fail even if every shard total matches.
     changed_kind = json.loads(json.dumps(evidence))
@@ -187,7 +182,7 @@ def check(directory):
     # The independent library and its test survive a provider edit. The
     # provider exports two functions and its consumer contributes one call.
     independent = {"normal": len(PUBLIC_CALL), "test": 2 * len(PUBLIC_CALL)}
-    full = {mode: count + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
+    full = {mode: count + len(DATABASE_QUERIES) + len(PUBLIC_CALL)
             for mode, count in independent.items()}
     cache = directory / "cache"
     modes = ("normal", "test")

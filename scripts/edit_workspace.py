@@ -1,4 +1,5 @@
 """Generate locked, dependency-free Rust fixtures. Only local path edges are used."""
+import json
 from pathlib import Path
 import subprocess
 
@@ -20,9 +21,31 @@ STATES = {
     "public_signature": "\n" + CUSTOM,
     "revert": PROVIDER,
 }
-# Observation mode also requests public reachability and standard Result identity.
-PUBLIC_RETURN = ("exported_function", "result_return")
-PUBLIC_CALL = PUBLIC_RETURN + ("type", "definition", "literal_extraction")
+# Observation mode includes written type paths and tail expression type/unit
+# evidence even for literal returns. Unwrap and expect add receiver queries.
+PUBLIC_RETURN = ("exported_function", "builtin_type_path", "result_return", "type", "unit")
+PUBLIC_CALL = PUBLIC_RETURN + ("type", "definition", "unwrap_in_result", "literal_extraction")
+_PRIVATE = ("single_call_fn", "builtin_type_path", "type", "unit")
+# The provider calls private() and names Option, so the alias threshold is
+# part of its question. Wrapped instead adds a tuple field and an inherent method.
+PROVIDER_QUERIES = _PRIVATE + PUBLIC_RETURN + ('{"large_result_alias": 128}', "forgotten_value")
+WRAPPED_QUERIES = _PRIVATE + PUBLIC_RETURN + (
+    "dormant_tuple_item", "same_name_method", "exported_function", "result_return",
+    "type", "unit", "forgotten_value")
+DATABASE_QUERIES = PROVIDER_QUERIES + PUBLIC_RETURN
+
+
+def question_rows(report):
+    """Preserve structured parameters in the hashable per-file census."""
+    evidence = json.loads(report)["evidence"]
+    for rows in evidence.values():
+        for row in rows:
+            want = row["ask"]["want"]
+            if isinstance(want, dict):
+                row["ask"]["want"] = json.dumps(want, sort_keys=True)
+    return evidence
+
+
 INDEPENDENT = "#![deny(clippy::unwrap_used)]\npub fn read(x: Option<u8>) -> u8 { x.unwrap() }\n"
 USER = "#![deny(clippy::unwrap_used)]\npub fn read() -> u8 { provider::get().unwrap() }\n"
 
@@ -69,7 +92,7 @@ def generate(root: Path, consumers: int, modules: int):
 
 def require_disk_census(sizes):
     """PUBLIC has two exported functions. Only the test graph sees checks.rs."""
-    normal = [2 * len(PUBLIC_RETURN), len(PUBLIC_CALL), len(PUBLIC_CALL)]
+    normal = [len(DATABASE_QUERIES), len(PUBLIC_CALL), len(PUBLIC_CALL)]
     expected = {"normal": sorted(normal), "test": sorted([*normal, len(PUBLIC_CALL)])}
     actual = {mode: sorted(counts) for mode, counts in sizes.items()}
     if actual != expected:

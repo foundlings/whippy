@@ -2,7 +2,7 @@
 
 ## Direct Rust diagnostics and declared native inputs
 
-- [ ] #1655, Qew `047av3scx`. Audit per-file query multisets and disk reuse counts.
+- [x] #1655, Qew `047av3scx`. Audit per-file query multisets and disk reuse counts.
 - [x] #1652, Qew `047au120v`. Prove redundant else after chains of never-returning operators and calls.
 - [x] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
 - [x] #1647, Qew `047asyuf8`. Distinguish fulfilled and stale indexing expectations in slice accessors.
