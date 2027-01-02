@@ -35,3 +35,21 @@ fn reports_primitive_union_literals_and_quiets_effects_shadowing_and_drop() {
         .collect();
     assert_eq!(found.len(), 3);
 }
+
+#[test]
+fn local_struct_literal_still_satisfies_expectation() {
+    let parsed = SourceFile::parse(
+        "struct Data { number: u8 } fn f() { struct Data { flag: bool } Data { flag: true }; }",
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let constructors = crate::discarded_expression::Constructors::default();
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| crate::discarded_expression::Discard::lower(&node, &constructors))
+        .filter_map(|value| super::check(&value))
+        .count();
+    assert_eq!(found, 1);
+}
