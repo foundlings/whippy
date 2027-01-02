@@ -2809,7 +2809,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::modulo_arithmetic",
         status: Status::Partial {
-            gap: "Signed integer and stable floating remainder operations including assignments, with width-specific signs for decimal literals, sums and differences. Other floating constant forms, nightly widths, expanded syntax and exact constant messages remain unchecked",
+            gap: "Signed integer and stable floating remainder operations including assignments, with width-specific signs for decimal literals, sums and differences. Also checks runtime f16 and f128 path operands. Extended-width constant evaluation, other floating constant forms, expanded syntax and exact constant messages remain unchecked",
         },
     },
     Lint {
@@ -4951,7 +4951,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::wildcard_imports",
         status: Status::Partial {
-            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Nested and external modules, reexported children, competing same-name imports, test-super exceptions, enum globs, macro expansions, generated imports, suggestions and configuration are unchecked",
+            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Includes single-name replacements for private ancestor functions in inline modules. General nested and external modules, reexports, competing imports, enum globs, expansions, broader suggestions and configuration remain unchecked",
         },
     },
     Lint {

@@ -72,3 +72,54 @@ fn excludes_enum_variant_globs() {
     let imports = imports(source);
     assert!(imports.check(&resolved(&imports), |_| true).is_empty());
 }
+
+#[test]
+fn ancestor_globs_request_scoped_member_evidence_and_replace_the_full_path() {
+    for (source, replacement) in [
+        (
+            "mod parent { fn one() {} mod child { use super::*; fn call() { one(); } } }",
+            "super::one",
+        ),
+        (
+            "mod parent { fn one() {} mod child { mod grand { use super::super::*; fn call() { one(); } } } }",
+            "super::super::one",
+        ),
+        (
+            "mod parent { fn one() {} mod child { use crate::parent::*; fn call() { one(); } } }",
+            "crate::parent::one",
+        ),
+        (
+            "mod super_imports { fn one() {} mod child { use super::super::super_imports::*; fn call() { one(); } } }",
+            "super::super::super_imports::one",
+        ),
+    ] {
+        let imports = imports(source);
+        let facts = resolved(&imports);
+        let edits = imports.ancestor_edits(&facts);
+        assert_eq!(edits.len(), 1, "{source}");
+        assert_eq!(edits.first().map(|edit| edit.1), Some(replacement));
+    }
+}
+
+#[test]
+fn ancestor_globs_ignore_unused_other_scope_and_test_only_uses() {
+    let source = concat!(
+        "mod parent { fn one() {} mod child { use super::*; fn call() { one(); } ",
+        "mod nested { fn unrelated() { one(); } } } }",
+        "#[cfg(test)] mod tests { use crate::parent::*; fn call() { one(); } }",
+        "mod unused { use crate::parent::*; fn call() {} }",
+        "mod shadow { use crate::parent::*; fn one() {} fn call() { one(); } }",
+    );
+    let imports = imports(source);
+    let edits = imports.ancestor_edits(&resolved(&imports));
+    assert_eq!(edits.len(), 1, "{source}");
+    assert_eq!(edits.first().map(|edit| edit.1), Some("super::one"));
+}
+
+#[test]
+fn never_drop_another_imported_item_from_a_single_name_edit() {
+    let source =
+        "mod a { fn f() {} struct S; mod b { use super::*; fn run() { f(); let _ = S; } } }";
+    let imports = imports(source);
+    assert!(imports.ancestor_edits(&resolved(&imports)).is_empty());
+}
