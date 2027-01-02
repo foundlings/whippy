@@ -155,6 +155,8 @@
 - [x] #1523, PR #1525, Qew `047a30n5c`. Suggest new for zero-capacity constructors.
 - [x] #1526, PR #1528, Qew `047a3twaa`. Recognize nested divergent fallbacks.
 - [x] #1527, PR #1529, Qew `047a3u30e`. Identify eager map lookups.
+- [x] #1530, PR #1532, Qew `047a4jy7d`. Inspect active must-use payloads on unit functions.
+- [x] #1531, PR #1533, Qew `047a4k4ak`. Check opaque constructor bounds.
 
 ## Result branches and floating-point expressions
 
