@@ -3,7 +3,7 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, TextSize};
 #[test]
 fn collects_written_pointer_targets_and_rejects_method_forms() {
     let source = SourceFile::parse(
-        "fn f(pointer: *const u32, mutable: *mut u32) { let _ = pointer as *mut u32; let _ = mutable as *const u32; let _ = pointer as *const u32; let _ = pointer as *mut i32; let _ = pointer as _; let _ = pointer as *mut _; let _ = mutable.cast_const(); let _ = std::ptr::null::<u32>() as *mut u32; let _ = std::ptr::null_mut::<u32>() as *const u32; let _ = std::ptr::null::<u32>().cast_mut(); let _ = std::ptr::null_mut::<u32>().cast_const(); let _ = std::ptr::null::<u32>() as *mut i32; let _ = std::ptr::null::<u32>().cast_mut(); }",
+        "fn f(pointer: *const u32, mutable: *mut u32) { let _ = pointer as *mut u32; let _ = mutable as *const u32; let _ = pointer as *const u32; let _ = pointer as *mut i32; let _ = pointer as _; let _ = mutable.cast_const(); let _ = std::ptr::null::<u32>() as *mut u32; let _ = std::ptr::null_mut::<u32>() as *const u32; let _ = std::ptr::null::<u32>().cast_mut(); let _ = std::ptr::null_mut::<u32>().cast_const(); let _ = std::ptr::null::<u32>() as *mut i32; let _ = std::ptr::null::<u32>().cast_mut(); }",
         Edition::Edition2024,
     );
     let sites = source
@@ -25,6 +25,7 @@ fn collects_written_pointer_targets_and_rejects_method_forms() {
             Some("mutable as *const u32"),
             Some("pointer as *const u32"),
             Some("pointer as *mut i32"),
+            Some("pointer as *mut _"),
             Some("std::ptr::null::<u32>() as *mut u32"),
             Some("std::ptr::null_mut::<u32>() as *const u32"),
             Some("std::ptr::null::<u32>() as *mut i32"),
@@ -68,4 +69,41 @@ fn null_constness_method_shapes_are_lowered_for_worker_resolution() {
         .filter_map(|node| super::lower_null_method(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
+}
+
+#[test]
+fn inferred_constness_edits_cover_standard_address_macro_and_reference_chain() {
+    let source = SourceFile::parse(
+        "fn f(local: u32, reference: &u32) { let _ = std::ptr::addr_of_mut!(local) as *const _; let _ = std::ptr::addr_of!(local) as *mut _; let _pointer: *mut u32 = reference as *const _ as *mut _; }",
+        Edition::Edition2024,
+    );
+    let edits = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::inferred_edit(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "std::ptr::addr_of_mut!(local).cast_const()",
+            "std::ptr::addr_of!(local).cast_mut()",
+            "(reference as *const u32).cast_mut()",
+        ]
+    );
+}
+
+#[test]
+fn inferred_constness_edits_reject_nonstandard_or_unresolved_shapes() {
+    let source = SourceFile::parse(
+        "fn f(local: u32, pointer: *const u32) { let _ = custom::addr_of_mut!(local) as *const _; let _ = std::ptr::addr_of_mut!(local) as *mut _; }",
+        Edition::Edition2024,
+    );
+    let edits = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::inferred_edit(&node))
+        .collect::<Vec<_>>();
+    assert!(edits.is_empty());
 }
