@@ -2,7 +2,22 @@
 
 ## Current checkpoint
 
-### Record reconstruction and redundant clones
+### Inclusive range arguments and lazy arithmetic fallbacks
+
+`python3 scripts/scan_ui.py --check` records 10,177 matches and 314 misses.
+Four new matches, no losses, indexed extras, wrong levels or failed scans.
+The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1699. `python3 scripts/check-range-arguments.py` checks inclusive edits
+  in Vec::drain and selected independent Iterator arguments. Replay gained
+  range_plus_minus_one.rs lines 86, 90 and 94. General arguments remain open.
+  Explicit concrete Range arguments stay quiet. Clippy 1.100 suggests two
+  inclusive edits in the same script that rustc rejects with E0308.
+- #1700. `python3 scripts/check-fallback-arguments.py` checks map_or_else
+  suggestions preserving closed arithmetic fallback blocks. Replay gained
+  option_if_let_else.rs line 83. General captures remain open.
+
+### Earlier record reconstruction and redundant clones
 
 `python3 scripts/scan_ui.py --check` records 10,173 matches and 318 misses.
 The six gains came with no losses, indexed extras, level differences or failed
