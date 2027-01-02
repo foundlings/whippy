@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,895 | 0 | 543 | 0 | 0 |
+| 9,910 | 0 | 528 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -521,7 +521,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_raw_strings` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::needless_return` | yes | 64 | 0 | 0 | 0 | 0 |
 | `clippy::needless_splitn` | yes | 12 | 0 | 2 | 0 | 0 |
-| `clippy::needless_type_cast` | yes | 12 | 0 | 10 | 0 | 0 |
+| `clippy::needless_type_cast` | yes | 20 | 0 | 2 | 0 | 0 |
 | `clippy::needless_update` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::neg_cmp_op_on_partial_ord` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::neg_multiply` | yes | 17 | 0 | 0 | 0 | 0 |
@@ -701,7 +701,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::suspicious_map` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_op_assign_impl` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_open_options` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::suspicious_operation_groupings` | yes | 14 | 0 | 10 | 0 | 0 |
+| `clippy::suspicious_operation_groupings` | yes | 21 | 0 | 3 | 0 | 0 |
 | `clippy::suspicious_splitn` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_to_owned` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_unary_op_formatting` | yes | 4 | 0 | 0 | 0 | 0 |

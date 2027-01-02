@@ -131,6 +131,8 @@
 - [x] #1475, PR #1477, Qew `0479rot9f`. Check decimal precision in standard macros.
 - [x] #1478, PR #1480, Qew `0479sh6gp`. Check str clone_into suggestions.
 - [x] #1479, PR #1481, Qew `0479shegu`. Check mutable references in async debug prints.
+- [x] #1482, PR #1484, Qew `0479tdc0f`. Check repeated field receivers.
+- [x] #1483, PR #1485, Qew `0479tdj32`. Check integer initializer edits.
 
 ## Result branches and floating-point expressions
 

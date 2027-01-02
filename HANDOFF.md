@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Field products and integer cast initializers
+
+PRs #1484 and #1485 add fifteen indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,910 matches, 528 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-product-receiver.py` checks field product repairs.
+- `python3 scripts/check-cast-initializers.py` checks single and multipart cast edits.
+
+Arbitrary nested receivers and pointer casts remain outside the verified coverage.
+
 ### String assignments and async parameters
 
 PRs #1480 and #1481 add sixteen indexed matches.
