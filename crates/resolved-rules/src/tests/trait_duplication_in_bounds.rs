@@ -207,3 +207,28 @@ fn paired_const_bounds_require_matching_modifiers_and_plain_names() {
         assert_eq!(questions, usize::from(paired), "{bounds}");
     }
 }
+
+#[test]
+fn associated_constants_require_one_matching_decimal_equality() {
+    for (bounds, paired) in [
+        ("Cap<LIMIT = 4> + Capacity<LIMIT = 4>", true),
+        ("Cap<LIMIT = 4> + Cap<LIMIT = 5>", false),
+        ("Cap<LIMIT = 4> + Cap<WIDTH = 4>", false),
+        ("Cap<LIMIT = 4u8> + Cap<LIMIT = 4u8>", false),
+        ("Cap<LIMIT = {4}> + Cap<LIMIT = {4}>", false),
+        ("Cap<T, LIMIT = 4> + Cap<T, LIMIT = 4>", false),
+        ("Cap<LIMIT = 4> + /* retain */ Cap<LIMIT = 4>", false),
+        ("Cap<LIMIT = 4> + ?Cap<LIMIT = 4>", false),
+    ] {
+        let input = format!("fn f<T>() where T: {bounds} {{}}");
+        let parsed = SourceFile::parse(&input, Edition::Edition2024);
+        let questions = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| Site::lower(&n))
+            .filter(|site| matches!(site.question().want, Want::RepeatedTraitBound(_)))
+            .count();
+        assert_eq!(questions, usize::from(paired), "{bounds}");
+    }
+}

@@ -35,7 +35,7 @@ enum Origin {
 
 #[derive(Clone, Copy)]
 enum PairKind {
-    ProjectedItem,
+    WhereEquality,
     ConstParameter,
 }
 
@@ -206,7 +206,7 @@ impl Site {
                 lint: &LINT,
                 range: self.range,
                 message: match kind {
-                    PairKind::ProjectedItem => "these where clauses contain repeated elements",
+                    PairKind::WhereEquality => "these where clauses contain repeated elements",
                     PairKind::ConstParameter => "these bounds contain repeated elements",
                 },
             },
@@ -363,11 +363,13 @@ fn duplicate_pair(list: &ast::TypeBoundList) -> Option<Origin> {
         let ast::Type::PathType(subject) = predicate.ty()? else {
             return None;
         };
-        subject.path()?.as_single_name_ref()?;
-        if projected_item(&first)? != projected_item(&second)? {
+        if subject.path()?.as_single_name_ref()?.syntax().text_range()
+            != subject.syntax().text_range()
+            || equality(&first)? != equality(&second)?
+        {
             return None;
         }
-        PairKind::ProjectedItem
+        PairKind::WhereEquality
     };
     Some(Origin::Pair {
         kind,
@@ -377,7 +379,13 @@ fn duplicate_pair(list: &ast::TypeBoundList) -> Option<Origin> {
     })
 }
 
-fn projected_item(bound: &ast::TypeBound) -> Option<(String, String)> {
+#[derive(PartialEq)]
+enum Equality {
+    Projection(String, String),
+    Constant(String, String),
+}
+
+fn equality(bound: &ast::TypeBound) -> Option<Equality> {
     let ast::Type::PathType(ty) = bound.ty()? else {
         return None;
     };
@@ -393,7 +401,6 @@ fn projected_item(bound: &ast::TypeBound) -> Option<(String, String)> {
         return None;
     };
     if args.next().is_some()
-        || binding.name_ref()?.text() != "Item"
         || binding.eq_token().is_none()
         || binding
             .syntax()
@@ -402,11 +409,28 @@ fn projected_item(bound: &ast::TypeBound) -> Option<(String, String)> {
     {
         return None;
     }
+    let name = binding.name_ref()?;
+    if let Some(arg) = binding.const_arg() {
+        let ast::Expr::Literal(value) = arg.expr()? else {
+            return None;
+        };
+        let digits = value.syntax().text().to_string();
+        return digits
+            .bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| Equality::Constant(name.text().to_string(), digits));
+    }
+    if name.text() != "Item" {
+        return None;
+    }
     let ast::Type::PathType(value) = binding.ty()? else {
         return None;
     };
     let projection = value.path()?;
     let base = projection.qualifier()?.as_single_name_ref()?;
     let associated = projection.segment()?.name_ref()?;
-    Some((base.text().to_string(), associated.text().to_string()))
+    Some(Equality::Projection(
+        base.text().to_string(),
+        associated.text().to_string(),
+    ))
 }
