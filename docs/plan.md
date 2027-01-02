@@ -133,6 +133,8 @@
 - [x] #1479, PR #1481, Qew `0479shegu`. Check mutable references in async debug prints.
 - [x] #1482, PR #1484, Qew `0479tdc0f`. Check repeated field receivers.
 - [x] #1483, PR #1485, Qew `0479tdj32`. Check integer initializer edits.
+- [x] #1486, PR #1488, Qew `0479u5a2y`. Check forwarded format calls.
+- [x] #1487, PR #1489, Qew `0479u5ifm`. Check forwarded vector uses.
 
 ## Result branches and floating-point expressions
 
