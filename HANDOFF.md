@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Intermediate collections and borrowed temporaries
+
+PRs #1492 and #1493 add eleven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,928 matches, 510 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-collect-push.py` checks collection edits in both profiles.
+- `python3 scripts/check-borrowed-temporary.py` checks temporary conversion deletions.
+
+Successive push_front calls reverse insertion order. Native suggestions preserve that behavior. The Clippy profile reproduces the pinned source-order suggestion for review.
+Nonadjacent mutations and general clone dataflow remain outside the verified coverage.
+
 ### Forwarded format and vector inputs
 
 PRs #1488 and #1489 add seven indexed matches.

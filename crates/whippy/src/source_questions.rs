@@ -2623,6 +2623,23 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask),
         );
         questions.extend(
+            file.collect_push
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::needless_collect::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.borrowed_temporary
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::redundant_clone::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

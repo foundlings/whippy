@@ -431,6 +431,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::AsyncDebugMut
                 | Want::ForwardFormat
                 | Want::ForwardVec
+                | Want::CollectPush
+                | Want::BorrowedTemporary
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
