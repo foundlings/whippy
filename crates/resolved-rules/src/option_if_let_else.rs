@@ -729,6 +729,31 @@ fn vec_new_call(value: &ast::Expr) -> Option<ast::CallExpr> {
     Some(call.clone())
 }
 
+// The pinned review suggestion replaces the whole match, including leading notes.
+fn leading_notes_only(node: &SyntaxNode) -> Option<bool> {
+    use ra_ap_syntax::SyntaxKind;
+    let arms = ast::MatchExpr::cast(node.clone())?.match_arm_list()?;
+    let before = arms.arms().next()?.pat()?.syntax().text_range().start();
+    for comment in node
+        .descendants_with_tokens()
+        .filter(|t| t.kind() == SyntaxKind::COMMENT)
+    {
+        let token = comment.into_token()?;
+        let previous = token.prev_token()?;
+        if token.text_range().start() < arms.syntax().text_range().start()
+            || token.text_range().end() > before
+            || !token.text().starts_with("//")
+            || token.text().starts_with("///")
+            || token.text().starts_with("//!")
+            || previous.kind() != SyntaxKind::WHITESPACE
+            || !previous.text().contains('\n')
+        {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+
 fn result_site(
     node: &SyntaxNode,
     scrutinee: ast::Expr,
@@ -759,9 +784,7 @@ fn result_site(
         };
         if empty.expr()?.syntax().text() != "String::new"
             || empty.arg_list()?.args().next().is_some()
-            || node
-                .descendants_with_tokens()
-                .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+            || !leading_notes_only(node)?
         {
             return None;
         }
