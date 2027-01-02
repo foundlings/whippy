@@ -10,7 +10,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Site {
     pub range: TextRange,
 
@@ -19,10 +19,12 @@ pub struct Site {
     target_question: Ask,
 }
 
-#[derive(Clone, Copy)]
 struct Initializer {
-    magnitude: u128,
-    negative: bool,
+    range: TextRange,
+    source: String,
+    coercible: bool,
+    parenthesize: bool,
+    literal: Option<(u128, bool)>,
 }
 
 impl Site {
@@ -96,7 +98,9 @@ impl Site {
         let Type::Integer(target_name) = target else {
             return None;
         };
-        if target_name == self.source || !self.fits(target) {
+        if target_name == self.source
+            || self.initializer.coercible && !self.fits(target)
+        {
             return None;
         }
         Some((
@@ -112,9 +116,28 @@ impl Site {
         ))
     }
 
+    #[must_use]
+    pub fn initializer_edit(&self, target: &str) -> Option<SourceEdit> {
+        if self.initializer.coercible {
+            return None;
+        }
+        let expression = if self.initializer.parenthesize {
+            format!("({})", self.initializer.source)
+        } else {
+            self.initializer.source.clone()
+        };
+        Some(SourceEdit {
+            range: self.initializer.range,
+            replacement: format!("{expression} as {target}"),
+        })
+    }
+
     fn fits(&self, target: &Type) -> bool {
         let Type::Integer(name) = target else {
             return false;
+        };
+        let Some((magnitude, negative)) = self.initializer.literal else {
+            return true;
         };
         let (sign, bits) = if let Some((sign, bits)) = fixed_integer(target) {
             (sign, bits)
@@ -127,31 +150,59 @@ impl Site {
                 _ => return false,
             }
         };
-        if self.initializer.negative {
+        if negative {
             if sign == crate::cast_lossless::Signedness::Unsigned {
                 return false;
             }
-            return self.initializer.magnitude <= (1_u128 << (bits - 1));
+            return magnitude <= (1_u128 << (bits - 1));
         }
         match sign {
             crate::cast_lossless::Signedness::Unsigned => {
-                bits == 128 || self.initializer.magnitude < (1_u128 << bits)
+                bits == 128 || magnitude < (1_u128 << bits)
             },
             crate::cast_lossless::Signedness::Signed => {
-                self.initializer.magnitude < (1_u128 << (bits - 1))
+                magnitude < (1_u128 << (bits - 1))
             },
         }
     }
 }
 
 fn literal_initializer(expression: ast::Expr) -> Option<Initializer> {
+    let range = expression.syntax().text_range();
+    let source = expression.syntax().text().to_string();
+    let literal = unsuffixed_integer(&expression);
+    Some(Initializer {
+        range,
+        source,
+        coercible: coercible_integer(&expression),
+        parenthesize: matches!(expression, ast::Expr::BinExpr(_)),
+        literal,
+    })
+}
+
+fn coercible_integer(expression: &ast::Expr) -> bool {
+    match expression {
+        ast::Expr::Literal(literal) => matches!(
+            literal.kind(),
+            ast::LiteralKind::IntNumber(number) if number.suffix().is_none()
+        ),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => {
+            prefix.expr().is_some_and(|inner| coercible_integer(&inner))
+        },
+        ast::Expr::BinExpr(binary) => binary.lhs().is_some_and(|lhs| coercible_integer(&lhs))
+            && binary.rhs().is_some_and(|rhs| coercible_integer(&rhs)),
+        _ => false,
+    }
+}
+
+fn unsuffixed_integer(expression: &ast::Expr) -> Option<(u128, bool)> {
     let (expression, negative) = if let ast::Expr::PrefixExpr(prefix) = expression {
         if prefix.op_kind()? != ast::UnaryOp::Neg {
             return None;
         }
         (prefix.expr()?, true)
     } else {
-        (expression, false)
+        (expression.clone(), false)
     };
     let ast::Expr::Literal(literal) = expression else {
         return None;
@@ -162,10 +213,7 @@ fn literal_initializer(expression: ast::Expr) -> Option<Initializer> {
     if number.suffix().is_some() {
         return None;
     }
-    Some(Initializer {
-        magnitude: number.value().ok()?,
-        negative,
-    })
+    Some((number.value().ok()?, negative))
 }
 
 #[cfg(test)]

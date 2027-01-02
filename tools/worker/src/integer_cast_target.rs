@@ -60,10 +60,12 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let scope = SearchScope::single_file(sema.original_range(stmt.syntax()).file_id);
     let mut common = None;
     let mut incompatible = false;
+    let mut use_count = 0_usize;
     Definition::Local(local)
         .usages(sema)
         .in_scope(&scope)
         .search(&mut |_, reference| {
+            use_count += 1;
             let next = match reference.name {
                 FileReferenceNode::NameRef(name)
                     if name.syntax().ancestors().last().as_ref() == Some(source.syntax()) =>
@@ -76,8 +78,27 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             common = next;
             incompatible
         });
+    let noncoercible_single_use = use_count == 1
+        && stmt.initializer().is_some_and(|initializer| !coercible_integer(&initializer));
     match common {
-        Some(ty) if !incompatible => Ok(Answer::Type(Type::Integer(ty.name().as_str().to_owned()))),
+        Some(ty) if !incompatible && !noncoercible_single_use => {
+            Ok(Answer::Type(Type::Integer(ty.name().as_str().to_owned())))
+        },
         _ => Ok(Answer::Holds(false)),
+    }
+}
+
+fn coercible_integer(expression: &ast::Expr) -> bool {
+    match expression {
+        ast::Expr::Literal(literal) => matches!(
+            literal.kind(),
+            ast::LiteralKind::IntNumber(number) if number.suffix().is_none()
+        ),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => {
+            prefix.expr().is_some_and(|inner| coercible_integer(&inner))
+        },
+        ast::Expr::BinExpr(binary) => binary.lhs().is_some_and(|lhs| coercible_integer(&lhs))
+            && binary.rhs().is_some_and(|rhs| coercible_integer(&rhs)),
+        _ => false,
     }
 }
