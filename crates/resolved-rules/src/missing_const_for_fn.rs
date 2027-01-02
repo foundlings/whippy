@@ -23,9 +23,16 @@ impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let function = ast::Fn::cast(node.clone())?;
-        let minimum = function
-            .abi()
-            .map_or(Some((1, 46)), |abi| supported_abi_minimum(&abi))?;
+        let in_impl = node
+            .ancestors()
+            .any(|item| ast::Impl::can_cast(item.kind()));
+        let minimum = if in_impl {
+            crate::const_record::minimum(&function)?
+        } else {
+            function
+                .abi()
+                .map_or(Some((1, 46)), |abi| supported_abi_minimum(&abi))?
+        };
         if !crate::written_msrv::supports_at(node, minimum)
             || function.name()?.text() == "main"
             || function.const_token().is_some()
@@ -55,12 +62,12 @@ impl Site {
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
-        if function.abi().is_some()
-            && (statements.statements().next().is_some() || tail.is_some())
+        if function.abi().is_some() && (statements.statements().next().is_some() || tail.is_some())
         {
             return None;
         }
         match (statements.statements().next(), tail) {
+            (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
                 if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
@@ -142,7 +149,9 @@ impl Site {
         if self.written == crate::written_msrv::Msrv::Unspecified {
             let supported = match configured {
                 Some(text) => crate::written_msrv::parse(text)? >= self.minimum,
-                None => manifest.is_none_or(|version| version >= self.minimum),
+                None => manifest.is_none_or(|version| {
+                    version >= (u64::from(self.minimum.0), u64::from(self.minimum.1))
+                }),
             };
             if !supported {
                 return None;
@@ -165,11 +174,10 @@ impl Site {
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
-    match abi.abi_string().map(|text| text.syntax().text().to_string()).as_deref() {
+    let token = abi.string_token();
+    match token.as_ref().map(|token| token.text()) {
         None | Some("\"C\"") => Some((1, 62)),
-        Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => {
-            Some((1, 83))
-        },
+        Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => Some((1, 83)),
         _ => None,
     }
 }
@@ -203,7 +211,6 @@ fn has_procedural_macro_attribute(function: &ast::Fn) -> bool {
 fn has_excluded_ancestor(node: &ra_ap_syntax::SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
         ast::Trait::can_cast(ancestor.kind())
-            || ast::Impl::can_cast(ancestor.kind())
             || ast::MacroRules::can_cast(ancestor.kind())
             || ast::MacroCall::can_cast(ancestor.kind())
             || ast::AnyHasAttrs::cast(ancestor.clone()).is_some_and(|owner| {
