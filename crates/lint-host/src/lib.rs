@@ -303,12 +303,6 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 .get_stabbied::<DescriptorEntry>(b"whippy_lints_v1")
                 .map_err(|_cause| Error::Abi)?
         };
-        let contract_entry = unsafe {
-            loaded
-                ._library
-                .get_stabbied::<ContractEntry>(b"whippy_contract_v1")
-                .map_err(contract_load_error)?
-        };
         let first = descriptor_entry(0);
         if first.major != 1 || first.rules == 0 || first.rules > MAX_RULES_PER_LIBRARY {
             return Err(Error::InconsistentContract);
@@ -321,7 +315,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         if u32::try_from(item.rules.len()).map_err(|_cause| Error::Limit)? > first.rules {
             return Err(Error::InconsistentContract);
         }
-        let mut descriptors =
+        let mut raw_descriptors =
             Vec::with_capacity(usize::try_from(first.rules).map_err(|_cause| Error::Limit)?);
         let mut descriptor_ids = std::collections::HashSet::new();
         for index in 0..first.rules {
@@ -339,9 +333,40 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                     bits: descriptor.required & !HOST_CAPABILITIES,
                 });
             }
+            raw_descriptors.push((index, id, descriptor.schema, descriptor.required));
+        }
+        let requires_contract = raw_descriptors.iter().any(|(_, _, _, required)| required & 2 != 0);
+        let contract_entry = if requires_contract {
+            Some(unsafe {
+                loaded
+                    ._library
+                    .get_stabbied::<ContractEntry>(b"whippy_contract_v1")
+                    .map_err(contract_load_error)?
+            })
+        } else {
+            None
+        };
+        let mut descriptors = Vec::with_capacity(raw_descriptors.len());
+        for (index, id, descriptor_schema, required) in raw_descriptors {
+            if required & 2 == 0 {
+                if descriptor_schema != 1 {
+                    return Err(Error::InconsistentContract);
+                }
+                descriptors.push((
+                    index,
+                    id,
+                    Scope::File,
+                    Baseline::Eligible,
+                    descriptor_schema,
+                    vec!["path".to_owned(), "source".to_owned()],
+                    Vec::new(),
+                ));
+                continue;
+            }
+            let contract_entry = contract_entry.as_ref().ok_or(Error::MissingContractExport)?;
             let contract = contract_entry(index);
             let contract_id = bounded_string(contract.id, 256)?;
-            if contract_id != id || contract.schema != descriptor.schema {
+            if contract_id != id || contract.schema != descriptor_schema {
                 return Err(Error::InconsistentContract);
             }
             if contract.required & !HOST_CAPABILITIES != 0 {
