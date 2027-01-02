@@ -4459,7 +4459,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::trailing_empty_array",
         status: Status::Partial {
-            gap: "Written structs with default representation and zero-length final array fields, including resolved integer constants and supported arithmetic. Array aliases, constant calls, expanded attributes and fixes are unchecked",
+            gap: "Written structs with default representation and zero-length final array fields, including resolved integer constants, direct const function calls and supported arithmetic. Array aliases, indirect calls, expanded attributes and fixes are unchecked",
         },
     },
     Lint {

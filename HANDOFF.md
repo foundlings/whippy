@@ -2,6 +2,16 @@
 
 ## Current checkpoint
 
+### Direct const calls in array lengths
+
+#1730, Qew `047bavx5u`. The worker reads the final field's array type
+for direct calls. Unknown lengths remain unanswered. Run
+`python3 scripts/check-array-call.py` for pinned primary spans, levels,
+messages, no edits and daemon body changes in both profiles.
+`python3 scripts/scan_ui.py --check` verifies 10,193 matches and 298
+misses. Only trailing_empty_array.rs lines 48 and 57 changed. No indexed
+extras, wrong levels or failed inputs. The 24 untracked sites remain.
+
 ### Native file policy and baseline comparison
 
 #1626, Qew `047anyk2a`. Run `python3 scripts/check-native-policy.py`

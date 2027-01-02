@@ -1,5 +1,7 @@
 # Plan
 
+- [x] #1730, Qew `047bavx5u`. Resolve direct const calls in trailing array lengths and check edited scans.
+
 - [x] #1626, Qew `047anyk2a`. Apply file rule groups and expose opt-in baseline comparison.
 
 - [x] #1727, Qew `047ba00c7`. Resolve String clone and empty constructor in Result matches.

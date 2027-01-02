@@ -3982,6 +3982,7 @@ fn emit<'a>(
         Site::Source(_)
             if candidate.lint.name
                 == whippy_syntax_rules::unfulfilled_lint_expectations::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::trailing_empty_array::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name

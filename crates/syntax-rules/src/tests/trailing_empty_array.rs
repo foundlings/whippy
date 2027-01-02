@@ -64,3 +64,30 @@ fn requires_a_resolved_zero_for_nonliteral_lengths() {
         }
     }
 }
+
+#[test]
+fn direct_call_lengths_need_worker_evidence() {
+    let parsed = SourceFile::parse(
+        "struct One([u8; size()]);
+         struct Two { tail: [u16; previous(1)] }
+         struct Earlier([u8; size()], u8);
+         #[repr(C)] struct Explicit([u8; size()]);
+         struct Method([u8; object.size()]);",
+        Edition::Edition2024,
+    );
+    let tree = parsed.tree();
+    let calls = tree
+        .syntax()
+        .descendants()
+        .filter_map(|n| match super::lower(&n) {
+            Some(super::Length::Expression(length)) => {
+                assert!(length.check(&whippy_evidence::Facts::default()).is_none());
+                let span = length.question().span;
+                let range = ra_ap_syntax::TextRange::new(span.start.into(), span.end.into());
+                Some(tree.syntax().text().slice(range).to_string())
+            },
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(calls, ["size()", "previous(1)"]);
+}
