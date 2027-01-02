@@ -1,4 +1,5 @@
 use whippy_lint_api::{Baseline, Contract, Descriptor, Finding, Request, Scope, Status};
+use std::path::{Component, Path};
 
 const REQUIRED: u64 = 18;
 
@@ -37,8 +38,71 @@ fn contract(index: u32) -> Contract {
     }
 }
 
-fn scan(_: Request<'_>) -> Result<Vec<Finding>, Status> {
-    Err(Status::Unsupported)
+fn valid_anchor(request: &Request<'_>) -> Result<(), Status> {
+    if request.path.as_str().is_empty()
+        || !request.path.as_str().is_ascii()
+        || request.source.as_str().is_empty()
+        || !request.source.as_str().is_ascii()
+    {
+        return Err(Status::Invalid);
+    }
+    Ok(())
+}
+
+fn relative_source_path(path: &str) -> bool {
+    !path.is_empty()
+        && Path::new(path)
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
+}
+
+fn validate_facts(request: &Request<'_>) -> Result<(), Status> {
+    let facts: serde_json::Value =
+        serde_json::from_str(request.facts.as_str()).map_err(|_cause| Status::Invalid)?;
+    let object = facts.as_object().ok_or(Status::Invalid)?;
+    object
+        .get("graph")
+        .and_then(serde_json::Value::as_object)
+        .ok_or(Status::Invalid)?;
+
+    match request.rule {
+        0 => {
+            let sources = object
+                .get("sources")
+                .and_then(serde_json::Value::as_object)
+                .ok_or(Status::Invalid)?;
+            if sources.is_empty()
+                || sources.iter().any(|(path, text)| {
+                    !relative_source_path(path) || !text.is_string()
+                })
+                || sources
+                    .get(request.path.as_str())
+                    .and_then(serde_json::Value::as_str)
+                    != Some(request.source.as_str())
+            {
+                return Err(Status::Invalid);
+            }
+        }
+        1 => {
+            if object.contains_key("sources") {
+                return Err(Status::Invalid);
+            }
+        }
+        _ => return Err(Status::Invalid),
+    }
+    Ok(())
+}
+
+fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
+    valid_anchor(&request)?;
+    validate_facts(&request)?;
+    Ok(vec![Finding {
+        start: 0,
+        end: 1,
+        message: request.facts.as_str().to_owned(),
+        replacement: String::new(),
+        fix: whippy_lint_api::Fix::None,
+    }])
 }
 
 whippy_lint_api::export_lints!(describe, scan);
