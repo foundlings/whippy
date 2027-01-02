@@ -12,6 +12,7 @@ mod record;
 mod changes;
 mod future_calls;
 mod methods;
+mod native;
 mod nagz_base;
 mod nagz_print;
 mod memory;
@@ -96,16 +97,27 @@ enum Against<'a> {
     Files(&'a str),
 }
 
-fn scan(
-    directory: &Path,
+struct Analysis<'a> {
+    root: &'a Path,
     features: WorkspaceFeatures,
+    semantic: Option<&'a mut methods::Session>,
+    native: &'a mut native::Native,
+}
+
+fn scan(
+    analysis: Analysis<'_>,
     against: Against<'_>,
     action: &Action,
     session: &mut Session<facts::File>,
     cache: Option<&mut whippy_discovery::cache::Cache>,
-    semantic: Option<&mut methods::Session>,
     observed: &mut Option<changes::Observed>,
 ) -> Result<Scan, SetupError> {
+    let Analysis {
+        root: directory,
+        features,
+        semantic,
+        native,
+    } = analysis;
     let workspace = match cache {
         Some(cache) => cache.syntax_with_features(directory, features)?,
         None => std::rc::Rc::new(Resolution::syntax_with_features(directory, features)?),
@@ -259,15 +271,19 @@ fn scan(
     )?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
-        &workspace.root,
-        features,
+        Analysis {
+            root: &workspace.root,
+            features,
+            semantic,
+            native,
+        },
         &visits,
         &selection,
         &mut policies,
         *check,
-        semantic,
         &mut diagnostics,
     )?;
+    native.finish().map_err(SetupError::ScannerMetricsIo)?;
     let evidence = match check.mode {
         methods::Mode::Automatic => None,
         methods::Mode::Observe => Some(observations.into_path_report()),
@@ -302,7 +318,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [--no-default-features] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--no-default-features] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [--plugin-manifest PATH] [--no-default-features] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--plugin-manifest PATH] [--no-default-features] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -313,6 +329,7 @@ fn run_with_input(
     } else {
         Format::Human
     };
+    let mut manifest = None;
     let mut root = None;
     let mut features = WorkspaceFeatures::Default;
     let mut base = Against::Nothing;
@@ -326,6 +343,20 @@ fn run_with_input(
     );
     let mut remaining = args.iter();
     while let Some(arg) = remaining.next() {
+        if arg == "--plugin-manifest" {
+            if manifest.is_none()
+                && let Some(path) = remaining.next()
+            {
+                manifest = Some(Path::new(path));
+                continue;
+            }
+            return report::emit(
+                Err(SetupError::Arguments(arg.to_owned())),
+                format,
+                action.profile(),
+                out,
+            );
+        }
         if let Action::Check(check, commands) = &mut action {
             match lint_flags::parse(arg, &mut remaining) {
                 Ok(Some((level, name))) => {
@@ -405,17 +436,50 @@ fn run_with_input(
         root = Some(Path::new(arg));
     }
     let root = root.unwrap_or(Path::new("."));
-    let mut session = Session::default();
+    let mut native = match manifest {
+        None => native::Native::default(),
+        Some(path) => {
+            if matches!(action, Action::Traverse)
+                || (matches!(base, Against::Units(_)) && action.profile() == Profile::Nagz)
+            {
+                return report::emit(
+                    Err(SetupError::Arguments("--plugin-manifest".into())),
+                    format,
+                    action.profile(),
+                    out,
+                );
+            }
+            match native::Native::load(path, root) {
+                Ok(rules) => rules,
+                Err(error) => {
+                    return report::emit(
+                        Err(SetupError::Native(error)),
+                        format,
+                        action.profile(),
+                        out,
+                    );
+                },
+            }
+        },
+    };
+    let mut session = if native.enabled() {
+        Session::with_snapshot()
+    } else {
+        Session::default()
+    };
     let mut observed = None;
     if !serve {
         return report::emit(
             scan(
-                root,
-                features,
+                Analysis {
+                    root,
+                    features,
+                    semantic: None,
+                    native: &mut native,
+                },
                 base,
                 &action,
                 &mut session,
-                None,
                 None,
                 &mut observed,
             ),
@@ -431,13 +495,16 @@ fn run_with_input(
         let request = line?;
         let result = if request == "scan" {
             scan(
-                root,
-                features,
+                Analysis {
+                    root,
+                    features,
+                    semantic: Some(&mut semantic),
+                    native: &mut native,
+                },
                 base,
                 &action,
                 &mut session,
                 Some(&mut cache),
-                Some(&mut semantic),
                 &mut observed,
             )
         } else {

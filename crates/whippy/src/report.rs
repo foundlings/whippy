@@ -141,6 +141,11 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
                         out,
                         "using declared features without full dependency resolution"
                     )?,
+                    Gap::NativeLint { path, message } => writeln!(
+                        out,
+                        "native lint incomplete for {}: {message}",
+                        path.display()
+                    )?,
                     Gap::NagzBaseUnsupported => writeln!(
                         out,
                         "diagnostic count comparison unavailable for this request; reporting affected targets"
@@ -250,6 +255,14 @@ pub fn emit(
         Err(error) => Outcome::Failed {
             diagnostics: [Diagnostic::setup(&error)],
         },
+        Ok(scan)
+            if scan
+                .configuration_gaps
+                .iter()
+                .any(|gap| matches!(gap, Gap::NativeLint { .. })) =>
+        {
+            Outcome::Incomplete(scan)
+        },
         Ok(scan) if !scan.diagnostics.is_empty() => Outcome::Findings(scan),
         Ok(scan)
             if !scan.configuration_gaps.is_empty()
@@ -282,6 +295,14 @@ pub fn emit(
             }
         },
         Outcome::Failed { .. } => ExitCode::from(if failed_base { 3 } else { 2 }),
+        Outcome::Incomplete(scan)
+            if scan
+                .configuration_gaps
+                .iter()
+                .any(|gap| matches!(gap, Gap::NativeLint { .. })) =>
+        {
+            ExitCode::from(3)
+        },
         Outcome::Incomplete(_) => match profile {
             Profile::Native => ExitCode::from(3),
             Profile::Clippy | Profile::Nagz => ExitCode::SUCCESS,

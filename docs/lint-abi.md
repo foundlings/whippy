@@ -34,3 +34,39 @@ two cdylibs separately, checks their digests across two host builds, compares a
 multibyte span and replacement, and checks rejection, panic containment, busy
 state, release and expiry. Panic containment requires unwinding. An abort or a
 native memory error can terminate the host.
+
+## Running a trusted file rule
+
+Pass an absolute path with `--plugin-manifest` in CLI or `--serve` mode.
+There is no automatic discovery. Keep both the manifest and each library
+outside the inspected workspace. For example, replace the sample path and
+digest below with an installed library and its lowercase SHA-256 digest.
+
+```json
+{
+  "libraries": [{
+    "path": "/opt/lints/libexample.so",
+    "sha256": "<64 lowercase hexadecimal characters>",
+    "rules": [{"id": "example::marker", "level": "warn", "options": ""}]
+  }]
+}
+```
+
+Only install trusted code with trusted native dependencies and loader search
+paths. The digest covers the library itself. Use a protected installation and
+temporary directory. The host maps a private copy of the verified bytes.
+A served process pins the selected versions and options until restart.
+Select multiple descriptors from a pack by listing them in its rules array.
+Each ID must be unique. Levels are `allow`, `warn`, `deny` or `forbid`.
+
+Schema 1 supplies source text and workspace-relative paths. Capability bit 0
+provides JSON syntax facts. Each entry in `attributes` contains a simple
+`path` (null for complex paths), token-tree `identifiers`, and half-open
+`start` and `end` byte offsets. These describe written attributes before
+conditional selection. File callbacks must be deterministic functions of their
+inputs. External reads, semantic queries and workspace-wide rules remain
+unsupported. Whippy reuses raw findings by rule, path, content and edition
+within one session and applies source policy on each scan.
+
+After building Whippy and the two synthetic libraries, run
+`python3 scripts/check-native-lints.py`. The full gate builds these fixtures.

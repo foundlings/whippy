@@ -28,6 +28,8 @@ whippy-clippy-config = { path = "../clippy-config" }
 whippy-coverage = { path = "../coverage" }
 whippy-discovery = { path = "../discovery" }
 whippy-modules = { path = "../modules" }
+whippy-lint-api = { path = "../lint-api" }
+whippy-lint-host = { path = "../lint-host" }
 whippy-source = { path = "../source" }
 whippy-syntax-rules = { path = "../syntax-rules" }
 whippy-candidate = { path = "../candidate" }

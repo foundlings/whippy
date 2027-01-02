@@ -23,6 +23,10 @@ pub enum Gap {
     },
     TraversalOnly,
     NagzBaseWrittenOutput,
+    NativeLint {
+        path: PathBuf,
+        message: String,
+    },
     NagzBaseUnsupported,
     NagzBaseSource {
         path: PathBuf,
