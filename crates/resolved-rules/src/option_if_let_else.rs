@@ -5,7 +5,7 @@ use crate::{
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, PointerCheck, StandardVariant, Want};
+use whippy_evidence::{Answer, Ask, Facts, Origin, PointerCheck, StandardVariant, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -22,6 +22,12 @@ pub struct Site {
 
 enum Edit {
     Direct(SourceEdit),
+    Borrowed {
+        option_type: Ask,
+        mutability: Ask,
+        shared: SourceEdit,
+        mutable: SourceEdit,
+    },
     Dereference {
         operand: Ask,
         raw: SourceEdit,
@@ -32,8 +38,13 @@ enum Edit {
 impl Site {
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
         self.proof.questions().chain(match &self.edit {
-            Edit::Direct(_) => None,
-            Edit::Dereference { operand, .. } => Some(*operand),
+            Edit::Direct(_) => Vec::new(),
+            Edit::Borrowed {
+                option_type,
+                mutability,
+                ..
+            } => vec![*option_type, *mutability],
+            Edit::Dereference { operand, .. } => vec![*operand],
         })
     }
 
@@ -42,6 +53,28 @@ impl Site {
         let candidate = self.proof.check(facts)?;
         let edit = match &self.edit {
             Edit::Direct(edit) => edit,
+            Edit::Borrowed {
+                option_type,
+                mutability,
+                shared,
+                mutable,
+            } => {
+                if !matches!(
+                    facts.type_of(option_type.span),
+                    Some(Type::Reference(inner))
+                        if matches!(inner.as_ref(), Type::Adt {
+                            origin: Origin::Builtin,
+                            path,
+                            ..
+                        } if path == "option::Option")
+                ) {
+                    return None;
+                }
+                let Answer::Holds(is_mutable) = facts.answer(mutability.span, mutability.want)? else {
+                    return None;
+                };
+                if is_mutable { mutable } else { shared }
+            },
             Edit::Dereference {
                 operand,
                 raw,
@@ -511,6 +544,57 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
     }
     let some_value = some_arm.expr()?;
     let fallback = none_arm.expr()?;
+    if let Some(call) = direct_binding_call(&some_value, &binding)
+        && matches!(fallback, ast::Expr::Literal(_))
+        && matches!(scrutinee, ast::Expr::PathExpr(_))
+    {
+        let option_type = crate::ask(scrutinee.syntax().text_range(), Want::Type);
+        let mutability = crate::ask(
+            scrutinee.syntax().text_range(),
+            Want::PointerCheck(PointerCheck::MutableReferenceOperand),
+        );
+        let proof = crate::option_transform::Site::new(
+            matching.syntax(),
+            &LINT,
+            "use Option::map_or instead of an if let/else",
+            [
+                Proof::variant(some_pattern, StandardVariant::OptionSome),
+                Proof::same_option_types(&some_value, &fallback),
+            ],
+        );
+        let range = proof.range;
+        let call_text = call.syntax().text().to_string();
+        let shared = SourceEdit {
+            range,
+            replacement: format!(
+                "{}.as_ref().map_or({}, |{}| {})",
+                scrutinee.syntax().text(),
+                fallback.syntax().text(),
+                binding,
+                call_text
+            ),
+        };
+        let mutable = SourceEdit {
+            range,
+            replacement: format!(
+                "{}.as_mut().map_or({}, |{}| {})",
+                scrutinee.syntax().text(),
+                fallback.syntax().text(),
+                binding,
+                call_text
+            ),
+        };
+        return Some(Site {
+            range,
+            proof,
+            edit: Edit::Borrowed {
+                option_type,
+                mutability,
+                shared,
+                mutable,
+            },
+        });
+    }
     if !simple_match_value(&some_value, &binding) || !matches!(fallback, ast::Expr::Literal(_)) {
         return None;
     }
@@ -537,6 +621,25 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
         proof,
         edit: Edit::Direct(SourceEdit { range, replacement }),
     })
+}
+
+fn direct_binding_call(value: &ast::Expr, binding: &str) -> Option<ast::CallExpr> {
+    let ast::Expr::CallExpr(call) = value else {
+        return None;
+    };
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    callee.path()?.as_single_name_ref()?;
+    let mut arguments = call.arg_list()?.args();
+    let argument = arguments.next()?;
+    if arguments.next().is_some()
+        || !matches!(&argument, ast::Expr::PathExpr(path)
+            if path.path()?.as_single_name_ref()?.text() == binding)
+    {
+        return None;
+    }
+    Some(call.clone())
 }
 
 fn owned_byte_slice_call(value: &ast::Expr, binding: &str) -> Option<ast::MethodCallExpr> {

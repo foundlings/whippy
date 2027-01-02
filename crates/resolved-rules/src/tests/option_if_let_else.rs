@@ -205,14 +205,41 @@ fn borrowed_option_matches_require_available_pointer_and_exact_single_reference_
         .filter(|node| ast::MatchExpr::can_cast(node.kind()))
         .filter_map(|node| super::lower(&node))
         .collect::<Vec<_>>();
-    assert_eq!(found.len(), 1);
+    assert_eq!(found.len(), 2);
     let Some(site) = found.first() else {
         return;
     };
     assert!(site.check(&borrowed_option_facts(site, true, true)).is_some());
     assert!(site.check(&borrowed_option_facts(site, false, true)).is_some());
     assert!(site.check(&borrowed_option_facts(site, true, false)).is_none());
+    assert!(site
+        .check(&borrowed_option_facts_with(site, None, true, 1, false))
+        .is_none());
     assert!(site.check(&whippy_evidence::Facts::default()).is_none());
+    let Some(nested) = found.get(1) else {
+        return;
+    };
+    assert!(nested
+        .check(&borrowed_option_facts_with(nested, Some(false), true, 2, false))
+        .is_none());
+    assert!(site
+        .check(&borrowed_option_facts_with(site, Some(false), true, 1, true))
+        .is_none());
+}
+
+#[test]
+fn borrowed_option_match_calls_require_one_bare_argument_and_a_direct_path() {
+    let found = SourceFile::parse(
+        "fn multiple(initial: &Option<String>) -> u32 { match initial { Some(value) => use_value(value, 1), None => 42 } }\nfn qualified(initial: &Option<String>) -> u32 { match initial { Some(value) => helpers::use_value(value), None => 42 } }\nfn use_value(_value: &String, _other: u32) -> u32 { 1 }\nmod helpers { pub fn use_value(_value: &String) -> u32 { 1 } }",
+        Edition::Edition2024,
+    )
+    .tree()
+    .syntax()
+    .descendants()
+    .filter(|node| ast::MatchExpr::can_cast(node.kind()))
+    .filter_map(|node| super::lower(&node))
+    .collect::<Vec<_>>();
+    assert!(found.is_empty());
 }
 
 fn borrowed_option_facts(
@@ -220,25 +247,40 @@ fn borrowed_option_facts(
     mutable: bool,
     standard: bool,
 ) -> whippy_evidence::Facts {
+    borrowed_option_facts_with(site, Some(mutable), standard, 1, false)
+}
+
+fn borrowed_option_facts_with(
+    site: &super::Site,
+    mutable: Option<bool>,
+    standard: bool,
+    reference_depth: usize,
+    custom_option: bool,
+) -> whippy_evidence::Facts {
     use whippy_evidence::{Answer, Fact, Provenance};
-    let option = Type::Adt {
-        origin: Origin::Builtin,
-        path: "option::Option".to_owned(),
+    let mut option = Type::Adt {
+        origin: if custom_option { Origin::Local } else { Origin::Builtin },
+        path: if custom_option { "custom::Option" } else { "option::Option" }.to_owned(),
         arguments: vec![Type::Adt {
             origin: Origin::Builtin,
             path: "string::String".to_owned(),
             arguments: Vec::new(),
         }],
     };
+    for _ in 0..reference_depth {
+        option = Type::Reference(Box::new(option));
+    }
     site.questions()
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
                 Want::StandardVariant(_) | Want::SameType(_) => Answer::Holds(standard),
-                Want::PointerCheck(PointerCheck::MutableReferenceOperand) => {
-                    Answer::Holds(mutable)
-                },
-                Want::Type => Answer::Type(Type::Reference(Box::new(option.clone()))),
+                Want::PointerCheck(PointerCheck::MutableReferenceOperand) => mutable
+                    .map_or(
+                        Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                        Answer::Holds,
+                    ),
+                Want::Type => Answer::Type(option.clone()),
                 _ => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
             },
             provenance: Provenance::Source,
