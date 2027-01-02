@@ -51,7 +51,7 @@ with the descriptor on rule ID and schema. It declares scope, required bits,
 comma-separated input names and group IDs, and baseline eligibility.
 File rules use schema 1. Crate, manifest and workspace declarations use
 schema 2. Workspace declarations without bit 32 and unit declarations without bit 16
-are inspectable only. File callbacks refuse all three scopes. Groups and baseline eligibility are metadata for future policy.
+are inspectable only. File callbacks refuse all three scopes. File rules use the declared groups for source selectors. Baseline comparison is opt-in.
 
 Run `python3 scripts/check-native-contract.py` for selection, negotiation and
 incompatible library controls.
@@ -321,3 +321,25 @@ budget and are reused only for the same rule and inventory content.
 Build `cargo build --locked -p whippy-fixture-join` and run
 `python3 scripts/check-native-targets.py` with a release CLI to compare
 clean, repeated, edited and reversed scans.
+
+## Optional comparison of native findings
+
+The host exposes `Rule::baseline_key` and `Rule::baseline_decision` for
+consumers that keep their own baseline. The CLI never suppresses a finding
+by default. Keys use the rule ID, a caller-provided logical owner, the
+subject kind, exact construct content and its occurrence among identical
+constructs in source order. Use a stable package, target and logical item
+name as the owner. Do not use a checkout path, byte offset or diagnostic
+message as the owner. For a virtual finding supply a stable resource name.
+
+Create an `identity::Index` from the saved and current keys. Suppress only
+on `Decision::Suppress`. A protected rule always returns `Protected`.
+Duplicate keys on either side, missing current entries and incompatible
+versions cannot authorize suppression. An owner rename or construct edit
+produces a new key. If stable ownership or occurrence order is unknown,
+leave the finding visible.
+
+File rules inherit their contract groups during source level resolution.
+An outstanding expectation becomes a warning only when the host can
+establish that the selected callbacks covered the file. Missing evidence,
+incomplete module coverage and failed callbacks remain visible as gaps.

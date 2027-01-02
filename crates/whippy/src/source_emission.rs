@@ -3813,7 +3813,8 @@ pub(crate) fn append<'a>(
                     &item.source.facts.parameters,
                     observations.get(path, item.unit())?,
                 )
-            }).or_else(native_unmet) else {
+            })
+            .or_else(native_unmet) else {
                 gaps.insert(Gap::UncheckedExpectation {
                     target: target.name.to_owned(),
                 });

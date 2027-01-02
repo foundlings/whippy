@@ -77,3 +77,32 @@ fn baseline_decisions_fail_closed_for_protected_or_ambiguous_matches() {
         Decision::Incompatible
     );
 }
+
+#[test]
+fn physical_rename_does_not_change_a_logical_owners_key() -> Result<(), Box<dyn std::error::Error>>
+{
+    let root = tempfile::tempdir()?;
+    let original = root.path().join("old.rs");
+    let moved = root.path().join("renamed.rs");
+    let keys = |path: &std::path::Path| -> std::io::Result<Vec<Key>> {
+        let source = std::fs::read_to_string(path)?;
+        source
+            .lines()
+            .filter(|line| line.starts_with("call("))
+            .enumerate()
+            .map(|(index, line)| {
+                let ordinal = u32::try_from(index).map_err(std::io::Error::other)?;
+                Ok(diagnostic("lib::work", line, ordinal))
+            })
+            .collect()
+    };
+    std::fs::write(&original, "call(x)\ncall(x)\n")?;
+    let before = keys(&original)?;
+    assert_eq!(before.len(), 2);
+    assert_ne!(before.first(), before.last());
+    std::fs::rename(&original, &moved)?;
+    assert_eq!(before, keys(&moved)?);
+    std::fs::write(&moved, "// unrelated\ncall(x)\ncall(x)\n")?;
+    assert_eq!(before, keys(&moved)?);
+    Ok(())
+}

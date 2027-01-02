@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Native file policy and baseline comparison
+
+#1626, Qew `047anyk2a`. Run `python3 scripts/check-native-policy.py`
+with the syntax fixture and release CLI for seven policy cases. Run
+`python3 scripts/check-native-contract.py` for baseline decisions with
+loaded rules. `cargo test --locked -p whippy-lint-host` passed 20 tests.
+The optional host API requires a stable logical owner, subject and
+occurrence. No application baseline is loaded automatically.
+
 ### Result matches with owned strings
 
 #1727, Qew `047ba00c7`. Run `python3 scripts/check-result-string.py`.

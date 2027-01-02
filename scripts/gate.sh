@@ -62,6 +62,7 @@ nice -n 15 python3 scripts/check-native-contract.py
 nice -n 15 cargo build --locked --offline -p whippy-fixture-other -p whippy-fixture-syntax -p whippy-fixture-semantic -p whippy-fixture-auxiliary -p whippy-fixture-units -p whippy-fixture-join
 nice -n 15 python3 scripts/check-native-lints.py
 nice -n 15 python3 scripts/check-native-syntax.py
+nice -n 15 python3 scripts/check-native-policy.py
 nice -n 15 python3 scripts/check-native-semantic.py
 nice -n 15 python3 scripts/check-native-branches.py
 nice -n 15 python3 scripts/check-native-auxiliary.py

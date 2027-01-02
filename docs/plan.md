@@ -1,5 +1,7 @@
 # Plan
 
+- [x] #1626, Qew `047anyk2a`. Apply file rule groups and expose opt-in baseline comparison.
+
 - [x] #1727, Qew `047ba00c7`. Resolve String clone and empty constructor in Result matches.
 
 - [x] #1625, Qew `047anyk0d`. Validate workspace targets and related spans in native batches.
