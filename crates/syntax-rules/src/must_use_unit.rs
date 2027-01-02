@@ -14,9 +14,10 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn check(function: &ast::Fn) -> Option<Candidate> {
-    if !function
+    if !(function
         .attrs()
         .any(|attr| attr.simple_name().as_deref() == Some("must_use"))
+        || crate::double_must_use::has_active_reasonless_must_use(function))
         || function
             .syntax()
             .parent()
