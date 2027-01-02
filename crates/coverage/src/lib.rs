@@ -2755,7 +2755,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
-            gap: "Selected literal and identity free functions, integer parameter tails with literal addition, subtraction or multiplication, single literal additions and subtractions through mutable integer references since Rust 1.83, empty C and system ABI functions including unwind variants, resolved empty String returns and inline or locally moved empty Vec fields since Rust 1.46, inherent Self record constructors using integers, None or a directly moved parameter, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
+            gap: "Selected literal and identity free functions, in-bounds literal indexing of Copy array parameters since Rust 1.61, integer parameter tails with literal addition, subtraction or multiplication, single literal additions and subtractions through mutable integer references since Rust 1.83, empty C and system ABI functions including unwind variants, resolved empty String returns and inline or locally moved empty Vec fields since Rust 1.46, inherent Self record constructors using integers, None or a directly moved parameter, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
         },
     },
     Lint {

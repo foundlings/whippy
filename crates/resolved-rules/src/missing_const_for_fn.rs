@@ -31,7 +31,14 @@ impl Site {
         let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
         let integer_mut_update = !in_impl && integer_mut_update(&function);
         let constructors = empty_constructor(&function, in_impl);
-        let minimum = if integer_mut_update {
+        let indexed = if in_impl {
+            None
+        } else {
+            copy_array_index(&function)
+        };
+        let minimum = if indexed.is_some() {
+            (1, 61)
+        } else if integer_mut_update {
             (1, 83)
         } else if array_identity {
             (1, 51)
@@ -51,7 +58,7 @@ impl Site {
             || has_excluded_ancestor(node)
             || has_test_attribute(&function)
             || has_procedural_macro_attribute(&function)
-            || (!simple_generics(&function) && !array_identity)
+            || (!simple_generics(&function) && !array_identity && indexed.is_none())
         {
             return None;
         }
@@ -79,6 +86,7 @@ impl Site {
         }
         let mut integer_operand = None;
         match (statements.statements().next(), tail) {
+            (None, Some(ast::Expr::IndexExpr(_))) if indexed.is_some() => {},
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, Some(ast::Expr::CallExpr(_))) if !in_impl && parameter.is_none() => {
@@ -198,6 +206,7 @@ impl Site {
             minimum,
             question: integer_operand
                 .map(|range| crate::ask(range, Want::Type))
+                .or(indexed)
                 .or(constructors),
         })
     }
@@ -425,6 +434,55 @@ fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
         Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => Some((1, 83)),
         _ => None,
     }
+}
+
+fn copy_array_index(function: &ast::Fn) -> Option<Ask> {
+    let mut generics = function.generic_param_list()?.generic_params();
+    let ast::GenericParam::TypeParam(element) = generics.next()? else {
+        return None;
+    };
+    if generics.next().is_some()
+        || function.where_clause().is_some()
+        || element.default_type().is_some()
+        || element.type_bound_list()?.syntax().text() != "Copy"
+    {
+        return None;
+    }
+    let parameter = function.param_list()?.params().next()?;
+    let ast::Type::ArrayType(array) = parameter.ty()? else {
+        return None;
+    };
+    let name = element.name()?;
+    if array.ty()?.syntax().text() != name.text()
+        || function.ret_type()?.ty()?.syntax().text() != name.text()
+    {
+        return None;
+    }
+    let ast::Expr::IndexExpr(index) = function.body()?.stmt_list()?.tail_expr()? else {
+        return None;
+    };
+    let ast::Expr::PathExpr(base) = index.base()? else {
+        return None;
+    };
+    if base.path()?.as_single_name_ref()?.text() != binding_name(parameter.pat()?)?.text()
+        || decimal_index(index.index()?)? >= decimal_index(array.const_arg()?.expr()?)?
+    {
+        return None;
+    }
+    Some(crate::ask(base.syntax().text_range(), Want::CopyValue))
+}
+
+fn decimal_index(expr: ast::Expr) -> Option<u128> {
+    let ast::Expr::Literal(literal) = expr else {
+        return None;
+    };
+    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+        return None;
+    };
+    if number.radix() != ast::Radix::Decimal || !matches!(number.suffix(), None | Some("usize")) {
+        return None;
+    }
+    number.value().ok()
 }
 
 fn simple_generics(function: &ast::Fn) -> bool {
