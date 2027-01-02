@@ -1,6 +1,8 @@
 //! V1 wire types. All borrowed inputs expire on return. Plugin allocations
 //! stay behind a batch handle until release on the scanning thread.
 use stabby::str::Str;
+pub mod syntax;
+use syntax::{SyntaxAccess, SyntaxRow};
 use std::{
     cell::RefCell,
     sync::atomic::{AtomicU64, Ordering},
@@ -134,6 +136,34 @@ impl Input {
             scan(request)
         })
     }
+
+    /// Invoke a syntax-aware rule while all borrowed host buffers remain live.
+    ///
+    /// # Safety
+    /// All input strings and syntax-query state must remain live through return.
+    #[expect(
+        unsafe_code,
+        reason = "Reconstitute scoped views at the native boundary"
+    )]
+    pub unsafe fn scan_syntax(
+        &self,
+        syntax: SyntaxAccess,
+        scan: for<'a> fn(Request<'a>, SyntaxAccess) -> Result<Vec<Finding>, Status>,
+    ) -> Batch {
+        run(|| {
+            // SAFETY: The caller keeps all four buffers and query state alive.
+            let request = unsafe {
+                Request {
+                    rule: self.rule,
+                    path: self.path.view()?,
+                    source: self.source.view()?,
+                    options: self.options.view()?,
+                    facts: self.facts.view()?,
+                }
+            };
+            scan(request, syntax)
+        })
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -144,6 +174,7 @@ pub struct Request<'a> {
     pub facts: Str<'a>,
     pub rule: u32,
 }
+
 
 #[stabby::stabby]
 #[derive(Clone, Copy)]
@@ -219,6 +250,11 @@ pub fn run(scan: impl FnOnce() -> Result<Vec<Finding>, Status>) -> Batch {
     }
 }
 
+#[doc(hidden)]
+pub fn unsupported_scan(_request: Request<'_>) -> Result<Vec<Finding>, Status> {
+    Err(Status::Unsupported)
+}
+
 #[must_use]
 pub fn release(handle: u64) -> Status {
     ACTIVE.with(|slot| {
@@ -282,54 +318,6 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
     }
 }
 
-#[cfg(test)]
-mod syntax_controls {
-    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
-
-    use super::{NodeHandle, Request, Status, SyntaxAccess, SyntaxRow};
-
-    fn source_request(source: &str) -> Request<'_> {
-        Request {
-            path: stabby::str::Str::new("src/lib.rs"),
-            source: stabby::str::Str::new(source),
-            options: stabby::str::Str::new(""),
-            facts: stabby::str::Str::new("{}"),
-            rule: 0,
-        }
-    }
-
-    #[test]
-    fn syntax_row_rejects_invalid_ranges_and_utf8_boundaries() {
-        let source = "aéz";
-        let reversed = SyntaxRow::test_row(Status::Ok, "IDENT", 3, 1);
-        assert_eq!(reversed.text(source), Err(Status::Invalid));
-        let split_character = SyntaxRow::test_row(Status::Ok, "IDENT", 2, 3);
-        assert_eq!(split_character.text(source), Err(Status::Invalid));
-        let outside = SyntaxRow::test_row(Status::Ok, "IDENT", 0, 5);
-        assert_eq!(outside.text(source), Err(Status::Invalid));
-    }
-
-    #[test]
-    fn syntax_row_rejects_unknown_or_malformed_kind() {
-        let unknown = SyntaxRow::test_row(Status::Ok, "NOT_A_RUST_KIND", 0, 1);
-        assert_eq!(unknown.kind_name(), Err(Status::Unsupported));
-        let mut malformed = SyntaxRow::test_row(Status::Ok, "IDENT", 0, 1);
-        malformed.kind[0] = 0xff;
-        assert_eq!(malformed.kind_name(), Err(Status::Invalid));
-    }
-
-    #[test]
-    fn syntax_access_rejects_foreign_and_expired_handles_and_caps_queries() {
-        let request = source_request("fn f() {}");
-        let access = SyntaxAccess::test_access(&request);
-        let foreign = NodeHandle { request: access.root.request.wrapping_add(1), index: 0 };
-        assert_eq!((access.query)(foreign).status, Status::Invalid);
-        let root = (access.query)(access.root);
-        assert_eq!(root.status, Status::Ok);
-        let expired = access;
-        assert_eq!((expired.query)(expired.root).status, Status::Expired);
-    }
-}
 
 /// Reconstitute the host output slice at the native ABI boundary.
 ///
@@ -393,6 +381,21 @@ macro_rules! export_contract {
         #[stabby::export]
         pub extern "C" fn whippy_contract_v1(index: u32) -> $crate::Contract {
             $contract(index)
+        }
+    };
+}
+
+/// Export the stable v1 surface plus the borrowed syntax query operation.
+#[macro_export]
+macro_rules! export_syntax_lints {
+    ($descriptor:path, $scan:path) => {
+        $crate::export_lints!($descriptor, $crate::unsupported_scan);
+        #[stabby::export]
+        pub unsafe extern "C" fn whippy_scan_syntax_v1(
+            input: $crate::Input,
+            syntax: $crate::syntax::SyntaxAccess,
+        ) -> $crate::Batch {
+            unsafe { input.scan_syntax(syntax, $scan) }
         }
     };
 }
