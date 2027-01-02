@@ -178,6 +178,8 @@
 - [x] #1569, PR #1571, Qew `047ad3vdg`. Distinguish raw union projections from reads.
 - [x] #1572, PR #1574, Qew `047adqqcx`. Reuse initialized strings for formatted clones.
 - [x] #1573, PR #1575, Qew `047adqy2o`. Delay literal string allocation in Option fallbacks.
+- [x] #1576, PR #1583, Qew `047aemma6`. Detect write-only Vec reassignment.
+- [x] #1577, PR #1584, Qew `047aemu81`. Preserve unsafe blocks in lazy Option edits.
 
 ## Result branches and floating-point expressions
 

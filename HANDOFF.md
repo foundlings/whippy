@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Vector writes and unsafe fallbacks
+
+PRs #1583 and #1584 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,045 matches, 393 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
+- `python3 scripts/check-vec-usage.py` checks replacement, self-assignment and later reads.
+- `python3 scripts/check-unsafe-fallback.py` checks unsafe calls, whitespace and non-call controls.
+
+Projected writes, captures and general fallback expressions remain incomplete.
+
 ### String allocation edits
 
 PRs #1574 and #1575 add six indexed matches.
