@@ -101,3 +101,31 @@ fn cross_list_sites_reject_distinct_and_mismatched_simple_bounds() {
         .collect::<Vec<_>>();
     assert!(sites.is_empty());
 }
+
+#[test]
+fn borrowed_objects_require_three_plain_traits_and_preserve_first_spellings() {
+    let text = "fn f(_: &mut ((dyn Debug + Transfer + Sync + Send)), _: Box<dyn Debug + Send + Send>, _: &(dyn Debug + Send + 'static), _: &(dyn Iterator<Item=u8> + Send + Send)) {}";
+    let parsed = SourceFile::parse(text, Edition::Edition2024);
+    let sites: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|n| Site::lower(&n))
+        .collect();
+    assert_eq!(sites.len(), 1);
+    let Some(site) = sites.first() else { return };
+    let end = u32::from(site.range.end());
+    let facts = Facts::from_iter([Fact {
+        ask: site.question(),
+        provenance: Provenance::Source,
+        answer: Answer::Spans(vec![whippy_evidence::Span {
+            start: end - 4,
+            end,
+        }]),
+    }]);
+    assert_eq!(
+        site.object_edit(&facts).as_deref(),
+        Some("Debug + Transfer + Sync")
+    );
+    assert!(site.object_edit(&Facts::default()).is_none());
+}
