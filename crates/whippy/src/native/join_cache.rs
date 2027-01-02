@@ -93,3 +93,133 @@ mod tests {
     }
 }
 
+
+use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
+
+const DEFAULT_MAX_ENTRIES: usize = 32_768;
+const DEFAULT_MAX_BYTES: usize = 32 * 1024 * 1024;
+
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct Key {
+    rule: usize,
+    version: u32,
+    path: Rc<str>,
+    source: blake3::Hash,
+}
+
+impl Key {
+    fn new(rule: usize, version: u32, path: &str, source: blake3::Hash) -> Self {
+        Self {
+            rule,
+            version,
+            path: Rc::from(path),
+            source,
+        }
+    }
+}
+
+struct Entry {
+    facts: Rc<[u8]>,
+    digest: blake3::Hash,
+    size: usize,
+}
+
+pub(super) struct JoinCache {
+    entries: HashMap<Key, Entry>,
+    order: VecDeque<Key>,
+    bytes: usize,
+    max_entries: usize,
+    max_bytes: usize,
+}
+
+impl Default for JoinCache {
+    fn default() -> Self {
+        Self::new(DEFAULT_MAX_ENTRIES, DEFAULT_MAX_BYTES)
+    }
+}
+
+impl JoinCache {
+    pub(super) fn new(max_entries: usize, max_bytes: usize) -> Self {
+        Self {
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+            bytes: 0,
+            max_entries,
+            max_bytes,
+        }
+    }
+
+    pub(super) fn get(
+        &self,
+        rule: usize,
+        version: u32,
+        path: &str,
+        source: blake3::Hash,
+    ) -> Option<Rc<[u8]>> {
+        let key = Key::new(rule, version, path, source);
+        let entry = self.entries.get(&key)?;
+        (blake3::hash(entry.facts.as_ref()) == entry.digest).then(|| Rc::clone(&entry.facts))
+    }
+
+    pub(super) fn insert(
+        &mut self,
+        rule: usize,
+        version: u32,
+        path: &str,
+        source: blake3::Hash,
+        facts: Rc<[u8]>,
+    ) {
+        let Some(size) = path.len().checked_add(facts.len()) else {
+            return;
+        };
+        let key = Key::new(rule, version, path, source);
+        if size > self.max_bytes || self.max_entries == 0 {
+            self.remove(&key);
+            return;
+        }
+
+        let digest = blake3::hash(facts.as_ref());
+        if let Some(previous) = self.entries.remove(&key) {
+            self.bytes -= previous.size;
+            self.order.retain(|queued| queued != &key);
+        }
+
+        while self.entries.len() >= self.max_entries
+            || self.bytes.checked_add(size).is_none_or(|total| total > self.max_bytes)
+        {
+            let Some(oldest) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(removed) = self.entries.remove(&oldest) {
+                self.bytes -= removed.size;
+            }
+        }
+
+        self.bytes += size;
+        self.order.push_back(key.clone());
+        self.entries.insert(
+            key,
+            Entry {
+                facts,
+                digest,
+                size,
+            },
+        );
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub(super) fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    fn remove(&mut self, key: &Key) {
+        if let Some(removed) = self.entries.remove(key) {
+            self.bytes -= removed.size;
+            self.order.retain(|queued| queued != key);
+        }
+    }
+}
