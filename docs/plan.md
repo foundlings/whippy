@@ -135,6 +135,8 @@
 - [x] #1483, PR #1485, Qew `0479tdj32`. Check integer initializer edits.
 - [x] #1486, PR #1488, Qew `0479u5a2y`. Check forwarded format calls.
 - [x] #1487, PR #1489, Qew `0479u5ifm`. Check forwarded vector uses.
+- [x] #1490, PR #1492, Qew `0479v8116`. Check collect followed by pushes and iteration.
+- [x] #1491, PR #1493, Qew `0479v8907`. Check owned conversions on borrowed temporaries.
 
 ## Result branches and floating-point expressions
 
