@@ -2,13 +2,22 @@
 
 ## Current checkpoint
 
+### Projected Item bounds
+
+#1718, Qew `047b7wecs`. Run `python3 scripts/check-projected-item.py` to
+compare resolved pairs in where clauses, including renamed traits and
+distinct projections. The ordinary replay gained only 179:8 in
+trait_duplication_in_bounds.rs. `python3 scripts/scan_ui.py --check`
+records 10,188 matches, 303 misses and zero indexed extras, wrong levels
+or failed inputs. Const modifiers and associated const equalities remain open.
+
 ### Borrowed trait objects
 
 #1717, Qew `047b7ozg1`. Run `python3 scripts/check-borrowed-dyn.py` for
 both profiles and served reversals. The ordinary replay recovered
 trait_duplication_in_bounds.rs at 125:33. `python3 scripts/scan_ui.py --check`
 records 10,187 matches, 304 misses and zero indexed extras, wrong levels
-or failed inputs. Next compare projected Item bindings separately in #1718.
+or failed inputs. See #1718 for the subsequent projection comparison.
 
 ### Native semantic requests
 
