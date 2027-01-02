@@ -336,6 +336,7 @@ pub mod assert_is_empty;
 pub mod debug_assert_with_mut_call;
 mod collection_expression;
 pub mod comparison_to_empty;
+pub mod get_unwrap;
 pub mod get_first;
 pub mod stable_sort_primitive;
 pub mod get_last_with_len;

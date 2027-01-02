@@ -1,4 +1,5 @@
-//! Indexing suggestions for slice and vector lookups immediately unwrapped.
+use ra_ap_syntax::ast::HasArgList;
+// Indexing suggestions for slice and vector lookups immediately unwrapped.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{collection_use::CollectionUse, Answer, Ask, Facts, Origin, Type, Want};
@@ -14,7 +15,6 @@ pub struct Site {
     pub range: TextRange,
     call: TextRange,
     receiver: TextRange,
-    replacement_range: TextRange,
     receiver_text: String,
     index_text: String,
     mutable: bool,
@@ -24,16 +24,8 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        if node
-            .ancestors()
-            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
-        {
-            return None;
-        }
         let unwrap = ast::MethodCallExpr::cast(node.clone())?;
-        if unwrap.name_ref()?.text() != "unwrap"
-            || unwrap.arg_list()?.args().next().is_some()
-        {
+        if unwrap.name_ref()?.text() != "unwrap" || unwrap.arg_list()?.args().next().is_some() {
             return None;
         }
         let ast::Expr::MethodCallExpr(get) = unwrap.receiver()? else {
@@ -48,7 +40,7 @@ impl Site {
             return None;
         }
         let receiver = get.receiver()?;
-        if receiver.syntax().descendants().any(|child| ast::MacroCall::can_cast(child.kind())) {
+        if !matches!(receiver, ast::Expr::PathExpr(_)) {
             return None;
         }
         let parent = node.parent();
@@ -57,7 +49,7 @@ impl Site {
                 .is_some_and(|prefix| prefix.op_token().is_some_and(|op| op.text() == "*"))
         });
         let range = if dereferenced {
-            parent?.text_range()
+            parent.as_ref()?.text_range()
         } else {
             node.text_range()
         };
@@ -74,7 +66,6 @@ impl Site {
             range,
             call: get.syntax().text_range(),
             receiver: receiver.syntax().text_range(),
-            replacement_range: range,
             receiver_text: receiver.syntax().text().to_string(),
             index_text: index.syntax().text().to_string(),
             mutable: method_name.text() == "get_mut",
@@ -85,10 +76,7 @@ impl Site {
     #[must_use]
     pub fn questions(&self) -> [Ask; 2] {
         [
-            crate::ask(
-                self.call,
-                Want::CollectionUse(CollectionUse::SliceFirst),
-            ),
+            crate::ask(self.call, Want::CollectionUse(CollectionUse::SliceFirst)),
             crate::ask(self.receiver, Want::Type),
         ]
     }
@@ -96,20 +84,28 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
         let [collection, receiver_type] = self.questions();
-        if !matches!(facts.answer(collection.span, collection.want), Some(Answer::Holds(true))) {
+        if !matches!(
+            facts.answer(collection.span, collection.want),
+            Some(Answer::Holds(true))
+        ) {
             return None;
         }
-        let is_vec = matches!(
-            facts.answer(receiver_type.span, receiver_type.want)?,
-            Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "vec::Vec"
-        );
-        let is_slice = matches!(
-            facts.answer(receiver_type.span, receiver_type.want)?,
-            Answer::Type(Type::Reference(_))
-        );
-        if !is_vec && !is_slice {
+        let Answer::Type(original) = facts.answer(receiver_type.span, receiver_type.want)? else {
             return None;
+        };
+        let mut ty = original;
+        while let Type::Reference(inner) = ty {
+            ty = inner;
         }
+        let is_vec = match ty {
+            Type::Adt {
+                origin: Origin::Builtin,
+                path,
+                ..
+            } if path == "vec::Vec" => true,
+            Type::Other => false,
+            _ => return None,
+        };
         let borrowed = if self.needs_reference {
             if self.mutable { "&mut " } else { "&" }
         } else {
@@ -131,7 +127,7 @@ impl Site {
                 },
             },
             crate::SourceEdit {
-                range: self.replacement_range,
+                range: self.range,
                 replacement,
             },
         ))
