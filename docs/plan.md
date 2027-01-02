@@ -157,6 +157,8 @@
 - [x] #1527, PR #1529, Qew `047a3u30e`. Identify eager map lookups.
 - [x] #1530, PR #1532, Qew `047a4jy7d`. Inspect active must-use payloads on unit functions.
 - [x] #1531, PR #1533, Qew `047a4k4ak`. Check opaque constructor bounds.
+- [x] #1534, PR #1536, Qew `047a58pa5`. Check direct panic arguments.
+- [x] #1535, PR #1537, Qew `047a58w4b`. Inspect inherited and aliased length APIs.
 
 ## Result branches and floating-point expressions
 

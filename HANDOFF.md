@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Panic arguments and length APIs
+
+PRs #1536 and #1537 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,002 matches, 436 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-panic-argument.py` compares written panic invocation spans.
+- `python3 scripts/check-length-api.py` checks local supertraits and aliases.
+
+Other argument forms, generic aliases and cross-file resolution remain incomplete.
+
 ### Conditional attributes and opaque constructors
 
 PRs #1532 and #1533 add four indexed matches.
