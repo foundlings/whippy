@@ -184,3 +184,26 @@ fn different_projections_and_comments_do_not_offer_pair_replacements() {
         }
     }
 }
+
+#[test]
+fn paired_const_bounds_require_matching_modifiers_and_plain_names() {
+    for (bounds, paired) in [
+        ("[const] Alias + [const] Measure", true),
+        ("[const] Measure + Measure", false),
+        ("Measure + [const] Measure", false),
+        ("[const] Measure<T> + [const] Measure<T>", false),
+        ("[const] Measure + /* keep */ [const] Measure", false),
+        ("[const] Measure + [const] Measure + Other", false),
+    ] {
+        let input = format!("const fn f<T: {bounds}>() {{}}");
+        let parsed = SourceFile::parse(&input, Edition::Edition2024);
+        let questions = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| Site::lower(&n))
+            .filter(|site| matches!(site.question().want, Want::RepeatedTraitBound(_)))
+            .count();
+        assert_eq!(questions, usize::from(paired), "{bounds}");
+    }
+}
