@@ -66,7 +66,8 @@ fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
 fn standard_adt_path(db: &RootDatabase, ty: &Type<'_>) -> Option<String> {
     let adt = ty.as_adt()?;
     let krate = adt.module(db).krate(db);
-    krate.is_builtin(db)
+    krate
+        .is_builtin(db)
         .then(|| ModuleDef::Adt(adt).canonical_path(db, krate.edition(db)))
         .flatten()
 }
@@ -76,18 +77,18 @@ fn map_string_usize_parameter(
     base: &Expr,
     ty: &Type<'_>,
 ) -> bool {
+    if standard_adt_path(sema.db, ty).as_deref() != Some("collections::hash::map::HashMap") {
+        return false;
+    }
     let Expr::PathExpr(path) = base else {
         return false;
     };
-    let Some(PathResolution::Local(local)) = path
-        .path()
-        .and_then(|written| sema.resolve_path(&written))
+    let Some(PathResolution::Local(local)) =
+        path.path().and_then(|written| sema.resolve_path(&written))
     else {
         return false;
     };
-    if !local.is_param(sema.db)
-        || standard_adt_path(sema.db, ty).as_deref() != Some("collections::hash::map::HashMap")
-    {
+    if !local.is_param(sema.db) {
         return false;
     }
     let mut arguments = ty.type_arguments();

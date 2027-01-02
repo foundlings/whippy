@@ -196,6 +196,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::single_char_lifetime_names::LINT.name
                     || name == whippy_syntax_rules::redundant_else::LINT.name
                     || name == whippy_resolved_rules::used_underscore_binding::LINT.name
+                    || name == whippy_resolved_rules::indexing_slicing::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name

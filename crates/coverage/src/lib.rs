@@ -247,7 +247,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unused_variables",
         status: Status::Partial {
-            gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Direct immutable integer-literal locals with resolved bindings include underscore fixes. Methods, complex patterns, shadowing, assignments, expanded uses and parameter fixes remain unchecked",
+            gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Direct immutable locals initialized by integer literals or unqualified calls to same-module functions written to return u8 include underscore fixes for resolved bindings. Methods, complex patterns, shadowing, assignments, expanded uses and parameter fixes remain unchecked",
         },
     },
     Lint {
@@ -1837,7 +1837,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::indexing_slicing",
         status: Status::Partial {
-            gap: "Direct array, slice, Vec and local types with inherent get returning Option. Honors written const and test exemptions and conventional tests/ roots. External test module inheritance, generated access, custom external types and fixes are unchecked",
+            gap: "Direct array, slice, Vec and local types with inherent get returning Option. String literal keys on standard HashMap<String, usize> parameters. Other map types and key expressions remain unchecked. Honors written const and test exemptions and conventional tests/ roots. External test module inheritance, generated access, custom external types and fixes are unchecked",
         },
     },
     Lint {

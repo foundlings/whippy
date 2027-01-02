@@ -36,10 +36,8 @@ impl Access {
             (None, None)
         };
         let map_string_key = matches!(index.base(), Some(ast::Expr::PathExpr(_)))
-            && index.index().is_some_and(|key| {
-                let text = key.syntax().text().to_string();
-                text.starts_with('"') || text.starts_with("r\"") || text.starts_with("r#")
-            });
+            && matches!(index.index(), Some(ast::Expr::Literal(key))
+                if matches!(key.kind(), ast::LiteralKind::String(_)));
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
@@ -72,7 +70,10 @@ impl Access {
         };
         let message = match (collection, argument) {
             (IndexedCollection::HashMapStringUsizeParameter, IndexArgument::Element(_))
-                if self.map_string_key => "indexing may panic",
+                if self.map_string_key =>
+            {
+                "indexing may panic"
+            },
             (IndexedCollection::HashMapStringUsizeParameter, _) => return None,
             (
                 IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,
