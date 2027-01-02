@@ -4,39 +4,31 @@ use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    if let Some(assignment) = node::<ast::BinExpr>(source, span) {
-        if !matches!(
-            assignment.op_kind().ok_or(Reason::NoNode)?,
-            ast::BinaryOp::Assignment { .. }
-        ) {
-            return Ok(Answer::Holds(false));
-        }
-        let left = assignment.lhs().ok_or(Reason::NoNode)?;
-        if !is_guard_scalar_field(sema, &left)? {
-            return Ok(Answer::Holds(false));
-        }
-        return Ok(Answer::Holds(true));
-    }
-    let field = node::<ast::FieldExpr>(source, span).ok_or(Reason::NoNode)?;
-    Ok(Answer::Holds(is_guard_scalar_field(
-        sema,
-        &ast::Expr::FieldExpr(field),
-    )?))
-}
-
-fn is_guard_scalar_field(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
-    let ast::Expr::FieldExpr(field) = expression else {
-        return Ok(false);
+    let expression = match node::<ast::Expr>(source, span).ok_or(Reason::NoNode)? {
+        ast::Expr::BinExpr(binary)
+            if matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. })) =>
+        {
+            binary.lhs().ok_or(Reason::NoNode)?
+        },
+        other => other,
     };
-    let mut receiver = field.expr().ok_or(Reason::NoNode)?;
+    let mut receiver = match &expression {
+        ast::Expr::FieldExpr(field) => field.expr(),
+        ast::Expr::MethodCallExpr(call) => call.receiver(),
+        _ => return Ok(Answer::Holds(false)),
+    }
+    .ok_or(Reason::NoNode)?;
     while let ast::Expr::FieldExpr(nested) = receiver {
         receiver = nested.expr().ok_or(Reason::NoNode)?;
     }
     let ast::Expr::MethodCallExpr(unwrap) = &receiver else {
-        return Ok(false);
+        return Ok(Answer::Holds(false));
     };
-    if !unwrap.name_ref().is_some_and(|name| name.text() == "unwrap") {
-        return Ok(false);
+    if !unwrap
+        .name_ref()
+        .is_some_and(|name| name.text() == "unwrap")
+    {
+        return Ok(Answer::Holds(false));
     }
     let guard = sema
         .type_of_expr(&receiver)
@@ -59,16 +51,18 @@ fn is_guard_scalar_field(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool
                 | "sync::poison::rwlock::RwLockWriteGuard"
         )
     ) {
-        return Ok(false);
+        return Ok(Answer::Holds(false));
     }
     let result = sema
-        .type_of_expr(expression)
+        .type_of_expr(&expression)
         .ok_or(Reason::UnknownType)?
         .original;
     if result.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    Ok(result.is_bool()
-        || result.is_int_or_uint()
-        || result.as_builtin().is_some_and(|ty| ty.is_float()))
+    Ok(Answer::Holds(
+        result.is_bool()
+            || result.is_int_or_uint()
+            || result.as_builtin().is_some_and(|ty| ty.is_float()),
+    ))
 }

@@ -42,11 +42,17 @@ fn lowers_guard_field_assignments_with_clippy_primary_spans() {
         ]
     );
     assert_eq!(
-        sites.iter().map(|site| site.replacement.as_str()).collect::<Vec<_>>(),
+        sites
+            .iter()
+            .map(|site| site.replacement)
+            .collect::<Vec<_>>(),
         ["()", "value", "()", "value"]
     );
     assert_eq!(
-        sites.iter().map(|site| site.expression.as_str()).collect::<Vec<_>>(),
+        sites
+            .iter()
+            .map(|site| site.expression.as_str())
+            .collect::<Vec<_>>(),
         [
             "lock.lock().unwrap().id = n",
             "lock.lock().unwrap().id",

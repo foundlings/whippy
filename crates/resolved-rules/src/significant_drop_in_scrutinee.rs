@@ -64,16 +64,28 @@ impl Site {
         }
         let matched = ast::MatchExpr::cast(binary.syntax().parent()?)?;
         let scrutinee = matched.expr()?;
-        if !scrutinee.syntax().text_range().contains_range(binary.syntax().text_range()) {
+        if !scrutinee
+            .syntax()
+            .text_range()
+            .contains_range(binary.syntax().text_range())
+        {
             return None;
         }
         let (start, indent) = line_prefix(matched.match_token()?);
         let left = binary.lhs()?;
         let right = binary.rhs()?;
         let (range, expression, replacement) = if guard_field(&left) {
-            (binary.syntax().text_range(), binary.syntax().text().to_string(), "()")
+            (
+                binary.syntax().text_range(),
+                binary.syntax().text().to_string(),
+                "()",
+            )
         } else if guard_field(&right) {
-            (right.syntax().text_range(), right.syntax().text().to_string(), "value")
+            (
+                right.syntax().text_range(),
+                right.syntax().text().to_string(),
+                "value",
+            )
         } else {
             return None;
         };
@@ -103,11 +115,20 @@ impl Site {
         let edits = vec![
             crate::SourceEdit {
                 range: self.insertion,
-                replacement: format!("let value = {};\n{}", self.expression, self.indent),
+                replacement: format!(
+                    "{}{};\n{}",
+                    if self.replacement == "()" {
+                        ""
+                    } else {
+                        "let value = "
+                    },
+                    self.expression,
+                    self.indent
+                ),
             },
             crate::SourceEdit {
                 range: self.range,
-                replacement: self.replacement,
+                replacement: self.replacement.into(),
             },
         ];
         Some((
