@@ -1295,6 +1295,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::std_instead_of_alloc",
+        status: Status::Partial {
+            gap: "Direct std paths for String, Vec, Box, Rc, Arc and Cow. Grouped imports, other reexports and general MSRV checks remain open",
+        },
+    },
+    Lint {
+        name: "clippy::std_instead_of_core",
+        status: Status::Partial {
+            gap: "Direct std paths for Ordering, Option, Result, Duration, PhantomData and NonZeroU8. Grouped imports, other reexports and general MSRV checks remain open",
+        },
+    },
+    Lint {
         name: "clippy::str_split_at_newline",
         status: Status::Partial {
             gap: "Written trim and split chains with literal newlines. Constant evaluation and macro receivers remain incomplete",

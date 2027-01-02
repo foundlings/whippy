@@ -673,6 +673,8 @@ pub enum Want {
     EquivalentSortKeys,
     /// The lookup key is a non-Copy local referenced in both arms.
     ReusedNonCopyKey,
+    /// Defining sysroot crate and canonical path for a direct std reexport.
+    StdReexport,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

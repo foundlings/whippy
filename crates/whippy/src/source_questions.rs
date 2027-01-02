@@ -2583,6 +2583,12 @@ impl<'a> Active<'a> {
                 .flat_map(|site| site.questions()),
         );
         questions.extend(
+            file.std_reexport
+                .iter()
+                .filter(|site| every || self.enabled(site.range, site.lint()))
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.implicit_hashers
                 .iter()
                 .filter(|site| {

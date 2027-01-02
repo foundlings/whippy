@@ -209,6 +209,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FunctionPointerCast
                         | Want::FunctionItemCast
                         | Want::StandardTrait(_)
+                        | Want::StdReexport
                         | Want::BuiltinTypePath
                         | Want::PublicUnderscoreField(_)
                         | Want::CopyArgumentSize
