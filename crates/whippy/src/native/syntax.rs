@@ -1,6 +1,10 @@
 //! Borrow a cached green tree for one synchronous plugin invocation.
 //! Only the callback thread holds cursors. Handles carry no host pointers.
 use std::cell::RefCell;
+use std::collections::BTreeSet;
+use ra_ap_syntax::{ast, AstNode};
+use whippy_evidence::{Ask, Span, Want};
+use whippy_lint_api::semantic::{PlanAccess, Query};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ra_ap_syntax::{GreenNode, SyntaxElement, SyntaxKind, SyntaxNode};
@@ -26,6 +30,7 @@ struct Cursor {
     entries: Vec<Entry>,
     queried: usize,
     failure: Option<Status>,
+    asks: Option<BTreeSet<Ask>>,
 }
 
 impl Cursor {
@@ -113,6 +118,76 @@ extern "C" fn query(handle: NodeHandle) -> SyntaxRow {
     }
 }
 
+impl Cursor {
+    fn request_fact(&mut self, handle: NodeHandle, query: Query) -> Result<(), Status> {
+        let row = self.get(handle)?;
+        let index = usize::try_from(handle.index).map_err(|_| Status::Invalid)?;
+        let kind = self
+            .entries
+            .get(index)
+            .ok_or(Status::Invalid)?
+            .element
+            .kind();
+        if !ast::Expr::can_cast(kind) || kind == SyntaxKind::MACRO_EXPR {
+            return Err(Status::Unsupported);
+        }
+        let want = match query {
+            Query::Type => Want::Type,
+            Query::Definition => Want::Definition,
+        };
+        self.asks.as_mut().ok_or(Status::Expired)?.insert(Ask {
+            span: Span {
+                start: row.start,
+                end: row.end,
+            },
+            want,
+        });
+        Ok(())
+    }
+}
+
+extern "C" fn ask(handle: NodeHandle, query: Query) -> Status {
+    CURRENT.with(|slot| {
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return Status::Busy;
+        };
+        let Some(cursor) = slot.as_mut() else {
+            return Status::Expired;
+        };
+        match cursor.request_fact(handle, query) {
+            Ok(()) => Status::Ok,
+            Err(status) => {
+                cursor.failure.get_or_insert(status);
+                status
+            },
+        }
+    })
+}
+
+pub(super) fn plan(
+    tree: &GreenNode,
+    collect: impl FnOnce(PlanAccess) -> Result<(), Error>,
+) -> Result<Vec<Ask>, Error> {
+    with_tree(tree, |syntax| {
+        CURRENT.with(|slot| {
+            slot.borrow_mut()
+                .as_mut()
+                .ok_or(Error::ScanStatus(Status::Expired))?
+                .asks = Some(BTreeSet::new());
+            Ok::<_, Error>(())
+        })?;
+        collect(PlanAccess { syntax, ask })?;
+        CURRENT.with(|slot| {
+            let asks = slot
+                .borrow_mut()
+                .as_mut()
+                .and_then(|cursor| cursor.asks.take())
+                .ok_or(Error::ScanStatus(Status::Expired))?;
+            Ok(asks.into_iter().collect())
+        })
+    })
+}
+
 struct Active;
 
 impl Drop for Active {
@@ -135,6 +210,7 @@ pub(super) fn with_tree<T>(
         entries: Vec::new(),
         queried: 0,
         failure: None,
+        asks: None,
     };
     let root = cursor
         .register(Some(SyntaxNode::new_root(tree.clone()).into()))

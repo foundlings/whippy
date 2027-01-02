@@ -16,6 +16,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
+use whippy_lint_api::semantic::{PlanAccess, PlanResult};
 use whippy_lint_api::syntax::SyntaxAccess;
 use whippy_lint_api::{Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status};
 
@@ -31,8 +32,10 @@ const SYNTAX: u64 = 4;
 const AUXILIARY: u64 = 8;
 const UNIT: u64 = 16;
 const WORKSPACE: u64 = 32;
+const SEMANTIC: u64 = 64;
+type PlanEntry = extern "C" fn(u32, PlanAccess) -> PlanResult;
 const HOST_CAPABILITIES: u64 =
-    3 | SYNTAX | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
+    3 | SYNTAX | SEMANTIC | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -67,6 +70,8 @@ pub enum Error {
     Descriptor,
     #[error("native library rejected a scan with status {0:?}")]
     ScanStatus(Status),
+    #[error("native semantic plan cancelled")]
+    PlanCancelled,
     #[error("native library output is invalid")]
     Output,
     #[error("input or output exceeds the host limit")]
@@ -137,11 +142,25 @@ pub struct Rule {
     index: u32,
     library: Arc<LoadedLibrary>,
     syntax: Option<SyntaxEntry>,
+    planner: Option<PlanEntry>,
     unit: bool,
     workspace: Option<Workspace>,
 }
 
 impl Rule {
+    pub fn needs_semantics(&self) -> bool {
+        self.planner.is_some()
+    }
+
+    pub fn plan(&self, access: PlanAccess) -> Result<(), Error> {
+        let planner = self.planner.ok_or(Error::InconsistentContract)?;
+        match planner(self.index, access) {
+            PlanResult::Submit => Ok(()),
+            PlanResult::Cancelled => Err(Error::PlanCancelled),
+            PlanResult::Failed(status) => Err(Error::ScanStatus(status)),
+        }
+    }
+
     #[must_use]
     pub fn needs_syntax(&self) -> bool {
         self.syntax.is_some()
@@ -500,6 +519,20 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         } else {
             None
         };
+        let planner = if raw_descriptors
+            .iter()
+            .any(|(_, _, _, required)| required & SEMANTIC != 0)
+        {
+            // SAFETY: Stabby checks the callback signature. Rule retains the library.
+            Some(unsafe {
+                *loaded
+                    ._library
+                    .get_stabbied::<PlanEntry>(b"whippy_plan_v1")
+                    .map_err(|_| Error::Abi)?
+            })
+        } else {
+            None
+        };
         let requires_contract = raw_descriptors
             .iter()
             .any(|(_, _, _, required)| required & 2 != 0);
@@ -516,7 +549,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         let mut descriptors = Vec::with_capacity(raw_descriptors.len());
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
-                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY | UNIT | WORKSPACE) != 0
+                if descriptor_schema != 1
+                    || required & (SYNTAX | AUXILIARY | UNIT | WORKSPACE | SEMANTIC) != 0
                 {
                     return Err(Error::InconsistentContract);
                 }
@@ -558,7 +592,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             let unit = required & UNIT != 0;
             let workspace =
                 workspace_contract(contract.scope, required, contract.required, &inputs)?;
-            if auxiliary != (contract.required & AUXILIARY != 0)
+            if !semantic_contract_is_valid(contract.scope, required, contract.required, &inputs)
+                || auxiliary != (contract.required & AUXILIARY != 0)
                 || auxiliary != inputs.iter().any(|input| input == "auxiliary")
                 || syntax != (contract.required & SYNTAX != 0)
                 || syntax != inputs.iter().any(|input| input == "syntax")
@@ -623,6 +658,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             if selected_rule.inventory.as_ref().is_some_and(|selection| {
                 !cfg!(unix)
+                    || metadata.4.iter().any(|input| input == "semantic")
                     || selection.roots.is_empty()
                     || (metadata.7.is_none() && !metadata.4.iter().any(|input| input == "syntax"))
             }) {
@@ -645,6 +681,11 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 scope: metadata.1,
                 baseline: metadata.2,
                 schema: metadata.3,
+                planner: if metadata.4.iter().any(|input| input == "semantic") {
+                    planner
+                } else {
+                    None
+                },
                 syntax: if metadata.4.iter().any(|input| input == "syntax") {
                     syntax_entry
                 } else {
@@ -728,6 +769,27 @@ fn bounded_string(value: stabby::str::Str<'_>, limit: usize) -> Result<String, E
 enum SelectorKind {
     Input,
     Group,
+}
+
+fn semantic_contract_is_valid(
+    scope: Scope,
+    descriptor: u64,
+    contract: u64,
+    inputs: &[String],
+) -> bool {
+    let has = |name| inputs.iter().any(|input| input == name);
+    if (descriptor | contract) & SEMANTIC == 0 {
+        return !has("semantic");
+    }
+    let required = SEMANTIC | SYNTAX | 2;
+    let valid =
+        |bits: u64| bits & required == required && bits & (UNIT | WORKSPACE | AUXILIARY) == 0;
+    scope == Scope::File
+        && valid(descriptor)
+        && valid(contract)
+        && has("semantic")
+        && has("syntax")
+        && has("source")
 }
 
 fn parse_selectors(value: stabby::str::Str<'_>, kind: SelectorKind) -> Result<Vec<String>, Error> {
@@ -887,4 +949,29 @@ mod workspace_contract_tests {
             .is_err());
         }
     }
+}
+
+#[test]
+fn semantic_contract_requires_matching_file_syntax_capabilities() {
+    let inputs = ["source", "syntax", "semantic"].map(String::from);
+    let valid = |scope, descriptor, contract, inputs| {
+        semantic_contract_is_valid(scope, descriptor, contract, inputs)
+    };
+    assert!(valid(Scope::File, 70, 70, &inputs[..]));
+    assert!(valid(Scope::File, 6, 6, &inputs[..2]));
+    for (descriptor, contract) in [
+        (6, 70),
+        (70, 6),
+        (6, 6),
+        (66, 66),
+        (68, 68),
+        (78, 78),
+        (86, 86),
+        (102, 102),
+    ] {
+        assert!(!valid(Scope::File, descriptor, contract, &inputs));
+    }
+    assert!(!valid(Scope::File, 70, 70, &inputs[..2]));
+    assert!(!valid(Scope::File, 70, 70, &inputs[1..]));
+    assert!(!valid(Scope::Workspace, 70, 70, &inputs));
 }

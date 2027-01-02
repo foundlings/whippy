@@ -19,6 +19,7 @@ pub(crate) struct Condition {
 }
 
 pub(crate) struct Active<'a> {
+    pub(crate) plans: crate::native::semantic::Plans,
     pub(crate) visit: &'a Visit<'a, Unit<'a>, File>,
     pub(crate) evidence_unit: std::cell::OnceCell<whippy_evidence::Unit>,
     pub(crate) source: &'a whippy_modules::Occurrence<File>,
@@ -447,6 +448,7 @@ pub fn check(
         contexts.insert(
             index,
             Active {
+                plans: Default::default(),
                 visit,
                 evidence_unit: std::cell::OnceCell::new(),
                 source,
@@ -464,6 +466,16 @@ pub fn check(
                 profile: check.profile,
             },
         );
+    }
+    if native.enabled() {
+        for item in contexts.values_mut() {
+            if let Err(error) = native.prepare_semantics(item) {
+                policies.gaps.insert(Gap::NativeLint {
+                    path: item.visit.path.clone(),
+                    message: error.to_string(),
+                });
+            }
+        }
     }
     let selected = contexts
         .values()

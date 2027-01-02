@@ -153,7 +153,7 @@ provides JSON syntax facts. Each entry in `attributes` contains a simple
 `path` (null for complex paths), token-tree `identifiers`, and half-open
 `start` and `end` byte offsets. These describe written attributes before
 conditional selection. File callbacks must be deterministic functions of their
-inputs. Undeclared external reads and semantic queries remain
+inputs. Undeclared external reads and undeclared semantic queries remain
 unsupported. Whippy reuses raw findings by rule, path, content and edition
 within one session and applies source policy on each scan.
 
@@ -184,6 +184,29 @@ file will exceed it.
 Run `python3 scripts/check-native-syntax.py` after building the release CLI
 and the debug `whippy-fixture-syntax` library. Set `WHIPPY_PLUGIN_METRICS` to
 a JSONL path to observe callbacks and host parses per scan.
+
+## Batched semantic queries
+
+File rules can opt into capability bit 6 alongside the contract and syntax
+bits (mask 70). Declare the same mask in both descriptors and contracts,
+select `source,syntax,semantic`, and use `export_semantic_plan!` to export
+`whippy_plan_v1`. This mode excludes auxiliary inputs and inventory scans.
+
+During planning, use `PlanAccess.syntax` to locate written expressions.
+Call `ask` with their handles and `Query::Type` or `Query::Definition`.
+Return `PlanResult::Submit` to schedule the batch. Returning
+`PlanResult::Cancelled` discards that rule's requests and reports a gap.
+Planning runs on each scan. Only requests survive planning. The scan
+receives fresh syntax handles.
+Whippy combines identical requests within a file and compilation unit
+with built-in queries. The `semantic_v1` array in the scan's JSON facts
+contains each requested `ask` (span and want) and its typed `answer`.
+Missing answers produce a coverage gap. The findings cache includes a
+digest of the answers so a dependency edit can change the result even
+when the file text stays identical.
+
+Build `whippy-fixture-semantic` in debug mode and run
+`python3 scripts/check-native-semantic.py` with a release CLI and worker.
 
 ## Opt-in source inventory
 

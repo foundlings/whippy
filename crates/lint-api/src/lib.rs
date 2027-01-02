@@ -1,6 +1,7 @@
 //! V1 wire types. All borrowed inputs expire on return. Plugin allocations
 //! stay behind a batch handle until release on the scanning thread.
 use stabby::str::Str;
+pub mod semantic;
 pub mod syntax;
 use syntax::SyntaxAccess;
 use std::{

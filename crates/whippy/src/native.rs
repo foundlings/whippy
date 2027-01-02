@@ -1,6 +1,7 @@
 //! A served process pins one set of native rules and options. File rules
 //! observe only the relative path, edition-keyed source, derived facts and declared auxiliary inputs.
 mod auxiliary;
+pub(crate) mod semantic;
 mod syntax;
 pub(crate) mod units;
 mod output;
@@ -19,7 +20,13 @@ use crate::source_policy::Active;
 
 #[derive(PartialEq, Eq, Hash)]
 enum CacheKey {
-    File(usize, String, SyntaxKey, Option<auxiliary::Key>),
+    File(
+        usize,
+        String,
+        SyntaxKey,
+        Option<auxiliary::Key>,
+        Option<blake3::Hash>,
+    ),
     Unit(usize, blake3::Hash),
     #[cfg(unix)]
     Workspace(usize, blake3::Hash),
@@ -39,6 +46,10 @@ pub(crate) struct Native {
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Error {
+    #[error("requested native semantic evidence unavailable")]
+    MissingEvidence,
+    #[error("cannot encode native semantic evidence")]
+    Encoding(#[source] serde_json::Error),
     #[error(transparent)]
     Library(#[from] whippy_lint_host::Error),
     #[error("native file snapshot unavailable")]
@@ -84,6 +95,7 @@ impl Native {
         &mut self,
         root: &Path,
         item: &Active<'_>,
+        observations: &crate::methods::Observations,
         mut emit: impl FnMut(&'static Lint<'static>, &Finding),
     ) -> Result<(), Error> {
         let path = item
@@ -98,14 +110,29 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 return Err(Error::Snapshot);
             };
-            if rule.needs_unit()
+            // Preparation already recorded the failure for a rejected plan.
+            if (rule.needs_semantics() && !item.plans.contains(index))
+                || rule.needs_unit()
                 || rule.inventory.is_some()
                 || (rule.auxiliary.is_some() && !self.tables.active.contains_key(&index))
             {
                 continue;
             }
             let lint = *lint;
-            let rows = self.rows(index, path, item.source.key, snapshot)?;
+            let evidence = if rule.needs_semantics() {
+                let relative = item
+                    .source
+                    .physical
+                    .strip_prefix(root)
+                    .map_err(|_| Error::Path)?;
+                Some(
+                    item.plans
+                        .encode(index, observations.get(relative, item.unit()))?,
+                )
+            } else {
+                None
+            };
+            let rows = self.rows(index, path, item.source.key, snapshot, evidence.as_deref())?;
             for row in rows.iter() {
                 emit(lint, row);
             }
@@ -119,18 +146,32 @@ impl Native {
         path: &str,
         source_key: SyntaxKey,
         snapshot: &crate::facts::Snapshot,
+        evidence: Option<&str>,
     ) -> Result<Rc<[Finding]>, Error> {
         let (rule, _) = self.rules.get(index).ok_or(Error::Snapshot)?;
         let identity = self.tables.active.get(&index).copied();
         if identity.is_some() != rule.auxiliary.is_some() {
             return Err(Error::Snapshot);
         }
-        let key = CacheKey::File(index, path.to_owned(), source_key, identity);
+        if rule.needs_semantics() != evidence.is_some() {
+            return Err(Error::MissingEvidence);
+        }
+        let key = CacheKey::File(
+            index,
+            path.to_owned(),
+            source_key,
+            identity,
+            evidence.map(|s| blake3::hash(s.as_bytes())),
+        );
         let rows = if let Some(cached) = self.cache.get(&key) {
             Rc::clone(cached)
         } else {
             let combined;
-            let facts = if let Some(id) = identity {
+            let facts = if let Some(rows) = evidence {
+                let prefix = snapshot.facts.strip_suffix('}').ok_or(Error::Snapshot)?;
+                combined = format!(r#"{prefix},"semantic_v1":{rows}}}"#);
+                combined.as_str()
+            } else if let Some(id) = identity {
                 let table = self.tables.values.get(&id).ok_or(Error::Snapshot)?;
                 // Snapshot facts are always a nonempty JSON object. Splice
                 // the pre-encoded table without parsing it for each file.

@@ -132,3 +132,73 @@ fn every_parser_kind_has_a_wire_name() -> Result<(), Error> {
     }
     Ok(())
 }
+
+fn node_of(access: SyntaxAccess, kind: &str) -> Result<NodeHandle, Error> {
+    let mut pending = vec![access.root];
+    while let Some(handle) = pending.pop() {
+        let row = (access.query)(handle);
+        if row.kind_name().map_err(Error::ScanStatus)? == kind {
+            return Ok(handle);
+        }
+        for next in [row.next_sibling, row.first_child] {
+            if next.index != u32::MAX {
+                pending.push(next);
+            }
+        }
+    }
+    Err(Error::ScanStatus(Status::Invalid))
+}
+
+#[test]
+fn semantic_plan_deduplicates_and_expires_handles() -> Result<(), Error> {
+    use whippy_evidence::Want;
+    use whippy_lint_api::semantic::Query;
+    let tree = root("fn f() { value.trim(); }");
+    let mut saved = None;
+    let asks = plan(&tree, |access| {
+        let receiver = node_of(access.syntax, "PATH_EXPR")?;
+        let method = node_of(access.syntax, "METHOD_CALL_EXPR")?;
+        for _ in 0..2 {
+            assert_eq!((access.ask)(receiver, Query::Type), Status::Ok);
+            assert_eq!((access.ask)(method, Query::Definition), Status::Ok);
+        }
+        saved = Some((access, receiver));
+        Ok(())
+    })?;
+    assert_eq!(asks.len(), 2);
+    assert!(
+        asks.iter()
+            .any(|q| q.want == Want::Type && q.span.start == 9 && q.span.end == 14)
+    );
+    assert!(
+        asks.iter()
+            .any(|q| q.want == Want::Definition && q.span.start == 9 && q.span.end == 21)
+    );
+    let (old, receiver) = saved.ok_or(Error::Descriptor)?;
+    assert_eq!((old.ask)(receiver, Query::Type), Status::Expired);
+    let stale = plan(&tree, |access| {
+        assert_eq!((access.ask)(receiver, Query::Type), Status::Invalid);
+        Ok(())
+    });
+    assert!(matches!(stale, Err(Error::ScanStatus(Status::Invalid))));
+    Ok(())
+}
+
+#[test]
+fn semantic_plan_rejects_unsupported_macro_input_as_a_batch() {
+    use whippy_lint_api::semantic::Query;
+    let result = plan(
+        &root("fn f() { value.trim(); opaque!(value); }"),
+        |access| {
+            let valid = node_of(access.syntax, "PATH_EXPR")?;
+            assert_eq!((access.ask)(valid, Query::Type), Status::Ok);
+            let opaque = node_of(access.syntax, "TOKEN_TREE")?;
+            assert_eq!((access.ask)(opaque, Query::Type), Status::Unsupported);
+            Ok(())
+        },
+    );
+    assert!(matches!(
+        result,
+        Err(Error::ScanStatus(Status::Unsupported))
+    ));
+}

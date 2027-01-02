@@ -2,6 +2,16 @@
 
 ## Current checkpoint
 
+### Native semantic requests
+
+#1627, Qew `047anyk75`. The two-rule fixture requests the same receiver
+type and method definition through the existing worker. Run
+`python3 scripts/check-native-semantic.py` after building the release host
+and worker and debug fixture. Compare clean and served reports with a
+built-in rule, dependency edits and reversals. Cancellation, missing
+answers and unsupported macros must report gaps on every attempt.
+Planning still runs per scan. Only the findings are memoized by answer.
+
 ### Private glob imports through reexports
 
 `python3 scripts/scan_ui.py --check` records 10,186 matches and 305 misses.

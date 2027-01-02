@@ -70,7 +70,7 @@ impl Native {
                     .as_deref()
                     .ok_or(super::Error::Snapshot)
                     .and_then(|snapshot| {
-                        self.rows(index, &entry.path, key, snapshot)
+                        self.rows(index, &entry.path, key, snapshot, None)
                             .map(|rows| (rows, &snapshot.source))
                     });
                 match result {
