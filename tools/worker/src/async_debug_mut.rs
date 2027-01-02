@@ -72,7 +72,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         let direct = parts
             .next()
             .is_some_and(|token| token.kind() == ra_ap_syntax::SyntaxKind::L_PAREN)
-            && parts.next().is_some_and(|token| token.to_string() == r#""{:?}""#)
+            && parts
+                .next()
+                .is_some_and(|token| token.to_string() == r#""{:?}""#)
             && parts
                 .next()
                 .is_some_and(|token| token.kind() == ra_ap_syntax::SyntaxKind::COMMA)
@@ -94,7 +96,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if block.async_token().is_none() || block.tail_expr().is_some() {
         return Ok(Answer::Holds(false));
     }
-    let inner_statements = block.stmt_list().into_iter().flat_map(|list| list.statements());
+    let inner_statements = block
+        .stmt_list()
+        .into_iter()
+        .flat_map(|list| list.statements());
     let mut mutated = false;
     let mut found_assignment = false;
     for statement in inner_statements {
@@ -123,7 +128,13 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             return Ok(Answer::Holds(false));
         };
         let path = path.path().ok_or(Reason::NoNode)?;
-        mutated |= sema.resolve_path(&path) == Some(ra_ap_hir::PathResolution::Local(local));
+        let Some(ra_ap_hir::PathResolution::Local(target)) = sema.resolve_path(&path) else {
+            return Err(Reason::Unresolved);
+        };
+        if !target.is_param(sema.db) {
+            return Ok(Answer::Holds(false));
+        }
+        mutated |= target == local;
         found_assignment = true;
     }
     if !found_assignment {

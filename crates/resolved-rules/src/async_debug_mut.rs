@@ -33,7 +33,10 @@ impl Site {
         if body.tail_expr().is_some() {
             return Vec::new();
         }
-        let mut statements = body.stmt_list().into_iter().flat_map(|list| list.statements());
+        let mut statements = body
+            .stmt_list()
+            .into_iter()
+            .flat_map(|list| list.statements());
         let Some(ast::Stmt::ExprStmt(statement)) = statements.next() else {
             return Vec::new();
         };
@@ -56,24 +59,23 @@ impl Site {
                         })
                         .collect::<Option<Vec<_>>>();
                     mutations.is_some_and(|mutations| {
-                        !mutations.is_empty()
-                            && mutations.iter().all(|mutation| {
-                                let ast::Expr::BinExpr(assignment) = mutation else {
-                                    return false;
-                                };
-                                matches!(
-                                    assignment.op_kind(),
-                                    Some(ast::BinaryOp::Assignment {
-                                        op: Some(ast::ArithOp::Add)
-                                    })
-                                ) && matches!(assignment.rhs(), Some(ast::Expr::Literal(_)))
-                                    && matches!(
-                                        assignment.lhs(),
-                                        Some(ast::Expr::PrefixExpr(prefix))
-                                            if prefix.op_kind() == Some(ast::UnaryOp::Deref)
-                                                && matches!(prefix.expr(), Some(ast::Expr::PathExpr(_)))
-                                    )
-                            })
+                        !mutations.is_empty() && mutations.iter().all(|mutation| {
+                            let ast::Expr::BinExpr(assignment) = mutation else {
+                                return false;
+                            };
+                            matches!(
+                                assignment.op_kind(),
+                                Some(ast::BinaryOp::Assignment {
+                                    op: Some(ast::ArithOp::Add)
+                                })
+                            ) && matches!(assignment.rhs(), Some(ast::Expr::Literal(_)))
+                                && matches!(
+                                    assignment.lhs(),
+                                    Some(ast::Expr::PrefixExpr(prefix))
+                                        if prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                                            && matches!(prefix.expr(), Some(ast::Expr::PathExpr(_)))
+                                )
+                        })
                     })
                 },
                 _ => false,
@@ -97,18 +99,15 @@ impl Site {
                     || binding.pat().is_some()
                     || reference.lifetime().is_some()
                     || reference.mut_token().is_none()
-                    || ast::PathType::cast(reference.ty()?.syntax().clone())?
-                        .path()?
-                        .segment()?
-                        .name_ref()?
-                        .text()
-                        != "i32"
-                        && ast::PathType::cast(reference.ty()?.syntax().clone())?
+                    || !matches!(
+                        ast::PathType::cast(reference.ty()?.syntax().clone())?
                             .path()?
                             .segment()?
                             .name_ref()?
                             .text()
-                            != "u32"
+                            .as_ref(),
+                        "i32" | "u32"
+                    )
                 {
                     return None;
                 }
