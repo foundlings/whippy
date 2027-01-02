@@ -130,12 +130,14 @@ fn lowers_standard_format_clone_forms_with_pinned_edits() {
     assert_eq!(sites.len(), 4);
     let edits = sites
         .iter()
-        .filter_map(|site| site.check(&Facts::from_iter([Fact {
-            ask: site.question(),
-            answer: Answer::Holds(true),
-            provenance: Provenance::Source,
-        }]))
-        .map(|(_, edit)| edit.replacement.as_str())
+        .filter_map(|site| {
+            site.check(&Facts::from_iter([Fact {
+                ask: site.question(),
+                answer: Answer::Holds(true),
+                provenance: Provenance::Source,
+            }]))
+        })
+        .map(|(_, edit)| edit.replacement)
         .collect::<Vec<_>>();
     assert_eq!(
         edits,
@@ -169,11 +171,13 @@ fn skips_format_clones_in_test_and_clone_implementations() {
         "#,
         Edition::Edition2024,
     );
-    assert!(source
-        .tree()
-        .syntax()
-        .descendants()
-        .filter_map(|node| super::FormatSite::lower(&node))
-        .next()
-        .is_none());
+    assert!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| super::FormatSite::lower(&node))
+            .next()
+            .is_none()
+    );
 }

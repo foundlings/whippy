@@ -139,19 +139,28 @@ fn recursive_clone_implementation(node: &SyntaxNode) -> bool {
 #[path = "tests/assigning_clones.rs"]
 mod tests;
 
+#[derive(Clone, Copy)]
+enum FormatOperation {
+    Clone,
+    ToOwned,
+}
+
 /// An assignment of a cloned formatted string eligible for in-place reuse.
 #[derive(Clone)]
 pub struct FormatSite {
     pub range: ra_ap_syntax::TextRange,
     replacement: String,
-    trait_name: &'static str,
+    operation: FormatOperation,
 }
 
 impl FormatSite {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let assignment = ast::BinExpr::cast(node.clone())?;
-        if !matches!(assignment.op_kind(), Some(BinaryOp::Assignment { op: None })) {
+        if !matches!(
+            assignment.op_kind(),
+            Some(BinaryOp::Assignment { op: None })
+        ) {
             return None;
         }
         let lhs = crate::ownership_site::ungroup(assignment.lhs()?)?;
@@ -160,23 +169,28 @@ impl FormatSite {
         };
         let destination = destination.syntax().text().to_string();
         let rhs = crate::ownership_site::ungroup(assignment.rhs()?)?;
-        let (trait_name, replacement) = match rhs {
+        let (operation, replacement) = match rhs {
             ast::Expr::MethodCallExpr(call)
-                if call.arg_list().is_some_and(|args| args.args().next().is_none()) =>
+                if call
+                    .arg_list()
+                    .is_some_and(|args| args.args().next().is_none()) =>
             {
-                let method = call.name_ref()?.text();
+                let method = call.name_ref()?;
                 let receiver = crate::ownership_site::ungroup(call.receiver()?)?;
                 if !format_macro(&receiver) {
                     return None;
                 }
-                match method {
+                match method.text() {
                     "clone" => (
-                        "clone::Clone",
+                        FormatOperation::Clone,
                         format!("{destination}.clone_from(&{})", receiver.syntax().text()),
                     ),
                     "to_owned" => (
-                        "borrow::ToOwned",
-                        format!("{}.clone_into(&mut {destination})", receiver.syntax().text()),
+                        FormatOperation::ToOwned,
+                        format!(
+                            "{}.clone_into(&mut {destination})",
+                            receiver.syntax().text()
+                        ),
                     ),
                     _ => return None,
                 }
@@ -201,15 +215,21 @@ impl FormatSite {
                 let ast::Expr::PathExpr(path) = callee else {
                     return None;
                 };
-                let name = path.path()?.segments().last()?.name_ref()?.text();
-                match name {
+                let name = path.path()?.segment()?.name_ref()?;
+                match name.text() {
                     "clone" => (
-                        "clone::Clone",
-                        format!("Clone::clone_from(&mut {destination}, &{})", argument.syntax().text()),
+                        FormatOperation::Clone,
+                        format!(
+                            "Clone::clone_from(&mut {destination}, &{})",
+                            argument.syntax().text()
+                        ),
                     ),
                     "to_owned" => (
-                        "borrow::ToOwned",
-                        format!("ToOwned::clone_into(&{}, &mut {destination})", argument.syntax().text()),
+                        FormatOperation::ToOwned,
+                        format!(
+                            "ToOwned::clone_into(&{}, &mut {destination})",
+                            argument.syntax().text()
+                        ),
                     ),
                     _ => return None,
                 }
@@ -222,7 +242,7 @@ impl FormatSite {
         Some(Self {
             range: code_range(assignment.syntax()),
             replacement,
-            trait_name,
+            operation,
         })
     }
 
@@ -233,23 +253,25 @@ impl FormatSite {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
-        facts.holds(self.question().span, Want::FormatClone).then(|| {
-            (
-                Candidate {
-                    lint: &LINT,
-                    range: self.range,
-                    message: if self.trait_name == "clone::Clone" {
-                        "assigning the result of `Clone::clone()` may be inefficient"
-                    } else {
-                        "assigning the result of `ToOwned::to_owned()` may be inefficient"
+        facts
+            .holds(self.question().span, Want::FormatClone)
+            .then(|| {
+                (
+                    Candidate {
+                        lint: &LINT,
+                        range: self.range,
+                        message: if matches!(self.operation, FormatOperation::Clone) {
+                            "assigning the result of `Clone::clone()` may be inefficient"
+                        } else {
+                            "assigning the result of `ToOwned::to_owned()` may be inefficient"
+                        },
                     },
-                },
-                crate::SourceEdit {
-                    range: self.range,
-                    replacement: self.replacement.clone(),
-                },
-            )
-        })
+                    crate::SourceEdit {
+                        range: self.range,
+                        replacement: self.replacement.clone(),
+                    },
+                )
+            })
     }
 }
 
