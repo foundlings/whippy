@@ -107,6 +107,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     };
     let then_value = lower_then(&then_branch, &binding.name)?;
     let fallback = lower_fallback(&else_branch)?;
+    let lazy_fallback = local_zero_arg_fallback(&expression, &fallback);
     let adjustment = match binding.mode {
         BindingMode::Value => borrow,
         BindingMode::Ref => OptionBorrow::Shared,
@@ -136,14 +137,14 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     };
     let edit_body = then_value.closure_body;
     let replace = |receiver: String| {
+        let (method, fallback_text) = match &lazy_fallback {
+            Some(name) => ("map_or_else", name.clone()),
+            None => ("map_or", fallback.syntax().text().to_string()),
+        };
         format!(
-            "{receiver}{suffix}.map_or({}, |{}{}| {})",
-            fallback.syntax().text(),
-            if binding.mode == BindingMode::Mut {
-                "mut "
-            } else {
-                ""
-            },
+            "{receiver}{suffix}.{method}({}, |{}{}| {})",
+            fallback_text,
+            if binding.mode == BindingMode::Mut { "mut " } else { "" },
             binding.name,
             edit_body
         )
@@ -398,6 +399,41 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
     }
     let value = list.tail_expr()?;
     closed_expression(&value, &[]).then_some(value)
+}
+
+fn local_zero_arg_fallback(expression: &ast::IfExpr, fallback: &ast::Expr) -> Option<String> {
+    let ast::Expr::CallExpr(call) = fallback else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    let name = callee.path()?.as_single_name_ref()?.text().to_string();
+    let start = expression.syntax().text_range().start();
+    expression
+        .syntax()
+        .ancestors()
+        .filter_map(ast::BlockExpr::cast)
+        .find_map(|block| {
+            let list = block.stmt_list()?;
+            list.statements().filter_map(|statement| {
+                let ast::Stmt::LetStmt(local) = statement else {
+                    return None;
+                };
+                if local.syntax().text_range().end() > start
+                    || simple_binding(local.pat()?)? != name
+                {
+                    return None;
+                }
+                let ast::Expr::ClosureExpr(closure) = local.initializer()? else {
+                    return None;
+                };
+                closure.param_list()?.params().next().is_none().then_some(name.clone())
+            }).last()
+        })
 }
 
 fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {

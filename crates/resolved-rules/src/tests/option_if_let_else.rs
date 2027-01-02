@@ -170,3 +170,54 @@ fn rejects_guarded_and_result_matches() {
     .collect::<Vec<_>>();
     assert!(found.is_empty());
 }
+
+#[test]
+fn passes_local_zero_arg_fallback_closure_lazily() {
+    let found = sites(
+        r#"
+        fn choose(input: Option<i32>) -> i32 {
+            let backup = || { println!("fallback"); 8 };
+            if let Some(number) = input { number } else { backup() }
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 1);
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("i32".to_owned())],
+    };
+    let replacement = found.first().and_then(|site| {
+        site.check(&test_facts(site, true, option))
+            .map(|(_, edit)| edit.replacement.as_str())
+    });
+    assert_eq!(replacement, Some("input.map_or_else(backup, |number| number)"));
+}
+
+#[test]
+fn requires_a_prior_local_zero_arg_closure_for_lazy_fallback() {
+    let found = sites(
+        r#"
+        fn choose(input: Option<i32>) -> i32 {
+            if let Some(number) = input { number } else { backup() }
+        }
+        fn with_argument(input: Option<i32>) -> i32 {
+            let backup = |value| value;
+            if let Some(number) = input { number } else { backup(8) }
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|site| {
+        site.check(&test_facts(
+            site,
+            true,
+            Type::Adt {
+                origin: Origin::Builtin,
+                path: "option::Option".to_owned(),
+                arguments: vec![Type::Integer("i32".to_owned())],
+            },
+        ))
+        .is_some_and(|(_, edit)| edit.replacement.contains(".map_or("))
+    }));
+}
