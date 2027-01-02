@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+### Borrowed trait objects
+
+#1717, Qew `047b7ozg1`. Run `python3 scripts/check-borrowed-dyn.py` for
+both profiles and served reversals. The ordinary replay recovered
+trait_duplication_in_bounds.rs at 125:33. `python3 scripts/scan_ui.py --check`
+records 10,187 matches, 304 misses and zero indexed extras, wrong levels
+or failed inputs. Next compare projected Item bindings separately in #1718.
+
 ### Native semantic requests
 
 #1627, Qew `047anyk75`. The two-rule fixture requests the same receiver

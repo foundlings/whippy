@@ -13,15 +13,16 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Site {
     pub range: TextRange,
     origin: Origin,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Origin {
     BoundList,
+    Object(Vec<(whippy_evidence::Span, String)>),
     WhereClause(TextRange),
     TraitDeclaration(TextRange),
 }
@@ -34,6 +35,42 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let list = ast::TypeBoundList::cast(node.clone())?;
+        if let Some(object) = list.syntax().parent().and_then(ast::DynTraitType::cast) {
+            let mut parent = object.syntax().parent()?;
+            while ast::ParenType::can_cast(parent.kind()) {
+                parent = parent.parent()?;
+            }
+            ast::RefType::cast(parent)?;
+            if list.bounds().count() < 3 {
+                return None;
+            }
+            let mut traits = Vec::new();
+            for bound in list.bounds() {
+                let ast::Type::PathType(path) = bound.ty()? else {
+                    return None;
+                };
+                if bound.syntax().text_range() != path.syntax().text_range()
+                    || path
+                        .syntax()
+                        .descendants()
+                        .filter_map(ast::PathSegment::cast)
+                        .any(|segment| {
+                            segment.generic_arg_list().is_some()
+                                || segment.parenthesized_arg_list().is_some()
+                        })
+                {
+                    return None;
+                }
+                traits.push((
+                    crate::span(bound.syntax().text_range()),
+                    bound.syntax().text().to_string(),
+                ));
+            }
+            return Some(Self {
+                range: list.syntax().text_range(),
+                origin: Origin::Object(traits),
+            });
+        }
         if list.bounds().count() < 2
             || list
                 .syntax()
@@ -130,14 +167,43 @@ impl Site {
             Origin::WhereClause(other) | Origin::TraitDeclaration(other) => {
                 ask(self.range, Want::RepeatedTraitBound(crate::span(other)))
             },
-            Origin::BoundList => ask(self.range, Want::TraitBoundDuplicates),
+            Origin::BoundList | Origin::Object(_) => ask(self.range, Want::TraitBoundDuplicates),
         }
+    }
+
+    #[must_use]
+    pub fn object_finding(&self, facts: &Facts) -> Option<(Candidate, String)> {
+        let edit = self.object_edit(facts)?;
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "this trait bound is already specified in trait declaration",
+            },
+            edit,
+        ))
+    }
+
+    fn object_edit(&self, facts: &Facts) -> Option<String> {
+        let Origin::Object(bounds) = &self.origin else {
+            return None;
+        };
+        let question = self.question();
+        let Answer::Spans(duplicates) = facts.answer(question.span, question.want)? else {
+            return None;
+        };
+        let retained: Vec<_> = bounds
+            .iter()
+            .filter(|(span, _)| !duplicates.contains(span))
+            .map(|(_, text)| text.as_str())
+            .collect();
+        (!retained.is_empty() && retained.len() < bounds.len()).then(|| retained.join(" + "))
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
-        let message = match (self.origin, facts.answer(question.span, question.want)?) {
+        let message = match (&self.origin, facts.answer(question.span, question.want)?) {
             (Origin::WhereClause(_), Answer::Holds(true)) => {
                 "this trait bound is already specified in the where clause"
             },

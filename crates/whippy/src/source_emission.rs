@@ -1337,6 +1337,22 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.duplicated_trait_bounds {
+                let lint = &whippy_resolved_rules::trait_duplication_in_bounds::LINT;
+                if item.includes(site.range)
+                    && item.enabled(site.range, lint)
+                    && let Some((candidate, edit)) = site.object_finding(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryReviewEdit(candidate.message, &edit),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.unused_result_ok_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unused_result_ok::LINT)
