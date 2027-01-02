@@ -2,14 +2,9 @@
 use std::{cell::OnceCell, collections::HashMap};
 use ra_ap_syntax::TextRange;
 
-enum Count {
-    One,
-    More,
-}
-
 pub struct Spellings<'a> {
     text: &'a str,
-    words: OnceCell<HashMap<&'a str, Count>>,
+    words: OnceCell<HashMap<&'a str, usize>>,
 }
 
 impl<'a> Spellings<'a> {
@@ -22,6 +17,10 @@ impl<'a> Spellings<'a> {
     }
 
     pub(crate) fn unique(&self, spelling: &str) -> bool {
+        self.unique_after(spelling, 0)
+    }
+
+    pub(crate) fn unique_after(&self, spelling: &str, ignored: usize) -> bool {
         let words = self.words.get_or_init(|| {
             // Include macro inputs, comments, and implicit format captures.
             let mut counts = HashMap::new();
@@ -30,14 +29,14 @@ impl<'a> Spellings<'a> {
                 .split(|c: char| !c.is_alphanumeric() && c != '_')
                 .filter(|w| !w.is_empty())
             {
-                counts
-                    .entry(word)
-                    .and_modify(|value| *value = Count::More)
-                    .or_insert(Count::One);
+                let count = counts.entry(word).or_insert(0usize);
+                *count = count.saturating_add(1);
             }
             counts
         });
-        matches!(words.get(spelling), Some(Count::One))
+        words
+            .get(spelling)
+            .is_some_and(|count| count.checked_sub(ignored) == Some(1))
     }
 
     pub(crate) fn identifier(&self, range: TextRange) -> Option<&str> {

@@ -71,7 +71,10 @@ fn candidate(node: &SyntaxNode) -> Option<TextRange> {
 pub enum Functions {
     #[default]
     Empty,
-    Local(Vec<TextRange>),
+    Local {
+        candidates: Vec<TextRange>,
+        methods: Vec<TextRange>,
+    },
     Open,
 }
 
@@ -98,12 +101,33 @@ impl Functions {
                     }))
         {
             *self = Self::Open;
+        } else if ast::MethodCallExpr::can_cast(node.kind()) {
+            let Some(name) =
+                ast::MethodCallExpr::cast(node.clone()).and_then(|call| call.name_ref())
+            else {
+                return;
+            };
+            match self {
+                Self::Empty => {
+                    *self = Self::Local {
+                        candidates: Vec::new(),
+                        methods: vec![name.syntax().text_range()],
+                    }
+                },
+                Self::Local { methods, .. } => methods.push(name.syntax().text_range()),
+                Self::Open => {},
+            }
         } else if ast::Fn::can_cast(node.kind())
             && let Some(range) = candidate(node)
         {
             match self {
-                Self::Empty => *self = Self::Local(vec![range]),
-                Self::Local(ranges) => ranges.push(range),
+                Self::Empty => {
+                    *self = Self::Local {
+                        candidates: vec![range],
+                        methods: Vec::new(),
+                    }
+                },
+                Self::Local { candidates, .. } => candidates.push(range),
                 Self::Open => {},
             }
         }
@@ -111,19 +135,32 @@ impl Functions {
 
     #[must_use]
     pub fn finish(self, words: &Spellings<'_>) -> Vec<TextRange> {
-        let Self::Local(mut ranges) = self else {
+        let Self::Local {
+            mut candidates,
+            methods,
+        } = self
+        else {
             return Vec::new();
         };
         // Unicode normalization could make two different spellings the same identifier.
-        if !words.ascii() {
+        if candidates.is_empty() || !words.ascii() {
             return Vec::new();
         }
-        ranges.retain(|range| {
-            words
-                .identifier(*range)
-                .is_some_and(|name| name != "main" && !name.starts_with('_') && words.unique(name))
+        let mut method_counts = std::collections::HashMap::new();
+        for range in methods {
+            if let Some(name) = words.identifier(range) {
+                let count = method_counts.entry(name).or_insert(0usize);
+                *count = count.saturating_add(1);
+            }
+        }
+        candidates.retain(|range| {
+            words.identifier(*range).is_some_and(|name| {
+                name != "main"
+                    && !name.starts_with('_')
+                    && words.unique_after(name, method_counts.get(name).copied().unwrap_or(0))
+            })
         });
-        ranges
+        candidates
     }
 }
 

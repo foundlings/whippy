@@ -2,7 +2,32 @@
 
 ## Current checkpoint
 
-### Borrowed matches and workspace callbacks
+### Direct map keys, call results and unused functions
+
+- #1666. `python3 scripts/check-map-key.py` compares messages, levels and
+  full ranges in both profiles through an import change and reversal.
+  The new case needs a standard HashMap<String, usize> parameter and a
+  string literal key. JSON values and arbitrary map types remain outside it.
+- #1667. `python3 scripts/check-call-local.py` checks name ranges and edits
+  against rustc and Clippy. Direct calls to sibling functions with a written
+  u8 return type are covered. A same-name method remains driver-only.
+- #1668. `python3 scripts/check-method-spelling.py` separates method calls
+  from private free function references and tests an independent expectation.
+  `python3 scripts/check-dead-functions.py` retains the module and macro controls.
+
+`python3 scripts/scan_ui.py --check` records 10,131 matches and 360 misses,
+zero extras, severity differences or failed scans, 24 untracked sites and
+561 gaps. The 1,329 other diagnostics include two new dead_code findings
+confirmed by rustc and clippy-driver with `-Ddead-code` in
+match_single_binding2.rs at 12:8 and single_char_lifetime_names.rs at 38:4.
+
+The ordinary UI index does not measure these examples directly. Run the
+three comparisons above alongside `python3 scripts/scan_ui.py --check`.
+Strict CLI Clippy debt remains open in #1661. The separate strict
+`cargo clippy --locked --no-deps -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-worker --all-targets -- -D warnings`
+run still fails outside the edited rule files. See #1672, #1673 and #1674.
+
+### Earlier borrowed matches and workspace callbacks
 
 `python3 scripts/scan_ui.py --check` records 10,131 matches, 360 misses,
 zero extras, level differences or failed inputs. The indexed replay gained

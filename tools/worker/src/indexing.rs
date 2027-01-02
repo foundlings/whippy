@@ -63,6 +63,44 @@ fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
     }
 }
 
+fn standard_adt_path(db: &RootDatabase, ty: &Type<'_>) -> Option<String> {
+    let adt = ty.as_adt()?;
+    let krate = adt.module(db).krate(db);
+    krate
+        .is_builtin(db)
+        .then(|| ModuleDef::Adt(adt).canonical_path(db, krate.edition(db)))
+        .flatten()
+}
+
+fn map_string_usize_parameter(
+    sema: &Semantics<'_, RootDatabase>,
+    base: &Expr,
+    ty: &Type<'_>,
+) -> bool {
+    if standard_adt_path(sema.db, ty).as_deref() != Some("collections::hash::map::HashMap") {
+        return false;
+    }
+    let Expr::PathExpr(path) = base else {
+        return false;
+    };
+    let Some(PathResolution::Local(local)) =
+        path.path().and_then(|written| sema.resolve_path(&written))
+    else {
+        return false;
+    };
+    if !local.is_param(sema.db) {
+        return false;
+    }
+    let mut arguments = ty.type_arguments();
+    arguments
+        .next()
+        .as_ref()
+        .and_then(|key| standard_adt_path(sema.db, key))
+        .as_deref()
+        == Some("string::String")
+        && arguments.next().is_some_and(|value| value.is_usize())
+}
+
 fn local_with_get(
     sema: &Semantics<'_, RootDatabase>,
     index: &ast::IndexExpr,
@@ -185,6 +223,12 @@ pub fn of(
         .original;
     if ty.is_unknown() {
         return Err(Reason::UnknownType);
+    }
+    if map_string_usize_parameter(sema, &base, &ty) {
+        return Ok(Answer::Indexing(Some(Indexing {
+            collection: IndexedCollection::HashMapStringUsizeParameter,
+            argument: IndexArgument::Element(Constant::Runtime),
+        })));
     }
     let Some(collection) = collection(sema.db, &ty).or_else(|| local_with_get(sema, &index, &ty))
     else {

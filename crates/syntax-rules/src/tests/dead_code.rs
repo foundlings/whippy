@@ -40,3 +40,20 @@ fn avoid_incomplete_and_indirectly_referenced_declarations() {
         assert!(names(source).is_empty(), "{source}");
     }
 }
+
+#[test]
+fn method_names_do_not_keep_private_free_functions_live() {
+    for source in [
+        "fn first(values: &[u8]) -> Option<&u8> { values.first() }",
+        "fn first(values: &[u8]) -> Option<&u8> { values.first(); values.first() }",
+    ] {
+        assert_eq!(names(source), ["first"], "{source}");
+    }
+
+    for source in [
+        "fn first(values: &[u8]) -> Option<&u8> { values.first(); first(values) }",
+        "fn first(values: &[u8]) -> Option<&u8> { values.first(); let callback = first; values.first() }",
+    ] {
+        assert!(names(source).is_empty(), "{source}");
+    }
+}

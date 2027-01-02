@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasName;
 use super::Parameter;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
@@ -62,7 +63,8 @@ fn local_integer_bindings_are_collected_only_when_syntactically_absent()
         .descendants()
         .find_map(ast::Fn::cast)
         .ok_or("function syntax")?;
-    let found = locals(function.syntax());
+    let mut function_cache = super::LocalFunctions::default();
+    let found = locals(function.syntax(), &mut function_cache);
     assert_eq!(found.len(), 1);
     let range = *found.first().ok_or("local range")?;
     assert_eq!(
@@ -92,7 +94,11 @@ fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings()
             .descendants()
             .find_map(ast::Fn::cast)
             .ok_or("function syntax")?;
-        assert!(locals(function.syntax()).is_empty(), "{source}");
+        let mut function_cache = super::LocalFunctions::default();
+        assert!(
+            locals(function.syntax(), &mut function_cache).is_empty(),
+            "{source}"
+        );
     }
     Ok(())
 }
@@ -106,11 +112,12 @@ fn local_scan_is_scoped_to_each_function_and_integer_initializers()
     let source =
         "fn first() { let same = 1; let computed = 1 + 2; } fn second() { consume(same); }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let mut function_cache = super::LocalFunctions::default();
     let found = tree
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .flat_map(|function| locals(function.syntax()))
+        .flat_map(|function| locals(function.syntax(), &mut function_cache))
         .collect::<Vec<_>>();
     assert_eq!(found.len(), 1);
     let range = *found.first().ok_or("local range")?;
@@ -118,5 +125,59 @@ fn local_scan_is_scoped_to_each_function_and_integer_initializers()
         source.get(usize::from(range.start())..usize::from(range.end())),
         Some("same")
     );
+    Ok(())
+}
+
+#[test]
+fn local_scan_collects_unused_bindings_from_local_free_function_calls()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    let source = "fn byte() -> u8 { 7 } fn f() { let unused = byte(); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let function = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .find(|function| function.name().is_some_and(|name| name.text() == "f"))
+        .ok_or("function syntax")?;
+    let mut function_cache = super::LocalFunctions::default();
+    let found = locals(function.syntax(), &mut function_cache);
+    assert_eq!(found.len(), 1);
+    let range = *found.first().ok_or("local range")?;
+    assert_eq!(
+        source.get(usize::from(range.start())..usize::from(range.end())),
+        Some("unused")
+    );
+    Ok(())
+}
+
+#[test]
+fn local_scan_rejects_non_free_or_non_u8_calls() -> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    for source in [
+        "fn byte() -> u8 { 7 } fn f() { fn byte() -> u16 { 9 } let unused = byte(); }",
+        "fn byte() -> u16 { 7 } fn f() { let unused = byte(); }",
+        "struct Byte; impl Byte { fn byte(&self) -> u8 { 7 } } fn f(value: Byte) { let unused = value.byte(); }",
+        "mod nested { fn byte() -> u8 { 7 } } fn f() { let unused = nested::byte(); }",
+        "fn byte() -> u8 { 7 } fn f() { let byte = || 7; let unused = byte(); }",
+        "fn byte() -> u8 { 7 } fn f() { let byte = 7; let unused = byte(); }",
+    ] {
+        let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+        let function = tree
+            .syntax()
+            .descendants()
+            .filter_map(ast::Fn::cast)
+            .find(|function| function.name().is_some_and(|name| name.text() == "f"))
+            .ok_or("function syntax")?;
+        let mut function_cache = super::LocalFunctions::default();
+        assert!(
+            locals(function.syntax(), &mut function_cache).is_empty(),
+            "{source}"
+        );
+    }
     Ok(())
 }

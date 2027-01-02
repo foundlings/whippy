@@ -1,6 +1,6 @@
 //! Ask about a parameter only when its spelling is absent or an identity
 //! function could prove an unfulfilled expectation.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ra_ap_syntax::{
     AstNode, NodeOrToken, SyntaxKind, SyntaxNode, TextRange,
     ast::{self, HasAttrs, HasName},
@@ -152,11 +152,38 @@ impl Parameter {
     }
 }
 
-/// Return name ranges for direct, simple integer-initialized locals whose names are absent.
-///
-/// Bodies with macros, conditional compilation, or closures are outside the syntax-only subset.
+/// One index per parsed file. Populate a module only on its first candidate call.
+#[derive(Default)]
+pub struct LocalFunctions(std::collections::HashMap<TextRange, BTreeSet<String>>);
+
+impl LocalFunctions {
+    fn contains(&mut self, parent: &SyntaxNode, name: &str) -> bool {
+        self.0
+            .entry(parent.text_range())
+            .or_insert_with(|| {
+                parent
+                    .children()
+                    .filter_map(ast::Fn::cast)
+                    .filter_map(|defined| {
+                        let ast::Type::PathType(return_type) = defined.ret_type()?.ty()? else {
+                            return None;
+                        };
+                        if defined.async_token().is_some()
+                            || return_type.path()?.as_single_name_ref()?.text() != "u8"
+                        {
+                            return None;
+                        }
+                        Some(defined.name()?.text().to_string())
+                    })
+                    .collect()
+            })
+            .contains(name)
+    }
+}
+
+/// Direct integer literals and simple sibling calls in unambiguous bodies.
 #[must_use]
-pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
+pub fn locals(node: &SyntaxNode, function_cache: &mut LocalFunctions) -> Vec<TextRange> {
     let Some(function) = ast::Fn::cast(node.clone()) else {
         return Vec::new();
     };
@@ -181,6 +208,22 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
     let Some(statements) = body.stmt_list() else {
         return Vec::new();
     };
+    let Some(parent) = node.parent() else {
+        return Vec::new();
+    };
+    let shadowed = std::cell::LazyCell::new(|| {
+        node.descendants()
+            .skip(1)
+            .filter_map(|n| {
+                if let Some(binding) = ast::IdentPat::cast(n.clone()) {
+                    binding.name()
+                } else {
+                    ast::Fn::cast(n)?.name()
+                }
+            })
+            .map(|name| name.text().to_string())
+            .collect::<BTreeSet<_>>()
+    });
     let mut candidates = BTreeMap::<String, TextRange>::new();
     for statement in statements.statements() {
         let ast::Stmt::LetStmt(local) = statement else {
@@ -202,10 +245,23 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
         let Some(name) = binding.name() else {
             continue;
         };
-        let Some(ast::Expr::Literal(literal)) = local.initializer() else {
+        let Some(initializer) = local.initializer() else {
             continue;
         };
-        if !matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) {
+        let eligible = if let ast::Expr::Literal(literal) = initializer {
+            matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
+        } else if let ast::Expr::CallExpr(call) = initializer {
+            let Some(ast::Expr::PathExpr(path)) = call.expr() else {
+                continue;
+            };
+            let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+                continue;
+            };
+            function_cache.contains(&parent, name.text()) && !shadowed.contains(name.text())
+        } else {
+            false
+        };
+        if !eligible {
             continue;
         }
         let raw = name.syntax().text().to_string();
