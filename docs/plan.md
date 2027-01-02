@@ -149,6 +149,8 @@
 - [x] #1511, PR #1513, Qew `0479zv40s`. Check borrowed iteration on local containers.
 - [x] #1514, PR #1516, Qew `047a12kdt`. Resolve private ancestor glob imports.
 - [x] #1515, PR #1517, Qew `047a12sb5`. Check extended floating remainder.
+- [x] #1518, PR #1520, Qew `047a22a4h`. Detect functions with one path use.
+- [x] #1519, PR #1521, Qew `047a22h74`. Remove redundant unit semicolons.
 
 ## Result branches and floating-point expressions
 
