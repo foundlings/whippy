@@ -3789,6 +3789,8 @@ fn emit<'a>(
             if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
+                || candidate.lint.name
+                    == whippy_resolved_rules::collection_is_never_read::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::manual_let_else::LINT.name
                 || candidate.lint.name
                     == whippy_syntax_rules::diverging_sub_expression::LINT.name =>
