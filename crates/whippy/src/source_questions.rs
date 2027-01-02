@@ -2593,6 +2593,27 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.str_clone_into
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.async_debug_mut
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::needless_pass_by_ref_mut::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

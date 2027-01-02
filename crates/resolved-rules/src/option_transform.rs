@@ -427,6 +427,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::TransmuteLayout
                 | Want::GenericErrorLarge
                 | Want::MacroFloatWidth
+                | Want::StrCloneInto
+                | Want::AsyncDebugMut
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

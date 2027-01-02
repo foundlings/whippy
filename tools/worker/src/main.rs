@@ -145,6 +145,8 @@ mod significant_drop_tightening;
 mod transmute_undefined_repr;
 mod generic_result_error;
 mod macro_precision;
+mod str_clone_into;
+mod async_debug_mut;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
