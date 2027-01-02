@@ -8,6 +8,7 @@ pub(crate) fn collect(
     needless_for_each: &mut Vec<rules::needless_for_each::Site>,
     delayed: &mut Vec<rules::iter_overeager_cloned::Delayed>,
     candidates: &mut Vec<whippy_candidate::Candidate>,
+    details: &mut std::collections::BTreeMap<usize, crate::facts::CandidateDetail>,
 ) {
     if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         let Some(name) = call.name_ref() else {
@@ -40,10 +41,19 @@ pub(crate) fn collect(
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
             },
             "map" => {
-                candidates.extend(rules::map_with_unused_argument_over_ranges::lower(
-                    &call,
-                    || whippy_syntax_rules::msrv::supports_at(node, (1, 28)),
-                ));
+                if let Some((candidate, edits)) =
+                    rules::map_with_unused_argument_over_ranges::lower(&call, || {
+                        whippy_syntax_rules::msrv::supports_at(node, (1, 28))
+                    })
+                {
+                    if !edits.is_empty() {
+                        details.insert(
+                            candidates.len(),
+                            crate::facts::CandidateDetail::MaybeIncorrectEdits(edits),
+                        );
+                    }
+                    candidates.push(candidate);
+                }
                 sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::map_identity::lower(&call));
                 sites.extend(rules::manual_find_map::lower(&call));

@@ -1312,6 +1312,7 @@ impl Extract for File {
                         &mut needless_for_each,
                         &mut delayed_clones,
                         &mut candidates,
+                        &mut candidate_details,
                     );
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
