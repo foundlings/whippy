@@ -246,3 +246,141 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     }
     Ok(Answer::Holds(has_explicit_clone_from(sema, payload)))
 }
+
+/// Confirms a standard formatted String clone assigned to an initialized mutable String.
+pub fn formatted(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let assignment = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
+    let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::NoNode)?;
+    let destination = path_local(sema, &lhs).ok_or(Reason::Unresolved)?;
+    if !destination.is_mut(sema.db) || !string_type(sema, destination.ty(sema.db)) {
+        return Ok(Answer::Holds(false));
+    }
+    if !initialized_destination(sema, destination) {
+        return Ok(Answer::Holds(false));
+    }
+    let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::NoNode)?;
+    let Some((function, source_expr, trait_path)) = format_clone_call(sema, &rhs)? else {
+        return Ok(Answer::Holds(false));
+    };
+    let expected = match trait_path {
+        "clone::Clone" => "clone::Clone",
+        "borrow::ToOwned" => "borrow::ToOwned",
+        _ => return Ok(Answer::Holds(false)),
+    };
+    if function.name(sema.db).as_str()
+        != if expected == "clone::Clone" { "clone" } else { "to_owned" }
+        || !crate::definition::builtin_trait_method(sema.db, function, expected)
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let source_expr = extraction::ungroup(source_expr).ok_or(Reason::NoNode)?;
+    let source_expr = match source_expr {
+        ast::Expr::RefExpr(reference) if reference.mut_token().is_none() => {
+            extraction::ungroup(reference.expr().ok_or(Reason::NoNode)?)
+                .ok_or(Reason::NoNode)?
+        },
+        expression => expression,
+    };
+    let ast::Expr::MacroExpr(macro_expr) = source_expr else {
+        return Ok(Answer::Holds(false));
+    };
+    let call = macro_expr.macro_call().ok_or(Reason::NoNode)?;
+    let item = crate::macro_scope::written_macro(sema, &call).ok_or(Reason::Unresolved)?;
+    if item.name(sema.db).as_str() != "format"
+        || !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        || item.is_proc_macro()
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let result = sema
+        .type_of_expr(&ast::Expr::MacroExpr(macro_expr))
+        .ok_or(Reason::UnknownType)?
+        .original
+        .strip_references();
+    Ok(Answer::Holds(string_type(sema, result)))
+}
+
+fn string_type(sema: &Sema<'_>, ty: ra_ap_hir::Type<'_>) -> bool {
+    ty.as_adt().is_some_and(|adt| {
+        crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+            == Some("string::String")
+    })
+}
+
+fn initialized_destination(sema: &Sema<'_>, destination: Local<'_>) -> bool {
+    if destination.is_param(sema.db) {
+        return true;
+    }
+    let mut sources = destination.sources(sema.db).into_iter();
+    let Some(binding) = sources.next().and_then(|source| source.into_ident_pat()) else {
+        return false;
+    };
+    if sources.next().is_some() {
+        return false;
+    }
+    binding
+        .syntax()
+        .ancestors()
+        .find_map(ast::LetStmt::cast)
+        .is_some_and(|statement| statement.initializer().is_some())
+}
+
+fn format_clone_call(
+    sema: &Sema<'_>,
+    expression: &ast::Expr,
+) -> Result<Option<(Function, ast::Expr, &'static str)>, Reason> {
+    match expression {
+        ast::Expr::MethodCallExpr(call) => {
+            let Some(name) = call.name_ref().map(|name| name.text().to_string()) else {
+                return Ok(None);
+            };
+            let trait_path = match name.as_str() {
+                "clone" => "clone::Clone",
+                "to_owned" => "borrow::ToOwned",
+                _ => return Ok(None),
+            };
+            if call.arg_list().is_none_or(|args| args.args().next().is_some()) {
+                return Ok(None);
+            }
+            Ok(Some((
+                sema.resolve_method_call(call).ok_or(Reason::Unresolved)?,
+                call.receiver().ok_or(Reason::NoNode)?,
+                trait_path,
+            )))
+        },
+        ast::Expr::CallExpr(call) => {
+            let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+            let Some(argument) = arguments.next() else {
+                return Ok(None);
+            };
+            if arguments.next().is_some() {
+                return Ok(None);
+            }
+            let callable = sema
+                .resolve_expr_as_callable(&call.expr().ok_or(Reason::NoNode)?)
+                .ok_or(Reason::Unresolved)?;
+            let CallableKind::Function(function) = callable.kind() else {
+                return Ok(None);
+            };
+            let trait_path = if crate::definition::builtin_trait_method(
+                sema.db,
+                function,
+                "clone::Clone",
+            ) {
+                "clone::Clone"
+            } else if crate::definition::builtin_trait_method(
+                sema.db,
+                function,
+                "borrow::ToOwned",
+            ) {
+                "borrow::ToOwned"
+            } else {
+                return Ok(None);
+            };
+            Ok(Some((function, argument, trait_path)))
+        },
+        _ => Ok(None),
+    }
+}
