@@ -975,3 +975,6 @@ fn semantic_contract_requires_matching_file_syntax_capabilities() {
     assert!(!valid(Scope::File, 70, 70, &inputs[1..]));
     assert!(!valid(Scope::Workspace, 70, 70, &inputs));
 }
+
+#[cfg(test)]
+mod target_tests;
