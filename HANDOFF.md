@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Local globs, mutable updates and native contracts
+
+`python3 scripts/scan_ui.py --check` records 10,112 matches, 379 misses and zero extras, wrong levels or failed inputs.
+The full replay retained all 10,108 earlier matches and recovered three glob imports and one mutable update.
+`python3 scripts/check-glob-leaves.py` and `python3 scripts/check-const-updates.py` compare original controls, edits and served reversals.
+Reexports and general constant evaluation remain incomplete.
+
+`python3 scripts/check-native-contract.py` checks per-rule metadata and typed refusals.
+`python3 scripts/check-lint-abi.py` checks both host versions and empty output buffers in the new SDK.
+Wider scopes are inspection only. Declared inputs do not yet drive scheduling.
+Continue with #1631 and the remaining #1578 deliveries.
+
 ### Native lint binary conformance
 
 PR #1615 adds the [v1 contract](docs/lint-abi.md).

@@ -24,6 +24,10 @@ exports. Changing an existing type requires another major.
 3. `whippy_read_v1` copies the message followed by replacement bytes into the
    caller’s exclusive buffer. Both lengths are in bytes. Validate ranges as
    half-open UTF-8 offsets in the same source. A fix replaces that range.
+   The current SDK reports both required byte counts on a short buffer.
+   It accepts null with length zero and rejects null with a nonzero length.
+   For compatibility with older libraries always supply a non-null pointer,
+   even for an empty slice, and check status before reading any bytes.
 4. `whippy_release_v1` destroys the plugin-owned batch, including empty batches.
    Read and release on the scanning thread. One active batch per thread per
    library is supported. Release on every exit path. Discard partial output
