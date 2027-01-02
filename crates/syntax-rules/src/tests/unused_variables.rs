@@ -63,7 +63,7 @@ fn local_integer_bindings_are_collected_only_when_syntactically_absent()
         .descendants()
         .find_map(ast::Fn::cast)
         .ok_or("function syntax")?;
-    let mut function_cache = std::collections::BTreeMap::new();
+    let mut function_cache = super::LocalFunctions::default();
     let found = locals(function.syntax(), &mut function_cache);
     assert_eq!(found.len(), 1);
     let range = *found.first().ok_or("local range")?;
@@ -94,7 +94,7 @@ fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings()
             .descendants()
             .find_map(ast::Fn::cast)
             .ok_or("function syntax")?;
-        let mut function_cache = std::collections::BTreeMap::new();
+        let mut function_cache = super::LocalFunctions::default();
         assert!(
             locals(function.syntax(), &mut function_cache).is_empty(),
             "{source}"
@@ -112,7 +112,7 @@ fn local_scan_is_scoped_to_each_function_and_integer_initializers()
     let source =
         "fn first() { let same = 1; let computed = 1 + 2; } fn second() { consume(same); }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
-    let mut function_cache = std::collections::BTreeMap::new();
+    let mut function_cache = super::LocalFunctions::default();
     let found = tree
         .syntax()
         .descendants()
@@ -142,7 +142,7 @@ fn local_scan_collects_unused_bindings_from_local_free_function_calls()
         .filter_map(ast::Fn::cast)
         .find(|function| function.name().is_some_and(|name| name.text() == "f"))
         .ok_or("function syntax")?;
-    let mut function_cache = std::collections::BTreeMap::new();
+    let mut function_cache = super::LocalFunctions::default();
     let found = locals(function.syntax(), &mut function_cache);
     assert_eq!(found.len(), 1);
     let range = *found.first().ok_or("local range")?;
@@ -173,7 +173,7 @@ fn local_scan_rejects_non_free_or_non_u8_calls() -> Result<(), Box<dyn std::erro
             .filter_map(ast::Fn::cast)
             .find(|function| function.name().is_some_and(|name| name.text() == "f"))
             .ok_or("function syntax")?;
-        let mut function_cache = std::collections::BTreeMap::new();
+        let mut function_cache = super::LocalFunctions::default();
         assert!(
             locals(function.syntax(), &mut function_cache).is_empty(),
             "{source}"

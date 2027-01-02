@@ -703,7 +703,8 @@ impl File {
         let mut mutex_atomic = Vec::new();
         let mut iterator_steps = Vec::new();
         let mut unused_locals = Vec::new();
-        let mut unused_local_functions = std::collections::BTreeMap::new();
+        let mut unused_local_functions =
+            whippy_syntax_rules::unused_variables::LocalFunctions::default();
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
         let mut async_functions = Vec::new();
