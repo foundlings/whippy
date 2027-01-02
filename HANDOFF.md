@@ -6,7 +6,10 @@
 
 PR #1615 adds the [v1 contract](docs/lint-abi.md).
 `python3 scripts/check-lint-abi.py` checks unchanged synthetic libraries against two host versions.
-The CLI loader and cache are tracked separately in #1579 and #1582.
+PRs #1616, #1617 and #1618 add trusted file rules to CLI and served scans.
+`python3 scripts/check-native-lints.py` checks selection, PID, suppression, fixes, rejected inputs and warm reuse.
+#1582 remains open for semantic and wider dependency coverage and forced eviction.
+Keep private adoption details and evidence in their own ledger.
 
 ### Floating-point constants
 

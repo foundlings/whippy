@@ -197,8 +197,8 @@
 - [x] #1611, PR #1613, Qew `047akc043`. Detect named floating-point constants in direct equality assertions.
 - [x] #1612, PR #1614, Qew `047akc8ab`. Check comparisons of named floating-point arrays.
 - [x] #1580, PR #1615, Qew `047aewn44`. Verify same-target native lint ABI v1 against independent fixture libraries.
-- [ ] #1579, Qew `047aewnaq`. Admit trusted libraries and run selected rules in Whippy.
-- [ ] #1582, Qew `047aewney`. Share analysis and cache invalidation with selected rules.
+- [x] #1579, PRs #1616 and #1618, Qew `047aewnaq`. Admit trusted libraries and run selected rules in Whippy.
+- [ ] #1582, file snapshots in PR #1617, Qew `047aewney`. Share analysis and cache invalidation with selected rules.
 
 ## Result branches and floating-point expressions
 
