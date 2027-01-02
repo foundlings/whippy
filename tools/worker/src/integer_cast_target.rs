@@ -72,6 +72,34 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     {
         return Ok(Answer::Holds(false));
     }
+    // The inferred type alone can reflect the binding annotation. Require a
+    // concrete return type before suggesting a cast on the initializer.
+    if initializer
+        .syntax()
+        .descendants()
+        .any(|node| ast::BlockExpr::cast(node).is_some_and(|block| block.unsafe_token().is_some()))
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let function = match &initializer {
+        ast::Expr::CallExpr(call) => {
+            let callee = call.expr().ok_or(Reason::NoNode)?;
+            let callable = sema
+                .resolve_expr_as_callable(&callee)
+                .ok_or(Reason::Unresolved)?;
+            let ra_ap_hir::CallableKind::Function(function) = callable.kind() else {
+                return Ok(Answer::Holds(false));
+            };
+            Some(function)
+        },
+        ast::Expr::MethodCallExpr(call) => {
+            Some(sema.resolve_method_call(call).ok_or(Reason::Unresolved)?)
+        },
+        _ => None,
+    };
+    if function.is_some_and(|f| f.ret_type(sema.db).as_builtin() != ty.as_builtin()) {
+        return Ok(Answer::Holds(false));
+    }
     let scope = SearchScope::single_file(sema.original_range(stmt.syntax()).file_id);
     let mut common = None;
     let mut incompatible = false;
