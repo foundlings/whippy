@@ -3,6 +3,7 @@
 use stabby::str::Str;
 pub mod semantic;
 pub mod syntax;
+pub mod targets;
 use syntax::SyntaxAccess;
 use std::{
     cell::RefCell,
@@ -212,12 +213,26 @@ pub struct Finding {
     pub fix: Fix,
 }
 
+struct Rows {
+    text: Vec<Finding>,
+    targets: Option<Vec<targets::Locations>>,
+}
+
 static NEXT: AtomicU64 = AtomicU64::new(1);
 thread_local! {
-    static ACTIVE: RefCell<Option<(u64, Vec<Finding>)>> = const { RefCell::new(None) };
+    static ACTIVE: RefCell<Option<(u64, Rows)>> = const { RefCell::new(None) };
 }
 
 pub fn run(scan: impl FnOnce() -> Result<Vec<Finding>, Status>) -> Batch {
+    run_rows(|| {
+        Ok(Rows {
+            text: scan()?,
+            targets: None,
+        })
+    })
+}
+
+fn run_rows(scan: impl FnOnce() -> Result<Rows, Status>) -> Batch {
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         ACTIVE.with(|slot| {
             let mut slot = slot.try_borrow_mut().map_err(|_cause| Status::Busy)?;
@@ -225,7 +240,7 @@ pub fn run(scan: impl FnOnce() -> Result<Vec<Finding>, Status>) -> Batch {
                 return Err(Status::Busy);
             }
             let rows = scan()?;
-            let count = u32::try_from(rows.len()).map_err(|_cause| Status::Limit)?;
+            let count = u32::try_from(rows.text.len()).map_err(|_cause| Status::Limit)?;
             let handle = NEXT
                 .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
                 .map_err(|_cause| Status::Limit)?;
@@ -278,6 +293,7 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
             .filter(|(id, _)| *id == handle)
             .ok_or(Status::Expired)?;
         let row = rows
+            .text
             .get(usize::try_from(index).map_err(|_cause| Status::Invalid)?)
             .ok_or(Status::Invalid)?;
         let message_len = u32::try_from(row.message.len()).map_err(|_cause| Status::Limit)?;
