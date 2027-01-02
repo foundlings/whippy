@@ -2057,6 +2057,14 @@ impl<'a> Active<'a> {
                 .flat_map(|s| s.asks()),
         );
         questions.extend(
+            file.capacity_zero_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::with_capacity_zero::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
             file.unused_peekable_sites
                 .iter()
                 .filter(|s| {

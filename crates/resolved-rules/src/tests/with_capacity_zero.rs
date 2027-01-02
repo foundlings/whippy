@@ -1,6 +1,6 @@
 use super::Site;
-use ra_ap_syntax::{Edition, SourceFile};
-use whippy_evidence::{Answer, Fact, Origin, Provenance, Type};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
+use whippy_evidence::{Answer, Fact, Origin, Provenance, Definition, Owner};
 
 fn site(source: &str) -> Option<Site> {
     SourceFile::parse(source, Edition::Edition2024)
@@ -14,10 +14,12 @@ fn builtin_facts(site: &Site, path: &str) -> whippy_evidence::Facts {
     let ask = site.question();
     [Fact {
         ask,
-        answer: Answer::Type(Type::Adt {
-            origin: Origin::Builtin,
-            path: path.to_owned(),
-            arguments: Vec::new(),
+        answer: Answer::Definition(Definition::Method {
+            owner: Owner::Inherent {
+                origin: Origin::Builtin,
+                path: path.to_owned(),
+            },
+            name: "with_capacity".into(),
         }),
         provenance: Provenance::Source,
     }]
@@ -32,7 +34,7 @@ fn lowers_only_one_direct_literal_zero_argument() {
         "fn f() { Vec::with_capacity(1); }",
         "fn f(n: usize) { Vec::with_capacity(n); }",
         "fn f() { Vec::with_capacity(0, 1); }",
-        "fn f() { custom::with_capacity(0); }",
+        "fn f() { with_capacity(0); }",
     ] {
         assert!(site(source).is_none(), "unexpected site in {source}");
     }
@@ -48,10 +50,15 @@ fn requires_a_builtin_target_type_and_produces_new_edit() {
         assert!(result.is_some());
         if let Some((candidate, edit)) = result {
             assert_eq!(candidate.range, found.range);
-            assert_eq!(edit.range, found.range);
-            assert_eq!(edit.replacement, "std::vec::Vec::<u8>::new()");
+            assert_eq!(edit.range.end(), found.range.end());
+            assert_eq!(u32::from(edit.range.len()), 16);
+            assert_eq!(edit.replacement, "new()");
         }
-        assert!(found.check(&builtin_facts(&found, "my_crate::Vec")).is_none());
+        assert!(
+            found
+                .check(&builtin_facts(&found, "my_crate::Vec"))
+                .is_none()
+        );
     }
 }
 
@@ -63,4 +70,3 @@ fn excludes_comment_bearing_edits() {
         assert!(found.check(&builtin_facts(&found, "vec::Vec")).is_none());
     }
 }
-

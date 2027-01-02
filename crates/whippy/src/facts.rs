@@ -224,6 +224,7 @@ pub struct File {
     pub try_err_sites: Vec<whippy_resolved_rules::try_err::Site>,
     pub single_call_sites: Vec<whippy_resolved_rules::single_call_fn::Site>,
     pub semicolon_sites: Vec<whippy_resolved_rules::unnecessary_semicolon::Site>,
+    pub capacity_zero_sites: Vec<whippy_resolved_rules::with_capacity_zero::Site>,
     pub unused_peekable_sites: Vec<whippy_resolved_rules::unused_peekable::Site>,
     pub same_name_method_sites: Vec<whippy_resolved_rules::same_name_method::Site>,
     pub iter_on_single_items_sites: Vec<whippy_resolved_rules::iter_on_single_items::Site>,
@@ -559,6 +560,7 @@ impl Extract for File {
                                 && token.text() == "stmt_expr_attributes"
                         })
             });
+        let mut capacity_zero_sites = Vec::new();
         let mut unused_peekable_sites = Vec::new();
         let mut same_name_method_sites = Vec::new();
         let mut iter_on_single_items_sites = Vec::new();
@@ -664,6 +666,23 @@ impl Extract for File {
         let mut operator_references = Vec::new();
         let mut binding_findings = Vec::new();
         let mut candidate_details = std::collections::BTreeMap::new();
+        if !parsed.text.is_ascii() {
+            let mut identifiers =
+                whippy_syntax_rules::disallowed_script_idents::Identifiers::default();
+            for token in parsed
+                .file
+                .syntax()
+                .descendants_with_tokens()
+                .filter_map(|part| part.into_token())
+                .filter(|token| token.kind() == ra_ap_syntax::SyntaxKind::IDENT)
+            {
+                if let Some((candidate, message)) = identifiers.observe(&token) {
+                    candidate_details
+                        .insert(candidates.len(), CandidateDetail::PrimaryMessage(message));
+                    candidates.push(candidate);
+                }
+            }
+        }
         let mut bindings = whippy_syntax_rules::shadow_binding::Bindings::default();
         let mut struct_field_affixes = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
@@ -958,6 +977,9 @@ impl Extract for File {
                     }
                     if ast::ExprStmt::can_cast(node.kind()) {
                         semicolon_sites.extend(whippy_resolved_rules::unnecessary_semicolon::Site::lower(node,chains,stmt_expr_attributes));
+                    }
+                    if ast::CallExpr::can_cast(node.kind()) {
+                        capacity_zero_sites.extend(whippy_resolved_rules::with_capacity_zero::Site::lower(node));
                     }
                     if ast::LetStmt::can_cast(node.kind()) {
                         unused_peekable_sites.extend(whippy_resolved_rules::unused_peekable::Site::lower(node));
@@ -2325,6 +2347,7 @@ impl Extract for File {
             try_err_sites,
             single_call_sites,
             semicolon_sites,
+            capacity_zero_sites,
             unused_peekable_sites,
             same_name_method_sites,
             iter_on_single_items_sites,

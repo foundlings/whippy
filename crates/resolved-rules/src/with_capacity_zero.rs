@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Span, Want};
+use whippy_evidence::{Definition, Owner, Origin, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -11,7 +11,7 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    path: String,
+    edit_range: TextRange,
     comment_free: bool,
 }
 
@@ -23,10 +23,11 @@ impl Site {
             ast::Expr::PathExpr(path) => path.path()?,
             _ => return None,
         };
-        let path_text = path.syntax().text().to_string();
-        if path_text.rsplit_once("::")?.1 != "with_capacity" {
+        let name = path.segment()?.name_ref()?;
+        if name.text() != "with_capacity" || path.qualifier().is_none() {
             return None;
         }
+
         let mut arguments = call.arg_list()?.args();
         let argument = arguments.next()?;
         if arguments.next().is_some() {
@@ -42,12 +43,13 @@ impl Site {
             return None;
         }
         let range = call.syntax().text_range();
-        let comment_free = !call.syntax().descendants_with_tokens().any(|element| {
-            element.kind() == SyntaxKind::COMMENT
-        });
+        let comment_free = !call
+            .syntax()
+            .descendants_with_tokens()
+            .any(|element| element.kind() == SyntaxKind::COMMENT);
         Some(Self {
             range,
-            path: path_text,
+            edit_range: TextRange::new(name.syntax().text_range().start(), range.end()),
             comment_free,
         })
     }
@@ -59,17 +61,26 @@ impl Site {
                 start: self.range.start().into(),
                 end: self.range.end().into(),
             },
-            want: Want::Type,
+            want: Want::Definition,
         }
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
         let ask = self.question();
-        let type_answer = facts.answer(ask.span, ask.want);
-        if !crate::container_type::is_builtin(
-            type_answer,
-            &[
+        let Definition::Method {
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
+            name,
+        } = facts.definition(ask.span)?
+        else {
+            return None;
+        };
+        if name != "with_capacity"
+            || ![
                 "vec::Vec",
                 "string::String",
                 "collections::hash::map::HashMap",
@@ -78,23 +89,25 @@ impl Site {
                 "collections::binary_heap::BinaryHeap",
                 "path::PathBuf",
                 "ffi::os_str::OsString",
-            ],
-        ) {
+            ]
+            .contains(&path.as_str())
+        {
             return None;
         }
-        let (type_path, _) = self.path.rsplit_once("::")?;
-        let replacement = format!("{type_path}::new()");
-        let edit = self.comment_free.then_some(crate::SourceEdit {
-            range: self.range,
-            replacement,
-        });
+        if !self.comment_free {
+            return None;
+        }
+        let edit = crate::SourceEdit {
+            range: self.edit_range,
+            replacement: "new()".to_owned(),
+        };
         Some((
             Candidate {
                 lint: &LINT,
                 range: self.range,
                 message: "calling `with_capacity(0)` is equivalent to `new()`",
             },
-            edit?,
+            edit,
         ))
     }
 }

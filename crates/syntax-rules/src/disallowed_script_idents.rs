@@ -33,7 +33,9 @@ impl Identifiers {
             return None;
         }
 
-        let script = identifier.chars().filter(|character| !character.is_ascii())
+        let script = identifier
+            .chars()
+            .filter(|character| !character.is_ascii())
             .flat_map(|character| character.script_extension().iter())
             .find(|script| !matches!(script, Script::Latin | Script::Common | Script::Inherited));
         let script = script?;

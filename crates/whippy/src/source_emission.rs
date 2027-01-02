@@ -972,6 +972,25 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.capacity_zero_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::with_capacity_zero::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.try_err_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::try_err::LINT)

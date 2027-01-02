@@ -414,6 +414,7 @@ pub mod assertions_on_result_states;
 pub mod try_err;
 pub mod single_call_fn;
 pub mod unnecessary_semicolon;
+pub mod with_capacity_zero;
 pub mod unused_peekable;
 pub mod same_name_method;
 pub mod iterator_calls;

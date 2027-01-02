@@ -307,6 +307,7 @@ pub mod builtin_type_shadow;
 pub mod unsafe_removed_from_name;
 pub mod init_numbered_fields;
 pub mod trailing_empty_array;
+pub mod disallowed_script_idents;
 pub mod shadow_binding;
 pub mod shadow_same;
 pub mod shadow_reuse;
