@@ -1,4 +1,4 @@
-use ra_ap_syntax::ast::{HasVisibility, HasName};
+use ra_ap_syntax::ast::{HasName, HasVisibility};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -30,20 +30,59 @@ impl Site {
         let Some(body) = function.body() else {
             return Vec::new();
         };
+        if body.tail_expr().is_some() {
+            return Vec::new();
+        }
         let mut statements = body
             .stmt_list()
             .into_iter()
             .flat_map(|list| list.statements());
-        let Some(statement) = statements.next() else {
+        let Some(ast::Stmt::ExprStmt(statement)) = statements.next() else {
             return Vec::new();
         };
-        if body.tail_expr().is_some()
-            || statements.next().is_some()
-            || !statement
-                .syntax()
-                .descendants()
-                .any(|child| ast::MacroCall::can_cast(child.kind()))
-        {
+        let debug_case = statement
+            .syntax()
+            .descendants()
+            .any(|child| ast::MacroCall::can_cast(child.kind()));
+        let mutation_case = match statement.expr() {
+            Some(ast::Expr::AwaitExpr(awaited)) => match awaited.expr() {
+                Some(ast::Expr::BlockExpr(block))
+                    if block.async_token().is_some() && block.tail_expr().is_none() =>
+                {
+                    let mutations = block
+                        .stmt_list()
+                        .into_iter()
+                        .flat_map(|list| list.statements())
+                        .map(|statement| match statement {
+                            ast::Stmt::ExprStmt(statement) => statement.expr(),
+                            _ => None,
+                        })
+                        .collect::<Option<Vec<_>>>();
+                    mutations.is_some_and(|mutations| {
+                        !mutations.is_empty() && mutations.iter().all(|mutation| {
+                            let ast::Expr::BinExpr(assignment) = mutation else {
+                                return false;
+                            };
+                            matches!(
+                                assignment.op_kind(),
+                                Some(ast::BinaryOp::Assignment {
+                                    op: Some(ast::ArithOp::Add)
+                                })
+                            ) && matches!(assignment.rhs(), Some(ast::Expr::Literal(_)))
+                                && matches!(
+                                    assignment.lhs(),
+                                    Some(ast::Expr::PrefixExpr(prefix))
+                                        if prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                                            && matches!(prefix.expr(), Some(ast::Expr::PathExpr(_)))
+                                )
+                        })
+                    })
+                },
+                _ => false,
+            },
+            _ => false,
+        };
+        if statements.next().is_some() || (!debug_case && !mutation_case) {
             return Vec::new();
         }
         function
@@ -60,12 +99,15 @@ impl Site {
                     || binding.pat().is_some()
                     || reference.lifetime().is_some()
                     || reference.mut_token().is_none()
-                    || ast::PathType::cast(reference.ty()?.syntax().clone())?
-                        .path()?
-                        .segment()?
-                        .name_ref()?
-                        .text()
-                        != "i32"
+                    || !matches!(
+                        ast::PathType::cast(reference.ty()?.syntax().clone())?
+                            .path()?
+                            .segment()?
+                            .name_ref()?
+                            .text()
+                            .as_ref(),
+                        "i32" | "u32"
+                    )
                 {
                     return None;
                 }

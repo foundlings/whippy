@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Boxed clones and awaited mutations
+
+PRs #1560 and #1561 add six indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,021 matches, 417 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
+- `python3 scripts/check-box-clone.py` compares method and function forms of clone_from.
+- `python3 scripts/check-await-mut.py` compares both parameter positions and a block mutating both.
+
+Custom dereferences, general alias analysis and arbitrary async bodies remain incomplete.
+
 ### Standard library reexports
 
 PRs #1556 and #1557 cover two previously untracked lints.

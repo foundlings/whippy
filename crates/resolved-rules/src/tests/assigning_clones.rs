@@ -56,3 +56,53 @@ fn emits_only_when_typed_worker_evidence_holds() -> Result<(), &'static str> {
     assert!(site.check(&Facts::from_iter([fact(false)])).is_none());
     Ok(())
 }
+
+#[test]
+fn lowers_boxed_clone_assignments_separately() {
+    let source = SourceFile::parse(
+        r#"
+        fn assign(mut dst: Box<Value>, src: Value) {
+            *dst = src.clone();
+            *dst = Clone::clone(&src);
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::BoxedSite::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.question().want == Want::BoxedClone)
+    );
+}
+
+#[test]
+fn boxed_candidate_requires_worker_evidence() -> Result<(), &'static str> {
+    let source = SourceFile::parse(
+        "fn assign(mut dst: Box<Value>, src: Value) { *dst = src.clone(); }",
+        Edition::Edition2024,
+    );
+    let site = source
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| super::BoxedSite::lower(&node))
+        .ok_or("missing boxed clone assignment")?;
+    let fact = |holds| Fact {
+        ask: site.question(),
+        answer: Answer::Holds(holds),
+        provenance: Provenance::Source,
+    };
+    let (_, edit) = site
+        .check(&Facts::from_iter([fact(true)]))
+        .ok_or("missing boxed clone candidate")?;
+    assert_eq!(edit.replacement, "(*dst).clone_from(&src)");
+    assert!(site.check(&Facts::from_iter([fact(false)])).is_none());
+    Ok(())
+}

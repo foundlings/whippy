@@ -193,3 +193,56 @@ fn has_explicit_clone_from<'db>(sema: &Sema<'db>, ty: ra_ap_hir::Type<'db>) -> b
             })
         })
 }
+
+/// Checks boxed assignments whose payload has an explicit `Clone::clone_from`.
+pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let assignment = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
+    let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let ast::Expr::PrefixExpr(dereference) = &lhs else {
+        return Ok(Answer::Holds(false));
+    };
+    if dereference.op_kind() != Some(ast::UnaryOp::Deref) {
+        return Ok(Answer::Holds(false));
+    }
+    let destination_expr =
+        extraction::ungroup(dereference.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let destination = path_local(sema, &destination_expr).ok_or(Reason::Unresolved)?;
+    if !destination.is_param(sema.db) || !destination.is_mut(sema.db) {
+        return Ok(Answer::Holds(false));
+    }
+    let boxed = destination.ty(sema.db);
+    let Some(adt) = boxed.as_adt() else {
+        return Ok(Answer::Holds(false));
+    };
+    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+        != Some("boxed::Box")
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let payload = boxed.type_arguments().next().ok_or(Reason::UnknownType)?;
+    let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let Some((function, source_value)) = clone_call(sema, &rhs)? else {
+        return Ok(Answer::Holds(false));
+    };
+    if function.name(sema.db).as_str() != "clone"
+        || !crate::definition::builtin_trait_method(sema.db, function, "clone::Clone")
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let source_value = extraction::ungroup(source_value).ok_or(Reason::NoNode)?;
+    let source_value = match source_value {
+        ast::Expr::RefExpr(reference) if reference.mut_token().is_none() => {
+            extraction::ungroup(reference.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?
+        },
+        expression => expression,
+    };
+    let source_local = path_local(sema, &source_value).ok_or(Reason::Unresolved)?;
+    if !source_local.is_param(sema.db) || source_local == destination {
+        return Ok(Answer::Holds(false));
+    }
+    let source_type = source_local.ty(sema.db);
+    if source_type != payload || payload.contains_unknown() {
+        return Ok(Answer::Holds(false));
+    }
+    Ok(Answer::Holds(has_explicit_clone_from(sema, payload)))
+}
