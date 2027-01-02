@@ -1,4 +1,4 @@
-use super::lower;
+use super::{lower, repeated_receiver};
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 fn findings(source: &str) -> Vec<ra_ap_syntax::TextRange> {
@@ -9,6 +9,17 @@ fn findings(source: &str) -> Vec<ra_ap_syntax::TextRange> {
         .descendants()
         .filter_map(|node| lower(&node))
         .map(|candidate| candidate.range)
+        .collect()
+}
+
+fn repeated_findings(source: &str) -> Vec<(ra_ap_syntax::TextRange, String)> {
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| repeated_receiver(&node))
+        .map(|(candidate, replacement)| (candidate.range, replacement))
         .collect()
 }
 
@@ -112,4 +123,55 @@ fn complete_prefix_ends_at_a_parenthesized_product() {
             text.find("p.z * q.y")
         );
     }
+}
+
+#[test]
+fn repairs_repeated_receivers_at_each_term_position() {
+    let source = r#"
+        fn f(a: P, b: P) {
+            let _ = a.x * b.x + b.y * b.y + a.z * b.z;
+            let _ = a.x * b.x + a.y * a.y + a.z * b.z;
+            let _ = a.x * a.x + a.y * b.y + a.z * b.z;
+        }
+    "#;
+    let actual = repeated_findings(source);
+    let expected = [
+        ("b.y * b.y", "a.y * b.y"),
+        ("a.y * a.y", "a.y * b.y"),
+        ("a.x * a.x", "a.x * b.x"),
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for ((range, replacement), (needle, expected_replacement)) in actual.iter().zip(expected) {
+        let span = usize::from(range.start())..usize::from(range.end());
+        assert_eq!(source.get(span), Some(needle));
+        assert_eq!(replacement, expected_replacement);
+    }
+}
+
+#[test]
+fn handles_two_terms_parentheses_division_and_call_arguments() {
+    let source = r#"
+        fn f(a: P, b: P) {
+            let _ = (a.x * b.x + b.y * b.y) / 2;
+            consume(a.x * b.x + a.y * a.y);
+        }
+    "#;
+    let actual = repeated_findings(source);
+    assert_eq!(actual.len(), 2);
+    assert_eq!(actual[0].1, "a.y * b.y");
+    assert_eq!(actual[1].1, "a.y * b.y");
+}
+
+#[test]
+fn rejects_consistent_squares_and_ambiguous_or_nested_products() {
+    let source = r#"
+        fn f(a: P, b: P, c: P) {
+            let _ = a.x * a.x + a.y * a.y;
+            let _ = a.x * b.x + c.y * c.y;
+            let _ = a.x * b.x + a.y * a.y + b.z * b.z;
+            let _ = a.inner.x * b.inner.x + a.inner.y * a.inner.y;
+            let _ = -a.x * a.x + a.y * b.y;
+        }
+    "#;
+    assert!(repeated_findings(source).is_empty());
 }
