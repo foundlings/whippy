@@ -19,6 +19,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let standard = collected.as_adt().and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)));
     if !standard.is_some_and(|path| matches!(path.as_str(), "vec::Vec" | "collections::vec_deque::VecDeque" | "collections::linked_list::LinkedList")) { return Ok(Answer::Holds(false)); }
     let Some(block) = statement.syntax().ancestors().find_map(ast::BlockExpr::cast) else { return Ok(Answer::Holds(false)); };
+    if block.syntax().descendants().any(|node| ast::MacroCall::can_cast(node.kind()) && node.text().to_string().contains(binding.name().map_or("", |name| name.text()))) {
+        return Ok(Answer::Holds(false));
+    }
     let paths = block.syntax().descendants().filter_map(ast::PathExpr::cast).filter_map(|path| path.path().map(|written| (path, written))).filter(|(_, written)| matches!(sema.resolve_path(written), Some(PathResolution::Local(found)) if found == local)).collect::<Vec<_>>();
     if paths.len() < 2 { return Ok(Answer::Holds(false)); }
     let mut mutations = 0usize;
