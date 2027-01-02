@@ -137,6 +137,8 @@
 - [x] #1487, PR #1489, Qew `0479u5ifm`. Check forwarded vector uses.
 - [x] #1490, PR #1492, Qew `0479v8116`. Check collect followed by pushes and iteration.
 - [x] #1491, PR #1493, Qew `0479v8907`. Check owned conversions on borrowed temporaries.
+- [x] #1494, PR #1496, Qew `0479w5909`. Check discarded union literals.
+- [x] #1495, PR #1497, Qew `0479w5i84`. Check nested breaks in labelled values.
 
 ## Result branches and floating-point expressions
 
