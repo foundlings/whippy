@@ -22,6 +22,16 @@ fn const_context(node: &SyntaxNode) -> bool {
 }
 
 pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    if let Some(call) = crate::answer::node::<ast::MacroCall>(source, span) {
+        let mut uses = Vec::new();
+        let const_call = const_context(call.syntax());
+        for (range, definition) in crate::stable_macro::definitions(sema, &call)? {
+            if let Some(version) = availability(source, &definition, const_call)? {
+                uses.push((range, version));
+            }
+        }
+        return Ok(Answer::MacroStability(uses));
+    }
     let (definition, const_call) =
         if let Some(call) = crate::answer::node::<ast::MethodCallExpr>(source, span) {
             (
@@ -36,16 +46,31 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
                 .and_then(ast::PathExpr::cast)
                 .and_then(|expr| expr.syntax().parent())
                 .is_some_and(|parent| ast::CallExpr::can_cast(parent.kind()));
-            (
-                crate::stable_path::definition(sema, &path)?,
-                called && const_context(path.syntax()),
-            )
+            let const_call = called && const_context(path.syntax());
+            let definition = if const_call {
+                crate::stable_path::const_callee(sema, &path)?
+            } else {
+                crate::stable_path::definition(sema, &path)?
+            };
+            (definition, const_call)
         };
     let Some(definition) = definition else {
         return Ok(Answer::StableSince(None));
     };
-    let Some((feature, since)) = crate::stable_method::stability(&definition, const_call)? else {
-        return Ok(Answer::StableSince(None));
+    Ok(Answer::StableSince(availability(
+        source,
+        &definition,
+        const_call,
+    )?))
+}
+
+fn availability(
+    source: &SourceFile,
+    definition: &SyntaxNode,
+    const_call: bool,
+) -> Result<Option<StableSince>, Reason> {
+    let Some((feature, since)) = crate::stable_method::stability(definition, const_call)? else {
+        return Ok(None);
     };
     if source.attrs().any(|attr| {
         attr.simple_name().as_deref() == Some("feature")
@@ -63,7 +88,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
                     })
                 })
     }) {
-        return Ok(Answer::StableSince(None));
+        return Ok(None);
     }
     let mut parts = since.split('.');
     let mut number = || {
@@ -82,5 +107,5 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     if parts.next().is_some() {
         return Err(Reason::Unresolved);
     }
-    Ok(Answer::StableSince(Some(version)))
+    Ok(Some(version))
 }

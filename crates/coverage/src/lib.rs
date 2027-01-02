@@ -1819,7 +1819,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::incompatible_msrv",
         status: Status::Partial {
-            gap: "Written MSRV overrides on selected standard calls, types and variants use resolved sysroot stability, including const methods. Explicit clippy.toml settings cover Option::is_none_or. Package rust-version, inherited stability metadata, indirect calls, tests, conditional attributes and expansions remain incomplete",
+            gap: "Written MSRV overrides on selected standard calls, types and variants use resolved sysroot stability, including const methods, const calls through local function items, written assertion operands and selected local macro templates. Explicit clippy.toml settings cover Option::is_none_or. Package rust-version, inherited metadata, function pointers, tests, conditional attributes and nested expansion remain incomplete",
         },
     },
     Lint {

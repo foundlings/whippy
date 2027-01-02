@@ -61,7 +61,9 @@ impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         use ra_ap_syntax::{AstNode, ast};
-        let range = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+        let range = if ast::MacroCall::can_cast(node.kind()) {
+            node.text_range()
+        } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let name = call.name_ref()?;
             // The configured Option check already owns this method.
             if name.text() == "is_none_or" {
@@ -100,6 +102,30 @@ impl Site {
         else {
             return None;
         };
+        self.finding(self.range, version)
+    }
+
+    pub fn expanded<'a>(
+        &'a self,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = (Candidate, String)> + 'a {
+        let sites = match facts.answer(self.ask.span, self.ask.want) {
+            Some(whippy_evidence::Answer::MacroStability(sites)) => sites.as_slice(),
+            _ => &[],
+        };
+        sites.iter().filter_map(|(span, version)| {
+            if span.start >= span.end {
+                return None;
+            }
+            self.finding(TextRange::new(span.start.into(), span.end.into()), version)
+        })
+    }
+
+    fn finding(
+        &self,
+        range: TextRange,
+        version: &whippy_evidence::StableSince,
+    ) -> Option<(Candidate, String)> {
         let (major, minor, patch) = self.current;
         if self.current >= (version.major, version.minor, version.patch) {
             return None;
@@ -116,7 +142,7 @@ impl Site {
         Some((
             Candidate {
                 lint: &LINT,
-                range: self.range,
+                range,
                 message: "this item requires a newer Rust version",
             },
             message,
