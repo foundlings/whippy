@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Result matches with owned strings
+
+#1727, Qew `047ba00c7`. Run `python3 scripts/check-result-string.py`.
+Matching the pinned driver, the review-only suggestion can remove a
+standalone line comment before the first arm. Comments between arms
+still prevent the edit. `python3 scripts/scan_ui.py --check` records
+10,191 matches, 300 misses, zero indexed extras, wrong levels or failed
+inputs. The replay gained only option_if_let_else.rs at 390:13.
+
 ### Workspace diagnostic locations
 
 #1625, Qew `047anyk0d`. Build the release CLI and
