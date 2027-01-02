@@ -3782,6 +3782,15 @@ pub(crate) fn append<'a>(
             if item.written_context.fulfilled(target.range) {
                 continue;
             }
+            let native_unmet = || {
+                if !native.covers_expectation(&target.name)
+                    || item.has_child_modules
+                    || gaps.iter().any(|gap| matches!(gap, Gap::NativeLint { .. }))
+                {
+                    return None;
+                }
+                Some(whippy_syntax_rules::unfulfilled_lint_expectations::unfulfilled(target.range))
+            };
             let Some(candidate) = whippy_syntax_rules::unfulfilled_lint_expectations::check(
                 &target.name,
                 target.range,
@@ -3804,7 +3813,8 @@ pub(crate) fn append<'a>(
                     &item.source.facts.parameters,
                     observations.get(path, item.unit())?,
                 )
-            }) else {
+            })
+            .or_else(native_unmet) else {
                 gaps.insert(Gap::UncheckedExpectation {
                     target: target.name.to_owned(),
                 });

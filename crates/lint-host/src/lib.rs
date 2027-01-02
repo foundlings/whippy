@@ -1005,3 +1005,5 @@ fn semantic_contract_requires_matching_file_syntax_capabilities() {
 mod target_tests;
 
 pub mod targets;
+
+pub mod identity;

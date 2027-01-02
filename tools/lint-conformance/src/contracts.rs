@@ -19,6 +19,7 @@ pub(super) fn check(pack: &Path, directory: &Path) -> Result<(), Failure> {
     let [first, second] = rules.as_slice() else {
         return Err("expected both rules".into());
     };
+    verify_identity(first, second);
     verify(
         first,
         Scope::File,
@@ -97,4 +98,26 @@ fn verify(
         format!("{:?}", rule.baseline).to_lowercase()
     )?;
     Ok(())
+}
+
+fn verify_identity(eligible: &Rule, protected: &Rule) {
+    use whippy_lint_host::identity::{Decision, Index, Subject};
+    let owner = "lib/module/function";
+    let first = eligible.baseline_key(owner, Subject::Source("f()"), 0);
+    let repeated = eligible.baseline_key(owner, Subject::Source("f()"), 1);
+    let virtual_site = protected.baseline_key(owner, Subject::Virtual("resource"), 0);
+    let index = Index::new([first, virtual_site], [first, repeated, virtual_site]);
+    assert_eq!(
+        eligible.baseline_decision(&index, first),
+        Decision::Suppress
+    );
+    assert_eq!(eligible.baseline_decision(&index, repeated), Decision::New);
+    assert_eq!(
+        protected.baseline_decision(&index, first),
+        Decision::Protected
+    );
+    assert_eq!(
+        protected.baseline_decision(&index, virtual_site),
+        Decision::Protected
+    );
 }
