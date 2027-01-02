@@ -2072,6 +2072,18 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.range_offsets {
+                if item.includes(site.range)
+                    && item.enabled(site.range, site.lint())
+                    && let Some(candidate) = site.check(facts)
+                {
+                    let location = match site.replacement() {
+                        Some(text) => Site::SourceEdit(candidate.message, text),
+                        None => source_site(&candidate),
+                    };
+                    emit(root, item, &candidate, location, diagnostics, &mut emitted);
+                }
+            }
             for site in &file.unnecessary_struct_initializations {
                 if item.includes(site.range)
                     && item.enabled(
@@ -3959,6 +3971,7 @@ fn emit<'a>(
         Site::SourceEdit(..)
             if candidate.lint.name == whippy_invocation_rules::dbg_macro::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::range_plus_one::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::wildcard_imports::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
@@ -5460,11 +5473,6 @@ fn resolved_candidates(
             .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
             .chain(
                 file.reversed_ranges
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            )
-            .chain(
-                file.range_offsets
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )

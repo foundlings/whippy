@@ -1,5 +1,10 @@
 # Plan
 
+## Inclusive range arguments and lazy arithmetic fallbacks
+
+- [x] #1699, Qew `047b3d5cx`. Verify inclusive range edits against the receiving parameter.
+- [x] #1700, Qew `047b3dxcx`. Retain self-contained arithmetic fallbacks in map_or_else edits.
+
 ## Record reconstruction and redundant clones
 
 - [x] #1695, Qew `047b29505`. Check copied self, boxed temporaries and range endpoints.

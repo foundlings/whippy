@@ -382,6 +382,67 @@ fn requires_a_prior_local_zero_arg_closure_for_lazy_fallback() {
 }
 
 #[test]
+fn lowers_closed_arithmetic_fallback_blocks_lazily() {
+    let found = sites(
+        r#"
+        fn choose(input: Option<i32>) -> i32 {
+            if let Some(number) = input { number * number } else {
+                let mut backup = 2;
+                backup = (backup + 8 / backup) / 2;
+                backup = backup + 1;
+                backup
+            }
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 1);
+    let option = Type::Adt {
+        origin: Origin::Builtin,
+        path: "option::Option".to_owned(),
+        arguments: vec![Type::Integer("i32".to_owned())],
+    };
+    let replacement = found.first().and_then(|site| {
+        site.check(&test_facts(site, true, option))
+            .map(|(_, edit)| edit.replacement.as_str())
+    });
+    assert_eq!(
+        replacement,
+        Some(
+            "input.map_or_else(|| {\n                let mut backup = 2;\n                backup = (backup + 8 / backup) / 2;\n                backup = backup + 1;\n                backup\n            }, |number| number * number)"
+        )
+    );
+}
+
+#[test]
+fn rejects_open_or_unbounded_arithmetic_fallback_blocks() {
+    let found = sites(
+        r#"
+        fn captured(input: Option<i32>, total: &mut i32) -> i32 {
+            if let Some(number) = input { number * number } else {
+                let mut backup = 2;
+                *total = backup;
+                backup
+            }
+        }
+        fn exits(input: Option<i32>) -> i32 {
+            if let Some(number) = input { number * number } else {
+                let mut backup = 2;
+                return backup;
+            }
+        }
+        fn extra_binding(input: Option<i32>) -> i32 {
+            if let Some(number) = input { number * number } else {
+                let mut backup = 2;
+                let other = backup + 1;
+                other
+            }
+        }
+        "#,
+    );
+    assert!(found.is_empty());
+}
+
+#[test]
 fn lowers_owned_byte_slice_result_fallback() {
     let found = sites(
         "fn copy(r: Result<&[u8], ()>) -> Vec<u8> { if let Ok(s) = r { s.to_owned() } else { Vec::new() } }",
