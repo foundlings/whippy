@@ -17,6 +17,7 @@ fn main() {
     unsafe { _ = &raw const v.bits; _ = &raw const v.bits; }
     unsafe { _ = &raw const nested.value.bits; _ = &raw const nested.value.bits; }
     unsafe { _ = &raw const view.point.x; _ = &raw const v.bits; }
+    unsafe { _ = &raw const view.point; _ = &raw const view.point; }
 }
 """
 
