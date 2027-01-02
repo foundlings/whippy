@@ -7,7 +7,7 @@ from project_edits import scan_groups
 from rule_controls import Finding, check, driver, edits, locations, package, require
 
 
-def compare(folder, root, lint, source, lines, *, companions, applicability, test_target=None):
+def compare(folder, root, lint, source, lines, *, companions, applicability, test_target=None, clippy=True):
     names = {lint}
     spans, fixes = Counter(), Counter()
     expected = driver(folder, source, names, test_target=test_target, paired_primary=(lint, Counter()),
@@ -21,7 +21,7 @@ def compare(folder, root, lint, source, lines, *, companions, applicability, tes
                 Counter(site for site, group in fixes.elements()))
         for _, group in fixes:
             require("applicability", applicability if isinstance(applicability, tuple) else (applicability,), tuple(part[-1] for part in group))
-    report = check(root, source, names, expected, messages=True, clippy=True)
+    report = check(root, source, names, expected, messages=True, clippy=clippy)
     observed_spans, observed_fixes = Counter(), Counter()
     for row in report["diagnostics"]:
         if row["code"] != lint:
