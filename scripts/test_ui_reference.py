@@ -29,11 +29,37 @@ class Reference(unittest.TestCase):
             (root / path).write_text(source)
             output = f"ui/example{suffix}.stderr"
             (root / output).write_text(text)
-            record = inspect_output(root, output, {A, B}, {path, output})
+            record = inspect_output(root, output, {A, B, "clippy::equatable_if_let",
+                                                   "clippy::tests_outside_test_module"}, {path, output})
             self.assertEqual(record.state, state)
             if state is not State.INDEXED:
                 self.assertFalse(record.sites)
             return record
+
+    def test_message_only_annotations_and_followup_notes(self):
+        cases = [
+            ("equatable_if_let", "this pattern matching can be expressed using `matches!`"),
+            ("tests_outside_test_module",
+             "this function marked with `#[test]` is outside a `#[cfg(test)]` module"),
+        ]
+        for name, message in cases:
+            with self.subTest(lint=name):
+                source = f"{CODE}\n//~^ ERROR: {message}\n//~| NOTE: additional context\n"
+                diagnostic = error(title=message)
+                row = self.check(source, diagnostic, State.INDEXED)
+                self.assertEqual(row.sites, (Site("clippy::" + name, "ui/example.rs", 1, 9),))
+                self.check(source, error(line=2, title=message), State.MISMATCH)
+                self.check(source, diagnostic * 2, State.MISMATCH)
+                self.check(source.replace(message, message + " more"), diagnostic, State.MESSAGE)
+                self.check(source + "//~| indexing_slicing\n",
+                           error(column=2) + error(column=9, title=message), State.AMBIGUOUS)
+
+    def test_named_and_message_pattern_annotations_share_one_lint(self):
+        message = "this pattern matching can be expressed using `matches!`"
+        source = f"{CODE} //~ equatable_if_let\n{CODE} //~ ERROR: {message}\n"
+        diagnostics = error(title="this pattern matching can be expressed using equality")
+        row = self.check(source, diagnostics + error(line=2, title=message), State.INDEXED)
+        self.assertEqual([site.lint for site in row.sites], ["clippy::equatable_if_let"] * 2)
 
     def test_multiplicity_and_comments_above_or_below(self):
         row = self.check(SAME, error() * 2, State.INDEXED)
