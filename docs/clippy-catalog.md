@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 796 partial, 0 unsupported and 36 untracked.
+Of 832 driver lints, 0 are exact, 798 partial, 0 unsupported and 34 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -222,7 +222,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::if_then_some_else_none` | allow | clippy::restriction | partial |
 | `clippy::ifs_same_cond` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::ignore_without_reason` | allow | clippy::pedantic | partial |
-| `clippy::ignored_unit_patterns` | allow | clippy::pedantic | untracked |
+| `clippy::ignored_unit_patterns` | allow | clippy::pedantic | partial |
 | `clippy::impl_hash_borrow_with_str_and_bytes` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::impl_trait_in_params` | allow | clippy::restriction | partial |
 | `clippy::implicit_clone` | allow | clippy::pedantic | partial |
@@ -252,7 +252,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::inline_asm_x86_att_syntax` | allow | clippy::restriction | untracked |
 | `clippy::inline_asm_x86_intel_syntax` | allow | clippy::restriction | untracked |
 | `clippy::inline_fn_without_body` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::inline_modules` | allow | clippy::restriction | untracked |
+| `clippy::inline_modules` | allow | clippy::restriction | partial |
 | `clippy::inline_trait_bounds` | allow | clippy::restriction | partial |
 | `clippy::inspect_for_each` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::int_plus_one` | warn | clippy::complexity, clippy::default | partial |

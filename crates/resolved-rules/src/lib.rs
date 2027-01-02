@@ -510,6 +510,7 @@ pub mod unit_cmp;
 pub mod unit_hash;
 pub mod unit_return_expecting_ord;
 pub mod unit_arg;
+pub mod ignored_unit_patterns;
 pub mod let_unit_value;
 pub mod option_map_unit_fn;
 pub mod result_map_unit_fn;

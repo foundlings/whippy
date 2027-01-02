@@ -163,6 +163,8 @@
 - [x] #1539, PR #1541, Qew `047a65nas`. Generalize hashers in trait implementations.
 - [x] #1542, PR #1544, Qew `047a6we7x`. Suggest const for borrowed array identities.
 - [x] #1543, PR #1545, Qew `047a6wmg5`. Preserve lazy Option fallbacks.
+- [x] #1546, PR #1548, Qew `047a7q0ez`. Detect written inline modules.
+- [x] #1547, PR #1549, Qew `047a7q77p`. Suggest explicit unit patterns for wildcard lets.
 
 ## Result branches and floating-point expressions
 
