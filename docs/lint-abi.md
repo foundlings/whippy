@@ -50,11 +50,49 @@ The loader checks every pack member before selection. The contract must agree
 with the descriptor on rule ID and schema. It declares scope, required bits,
 comma-separated input names and group IDs, and baseline eligibility.
 File rules use schema 1. Crate, manifest and workspace declarations use
-schema 2 and are available for inspection only. The file callback refuses
-these scopes. Groups and baseline eligibility are metadata for future policy.
+schema 2. Workspace declarations and unit declarations without bit 16
+are inspectable only. File callbacks refuse all three scopes. Groups and baseline eligibility are metadata for future policy.
 
 Run `python3 scripts/check-native-contract.py` for selection, negotiation and
 incompatible library controls.
+
+### Crate and manifest callbacks
+
+For schema 2, set required bits 2 and 16 in both the descriptor and
+contract. Use exactly `path,source,graph` for manifest rules and
+`path,source,graph,sources` for crate rules. The host calls the same
+checked v1 entry with a different input contract. Older hosts reject the
+required bit. File, auxiliary, inventory and syntax callbacks stay separate.
+
+A manifest callback runs once per distinct member manifest and workspace
+root manifest, including a virtual root. A crate callback runs once per
+enabled Cargo target and mode. The path and source identify the manifest
+or crate root. Byte ranges and replacements apply only to that anchor.
+Cargo metadata runs offline and locked. Build scripts are source targets
+and never execute.
+
+The facts object contains `graph` with these fields.
+
+- `path`, `package`, `target`, `mode` identify the callback. Manifest
+  mode has empty package and target fields. Crate modes are `normal` and `test`.
+- `manifests` maps workspace-relative paths to manifest text. `edges`
+  contains sorted pairs of dependent and dependency member manifest paths.
+  External dependencies are outside this graph.
+- `features` maps member manifest paths to resolved feature names.
+  `targets` lists the selected target roots, modes, packages, manifests,
+  editions, kinds and host cfg descriptions. These describe Whippy's
+  source traversal. Build-script-generated configuration remains unknown.
+
+Only crate requests also include `sources`, a map of active physical
+Rust source paths to text. Shared modules appear once per consuming
+unit. The served cache includes the graph fingerprint and anchor identity.
+Only crate keys include source contents. Changed-file scans, unavailable
+graph inputs, missing sources and oversized requests produce a native
+coverage gap. The facts limit is 16 MiB per callback.
+
+Run `python3 scripts/check-native-units.py` with the debug
+`whippy-fixture-units` library and release Whippy binary to check the
+graph, ownership, callback counts and clean versus served results.
 
 ## Running a trusted file rule
 

@@ -56,7 +56,7 @@ fn stop() -> ! { loop {} }
 fn typed(flag: bool) -> i32 {
     if flag {
         stop()
-    } else { // driver-only
+    } else { // warning
         1
     }
 }
@@ -72,11 +72,11 @@ fn main() {}
 """
 
 
-def expected(text, *, driver_only=False):
+def expected(text):
     result = Counter()
     for number, line in enumerate(text.splitlines(), 1):
         marker = line.partition("// ")[2]
-        if marker in ("warning", "error") or driver_only and marker == "driver-only":
+        if marker in ("warning", "error"):
             level = "error" if marker == "error" else "warning"
             site = Finding(LINT, "main.rs", number, line.index("}") + 2, level)
             result[site, MESSAGE] += 1
@@ -90,7 +90,7 @@ def main():
         directory = Path(folder).resolve()
         root = package(directory)
         for text in (SOURCE, changed):
-            require("pinned redundant else", expected(text, driver_only=True),
+            require("pinned redundant else", expected(text),
                     driver(directory, text, {LINT}))
         for clippy in (False, True):
             original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=clippy)

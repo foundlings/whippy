@@ -107,6 +107,12 @@ fn resolved_digest(
 }
 
 impl GraphCache {
+    /// Inputs of the most recent successful resolution when all inputs can be watched.
+    #[must_use]
+    pub fn fingerprint(&self) -> Option<blake3::Hash> {
+        self.held.as_ref().map(|entry| entry.digest)
+    }
+
     /// A cache that also keeps the graph in `directory` for later processes.
     #[must_use]
     pub fn stored_in(directory: PathBuf) -> Self {

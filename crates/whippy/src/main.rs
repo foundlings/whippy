@@ -285,6 +285,17 @@ fn scan(
         *check,
         &mut diagnostics,
     )?;
+    native.units(
+        native::units::Inputs {
+            root: &workspace.root,
+            features,
+            units: &units,
+            visits: &visits,
+            partial: comparison.is_some(),
+        },
+        &mut policies.gaps,
+        &mut diagnostics,
+    );
     #[cfg(unix)]
     native.inventory(
         &workspace.root,

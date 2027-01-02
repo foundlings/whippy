@@ -3895,7 +3895,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_else",
         status: Status::Partial {
-            gap: "Written return, break, continue and selected panic branches, including plain nested blocks and complete conditional exits. Typed divergence, expansion and more complex suggestions remain incomplete",
+            gap: "Written return, break, continue and selected panic branches, including plain nested blocks and complete conditional exits. Direct calls, methods, dereference, negation and addition can prove divergence with type evidence. Other operators, expansion and more complex suggestions remain incomplete",
         },
     },
     Lint {

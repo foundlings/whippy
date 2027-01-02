@@ -1884,6 +1884,14 @@ impl<'a> Active<'a> {
         );
         questions.extend(crate::iterator_steps::asks(self, every));
         questions.extend(
+            file.typed_else
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_syntax_rules::redundant_else::LINT)
+                })
+                .flat_map(whippy_syntax_rules::redundant_else::Typed::questions),
+        );
+        questions.extend(
             file.diverging_sub_expressions
                 .iter()
                 .filter(|site| {

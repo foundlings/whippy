@@ -66,7 +66,13 @@ impl Edits {
                 return None;
             }
             let text = fresh.db.file_text(new_id).text(fresh.db);
-            if old.db.file_text(id).text(old.db) != text {
+            let previous = old.db.file_text(id).text(old.db);
+            if previous != text {
+                // Retained inference can keep an old projected output in callers
+                // whose bodies did not change. Use the fresh database on alias edits.
+                if aliases(previous) != aliases(text) {
+                    return None;
+                }
                 // The loader normalizes CRLF. Preserve its exact VFS identity by
                 // taking the new snapshot if normalized text cannot reconstruct it.
                 if endings != LineEndings::Unix {
@@ -91,4 +97,18 @@ impl Edits {
         }
         State::Reused { edits }
     }
+}
+
+fn aliases(source: &str) -> Vec<String> {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+    if !source.contains("type") {
+        return Vec::new();
+    }
+    SourceFile::parse(source, Edition::CURRENT)
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::TypeAlias::cast)
+        .map(|alias| alias.syntax().text().to_string())
+        .collect()
 }

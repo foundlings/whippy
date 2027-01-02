@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/lint-host", "tools/lint-conformance/other", "crates/lint-api", "tools/lint-conformance", "tools/lint-conformance/contract", "tools/lint-conformance/good", "tools/lint-conformance/bad", "tools/lint-conformance/syntax", "tools/lint-conformance/auxiliary", "examples/option-unwrap", "crates/arithmetic-rules", "crates/attributes", "crates/call-site", "crates/candidate", "crates/clippy-config", "crates/coverage", "crates/discovery", "crates/invocation-rules", "crates/levels", "crates/evidence-client", "crates/method-rules", "crates/evidence", "crates/modules", "crates/resolved-rules", "crates/scopes", "crates/source", "crates/syntax-rules", "crates/targets", "crates/whippy", "tools/probe", "tools/worker"]
+members = ["crates/lint-host", "tools/lint-conformance/other", "crates/lint-api", "tools/lint-conformance", "tools/lint-conformance/contract", "tools/lint-conformance/good", "tools/lint-conformance/bad", "tools/lint-conformance/syntax", "tools/lint-conformance/auxiliary", "tools/lint-conformance/units", "examples/option-unwrap", "crates/arithmetic-rules", "crates/attributes", "crates/call-site", "crates/candidate", "crates/clippy-config", "crates/coverage", "crates/discovery", "crates/invocation-rules", "crates/levels", "crates/evidence-client", "crates/method-rules", "crates/evidence", "crates/modules", "crates/resolved-rules", "crates/scopes", "crates/source", "crates/syntax-rules", "crates/targets", "crates/whippy", "tools/probe", "tools/worker"]
 
 [workspace.package]
 license = "MIT OR Apache-2.0"

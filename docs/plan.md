@@ -2,7 +2,8 @@
 
 ## Direct Rust diagnostics and declared native inputs
 
-- [ ] #1652, Qew `047au120v`. Prove redundant else after chains of never-returning operators and calls.
+- [ ] #1655, Qew `047av3scx`. Audit per-file query multisets and disk reuse counts.
+- [x] #1652, Qew `047au120v`. Prove redundant else after chains of never-returning operators and calls.
 - [x] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
 - [x] #1647, Qew `047asyuf8`. Distinguish fulfilled and stale indexing expectations in slice accessors.
 - [x] #1646, Qew `047asf508`. Compare early successful returns, signature ranges and edit reversals. Keep fixes open.
@@ -26,7 +27,8 @@
 - [x] #1620, PR #1634, Qew `047anyjc4`. Negotiate per-rule contracts and retain legacy admission.
 - [x] #1630, PR #1635, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
 - [x] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
-- [ ] #1623 through #1627. Track wider scopes, joins, reports, policy and semantic queries separately.
+- [x] #1623, Qew `047anyjs7`. Schedule crate and manifest rules on immutable snapshots.
+- [ ] #1624 through #1627. Track wider scopes, joins, reports, policy and semantic queries separately.
 
 ## Annotations, collections and equality
 

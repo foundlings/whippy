@@ -3906,6 +3906,7 @@ fn emit<'a>(
                 || candidate.lint.name
                     == whippy_resolved_rules::collection_is_never_read::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::manual_let_else::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::redundant_else::LINT.name
                 || candidate.lint.name
                     == whippy_syntax_rules::diverging_sub_expression::LINT.name =>
         {
@@ -5512,6 +5513,12 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             ),
+    );
+    candidates.extend(
+        file.typed_else
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_syntax_rules::redundant_else::LINT))
+            .filter_map(|site| site.check(facts)),
     );
     candidates.extend(
         file.diverging_sub_expressions
