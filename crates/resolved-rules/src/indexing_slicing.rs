@@ -20,6 +20,7 @@ pub struct Access {
     evaluation: Evaluation,
     pub(super) range_start: Option<TextRange>,
     pub(super) range_end: Option<TextRange>,
+    map_string_key: bool,
 }
 
 impl Access {
@@ -34,12 +35,18 @@ impl Access {
         } else {
             (None, None)
         };
+        let map_string_key = matches!(index.base(), Some(ast::Expr::PathExpr(_)))
+            && index.index().is_some_and(|key| {
+                let text = key.syntax().text().to_string();
+                text.starts_with('"') || text.starts_with("r\"") || text.starts_with("r#")
+            });
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
             evaluation: Evaluation::of(node),
             range_start,
             range_end,
+            map_string_key,
         })
     }
 
@@ -64,6 +71,9 @@ impl Access {
             return None;
         };
         let message = match (collection, argument) {
+            (IndexedCollection::HashMapStringUsizeParameter, IndexArgument::Element(_))
+                if self.map_string_key => "indexing may panic",
+            (IndexedCollection::HashMapStringUsizeParameter, _) => return None,
             (
                 IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,
                 IndexArgument::Element(_),

@@ -1,6 +1,8 @@
 use super::Access;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Constant, Fact, Facts, IndexArgument, IndexedCollection, Indexing, Provenance};
+use whippy_evidence::{
+    Answer, Constant, Fact, Facts, IndexArgument, IndexedCollection, Indexing, Provenance,
+};
 
 #[test]
 fn nearest_execution_boundary_controls_constant_indexes() {
@@ -34,7 +36,8 @@ fn nearest_execution_boundary_controls_constant_indexes() {
 }
 
 #[test]
-fn reports_only_direct_string_key_indexing_on_semantically_confirmed_map_parameters() -> Result<(), String> {
+fn reports_only_direct_string_key_indexing_on_semantically_confirmed_map_parameters()
+-> Result<(), String> {
     let source = "fn lookup(map: std::collections::HashMap<String, usize>) { let _ = map[\"key\"]; }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let access = tree.syntax().descendants().find_map(|node| Access::lower(&node))
