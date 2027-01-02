@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Explicit map dereferences
+
+#1708. `python3 scripts/check-map-key.py` matches the pinned driver on
+`(*reply)["notices"]` for shared and mutable standard HashMap parameters.
+Both tools stay quiet on `reply["notices"]` when the parameter is a reference.
+The two new controls are outside the indexed UI counts.
+
 ### Callable const functions and forwarded debugging macros
 
 `python3 scripts/scan_ui.py --check` records 10,182 matches and 309 misses.

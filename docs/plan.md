@@ -1,5 +1,9 @@
 # Plan
 
+## Explicit map dereferences
+
+- [x] #1708, Qew `047b50sdb`. Check explicit shared and mutable map dereferences and preserve the implicit reference exclusions.
+
 ## Callable const functions and forwarded debugging macros
 
 - [x] #1703, Qew `047b49b0d`. Distinguish callable const functions from constant panic expressions.

@@ -72,6 +72,29 @@ fn standard_adt_path(db: &RootDatabase, ty: &Type<'_>) -> Option<String> {
         .flatten()
 }
 
+// Preserve the indexed expression's type. Only follow an explicit
+// dereference of a reference, never a user-defined Deref implementation.
+fn map_receiver_path(sema: &Semantics<'_, RootDatabase>, base: &Expr) -> Option<ast::Path> {
+    match base {
+        Expr::PathExpr(path) => path.path(),
+        Expr::ParenExpr(paren) => {
+            let Expr::PrefixExpr(prefix) = paren.expr()? else {
+                return None;
+            };
+            if prefix.op_kind() != Some(ast::UnaryOp::Deref) {
+                return None;
+            }
+            let operand = prefix.expr()?;
+            sema.type_of_expr(&operand)?.original.as_reference()?;
+            let Expr::PathExpr(path) = operand else {
+                return None;
+            };
+            path.path()
+        },
+        _ => None,
+    }
+}
+
 fn map_string_usize_parameter(
     sema: &Semantics<'_, RootDatabase>,
     base: &Expr,
@@ -80,11 +103,8 @@ fn map_string_usize_parameter(
     if standard_adt_path(sema.db, ty).as_deref() != Some("collections::hash::map::HashMap") {
         return false;
     }
-    let Expr::PathExpr(path) = base else {
-        return false;
-    };
     let Some(PathResolution::Local(local)) =
-        path.path().and_then(|written| sema.resolve_path(&written))
+        map_receiver_path(sema, base).and_then(|written| sema.resolve_path(&written))
     else {
         return false;
     };

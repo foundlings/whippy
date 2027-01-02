@@ -35,8 +35,7 @@ impl Access {
         } else {
             (None, None)
         };
-        let map_string_key = matches!(index.base(), Some(ast::Expr::PathExpr(_)))
-            && matches!(index.index(), Some(ast::Expr::Literal(key))
+        let map_string_key = matches!(index.index(), Some(ast::Expr::Literal(key))
                 if matches!(key.kind(), ast::LiteralKind::String(_)));
         Some(Self {
             range: code_range(node),
