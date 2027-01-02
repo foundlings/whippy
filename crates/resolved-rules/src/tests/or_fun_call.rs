@@ -78,6 +78,43 @@ fn lowers_ordinary_blocks_and_additions_but_not_deferred_fallbacks() {
 }
 
 #[test]
+fn accepts_unsafe_tail_calls_and_preserves_the_unsafe_block_in_lazy_edits() -> Result<(), &'static str> {
+    let source = SourceFile::parse(
+        r#"
+        unsafe fn read(p: *const i32, offset: usize) -> i32 { *p.add(offset) }
+        fn cases(option: Option<i32>, pointer: *const i32) {
+            option.unwrap_or(unsafe { read(pointer, 1) });
+            option.unwrap_or( unsafe { read(pointer,  2) }   );
+            option.unwrap_or(unsafe { *pointer });
+            option.unwrap_or(unsafe { 7 });
+            option.unwrap_or(unsafe { let value = read(pointer, 3); value });
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let calls = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .collect::<Vec<_>>();
+    let direct = calls
+        .iter()
+        .filter_map(|call| super::Site::lower(call).map(|site| (call, site)))
+        .collect::<Vec<_>>();
+    assert_eq!(direct.len(), 2);
+    assert_eq!(
+        super::nested_edit(direct[0].0).as_deref(),
+        Some("unwrap_or_else(|| unsafe { read(pointer, 1) })")
+    );
+    assert_eq!(
+        super::nested_edit(direct[1].0).as_deref(),
+        Some("unwrap_or_else(|| unsafe { read(pointer, 2) })")
+    );
+    Ok(())
+}
+
+#[test]
 fn lowers_literal_string_to_string_fallbacks_and_builds_lazy_edit() -> Result<(), &'static str> {
     let source = SourceFile::parse(
         r#"

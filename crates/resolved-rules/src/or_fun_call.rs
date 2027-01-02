@@ -179,7 +179,7 @@ fn eligible_fallback(expression: &ast::Expr) -> bool {
         ast::Expr::CallExpr(_) => true,
         ast::Expr::MethodCallExpr(_) => literal_string_to_string(expression),
         ast::Expr::BlockExpr(block) => {
-            block.modifier().is_none()
+            (block.modifier().is_none()
                 && block.const_token().is_none()
                 && block.syntax().descendants().any(|child| {
                     ast::CallExpr::can_cast(child.kind())
@@ -188,7 +188,8 @@ fn eligible_fallback(expression: &ast::Expr) -> bool {
                 && !block
                     .syntax()
                     .descendants()
-                    .any(|child| ast::ClosureExpr::can_cast(child.kind()))
+                    .any(|child| ast::ClosureExpr::can_cast(child.kind())))
+                || unsafe_tail_call(block)
         },
         ast::Expr::BinExpr(binary) => {
             binary.op_kind() == Some(ast::BinaryOp::ArithOp(ast::ArithOp::Add))
@@ -199,6 +200,20 @@ fn eligible_fallback(expression: &ast::Expr) -> bool {
         },
         _ => false,
     }
+}
+
+fn unsafe_tail_call(block: &ast::BlockExpr) -> bool {
+    if block.unsafe_token().is_none() || block.const_token().is_some() {
+        return false;
+    }
+    let Some(body) = block.stmt_list() else {
+        return false;
+    };
+    if body.statements().next().is_some() {
+        return false;
+    }
+    matches!(body.tail_expr(), Some(ast::Expr::CallExpr(call))
+        if call.arg_list().is_some_and(|args| args.args().next().is_some()))
 }
 
 fn literal_string_to_string(expression: &ast::Expr) -> bool {
