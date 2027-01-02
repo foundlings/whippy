@@ -978,3 +978,5 @@ fn semantic_contract_requires_matching_file_syntax_capabilities() {
 
 #[cfg(test)]
 mod target_tests;
+
+pub mod targets;
