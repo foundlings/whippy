@@ -141,3 +141,54 @@ fn preserves_diverging_tail_after_normal_statement() {
         &[]
     ));
 }
+
+#[test]
+fn lowers_discarded_result_matches_with_diverging_fallbacks() {
+    for fallback in ["unsafe { unreachable_unchecked() }", "'fail: { panic!() }"] {
+        let source = format!(
+            "fn sample(value: Result<(), Error>) {{ _ = match value {{ Ok(()) => (), Err(_) => {fallback} }}; }}"
+        );
+        let file = SourceFile::parse(&source, Edition::Edition2024);
+        assert!(file.errors().is_empty());
+        let sites = file
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| super::Binding::lower(&node))
+            .collect::<Vec<_>>();
+        assert_eq!(sites.len(), 1, "did not lower: {fallback}");
+        let site = &sites[0];
+        assert!(site.questions().any(|ask| {
+            source.get(ask.span.start as usize..ask.span.end as usize) == Some("Ok(())")
+        }));
+        let facts = site.questions().map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                whippy_evidence::Want::StandardVariant(_) => Answer::Holds(true),
+                _ => Answer::Type(Type::Never),
+            },
+            provenance: Provenance::Source,
+        });
+        assert!(site.check(&Facts::from_iter(facts)).is_some());
+    }
+}
+
+#[test]
+fn rejects_non_identity_or_non_result_discarded_matches() {
+    for source in [
+        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => (), Err(_) => panic!(), }; }",
+        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => 1, Err(_) => panic!(), }; }",
+        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => (), Err(_) if ready() => panic!(), Err(_) => panic!() }; }",
+        "fn f(value: Result<(), E>) { _ = match value { Ok(()) => (), Err(_) => 'fail: { break 'fail; panic!() } }; }",
+    ] {
+        let file = SourceFile::parse(source, Edition::Edition2024);
+        assert!(file.errors().is_empty(), "invalid test source: {source}");
+        assert!(file
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| super::Binding::lower(&node))
+            .next()
+            .is_none(), "unexpected site: {source}");
+    }
+}
