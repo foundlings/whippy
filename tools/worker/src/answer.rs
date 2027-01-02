@@ -321,6 +321,8 @@ pub fn answer(
         Want::MissingDebugFields => crate::missing_fields_in_debug::of(sema, source, ask.span),
         Want::TightenGuard => crate::significant_drop_tightening::of(sema, source, ask.span),
         Want::TransmuteLayout => crate::transmute_undefined_repr::of(sema, source, ask.span),
+        Want::GenericErrorLarge => crate::generic_result_error::of(sema, source, ask.span),
+        Want::MacroFloatWidth => crate::macro_precision::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

@@ -3,7 +3,7 @@ use ra_ap_syntax::TextRange;
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
-pub(crate) const LINT: Lint<'static> = Lint {
+pub const LINT: Lint<'static> = Lint {
     name: "clippy::excessive_precision",
     groups: &["clippy::style", "clippy::default"],
     default: Level::Warn,

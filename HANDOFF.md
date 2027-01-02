@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Generic error sizes and decimal macro arguments
+
+PRs #1476 and #1477 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,879 matches, 559 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-generic-result-error.py` checks the default threshold on partially known types.
+- `python3 scripts/check-macro-precision.py` checks rounded decimal suggestions.
+
+Replay also recorded one additional unanswered query, bringing reported gaps to 565.
+Custom thresholds and arbitrary macro expansions remain outside the verified coverage.
+
 ### Guard lifetimes and unordered layouts
 
 PRs #1472 and #1473 add ten indexed matches.

@@ -143,6 +143,8 @@ mod implicit_hasher;
 mod missing_fields_in_debug;
 mod significant_drop_tightening;
 mod transmute_undefined_repr;
+mod generic_result_error;
+mod macro_precision;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

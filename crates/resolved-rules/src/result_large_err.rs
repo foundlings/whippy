@@ -20,7 +20,7 @@ pub struct Site {
 }
 
 enum Identity {
-    Written(Path, Ask, Ask),
+    Written(Path, Ask, Ask, Ask),
     Constructor(Ask, Ask, Ask),
     Alias(Ask),
 }
@@ -102,6 +102,7 @@ impl Site {
                     Path::lower_path(&path, Standard::Result)?,
                     crate::ask(range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD)),
                     crate::ask(range, Want::WrittenTypeSmallerThan(u64::MAX)),
+                    crate::ask(range, Want::GenericErrorLarge),
                 )
             },
             None if !closure && !written_type_is_method(&path_type) => Identity::Alias(crate::ask(
@@ -119,13 +120,16 @@ impl Site {
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
         match &self.identity {
-            Identity::Written(path, threshold, layout) => {
-                [Some(path.question()), Some(*threshold), Some(*layout)]
-            },
+            Identity::Written(path, threshold, layout, generic) => [
+                Some(path.question()),
+                Some(*threshold),
+                Some(*layout),
+                Some(*generic),
+            ],
             Identity::Constructor(ok, threshold, layout) => {
-                [Some(*ok), Some(*threshold), Some(*layout)]
+                [Some(*ok), Some(*threshold), Some(*layout), None]
             },
-            Identity::Alias(ask) => [Some(*ask), None, None],
+            Identity::Alias(ask) => [Some(*ask), None, None, None],
         }
         .into_iter()
         .flatten()
@@ -139,8 +143,9 @@ impl Site {
                 && holds(layout)
         };
         let proven = match &self.identity {
-            Identity::Written(path, threshold, layout) => {
-                path.resolves(facts) && large(threshold, layout)
+            Identity::Written(path, threshold, layout, generic) => {
+                path.resolves(facts)
+                    && (large(threshold, layout) || facts.holds(generic.span, generic.want))
             },
             Identity::Constructor(ok, threshold, layout) => holds(ok) && large(threshold, layout),
             Identity::Alias(ask) => holds(ask),

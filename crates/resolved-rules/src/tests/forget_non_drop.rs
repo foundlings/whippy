@@ -119,6 +119,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MissingDebugFields
                 | Want::TightenGuard
                 | Want::TransmuteLayout
+                | Want::GenericErrorLarge
+                | Want::MacroFloatWidth
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

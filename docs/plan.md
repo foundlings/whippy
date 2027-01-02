@@ -127,6 +127,8 @@
 - [x] #1467, PR #1469, Qew `0479psa47`. Check omitted Debug fields.
 - [x] #1470, PR #1472, Qew `0479qui3y`. Check mutex guard lifetimes.
 - [x] #1471, PR #1473, Qew `0479qur2u`. Check transmutes between unordered structs.
+- [x] #1474, PR #1476, Qew `0479rom2m`. Check generic error size bounds.
+- [x] #1475, PR #1477, Qew `0479rot9f`. Check decimal precision in standard macros.
 
 ## Result branches and floating-point expressions
 
