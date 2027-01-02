@@ -72,10 +72,6 @@
     "scripts/check-trait_contracts.py"
   ],
   [
-    "clippy::incompatible_msrv",
-    "scripts/check-version_policy.py"
-  ],
-  [
     "clippy::invalid_regex",
     "scripts/check-regular_expressions.py"
   ],
