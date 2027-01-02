@@ -341,7 +341,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 loaded
                     ._library
                     .get_stabbied::<ContractEntry>(b"whippy_contract_v1")
-                    .map_err(contract_load_error)?
+                    .map_err(|cause| contract_load_error(cause.as_ref()))?
             })
         } else {
             None
@@ -450,7 +450,7 @@ fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     Ok(data)
 }
 
-fn contract_load_error(error: Box<dyn std::error::Error + Send + Sync>) -> Error {
+fn contract_load_error(error: &(dyn std::error::Error + Send + Sync + 'static)) -> Error {
     match error.downcast_ref::<libloading::Error>() {
         Some(libloading::Error::DlSym { .. } | libloading::Error::DlSymUnknown) => {
             Error::MissingContractExport

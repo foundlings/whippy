@@ -89,9 +89,8 @@ fn main() -> Result<(), Failure> {
     assert_eq!(batch.status, Status::Ok);
     assert_eq!(batch.count, 1);
     if empty_buffer_mode {
-        let sdk_null_nonempty = unsafe {
-            whippy_lint_api::read_pointer(batch.handle, 0, std::ptr::null_mut(), 1)
-        };
+        let sdk_null_nonempty =
+            unsafe { whippy_lint_api::read_pointer(batch.handle, 0, std::ptr::null_mut(), 1) };
         assert_eq!(sdk_null_nonempty.status, Status::Invalid);
         let null_empty = unsafe { read(batch.handle, 0, std::ptr::null_mut(), 0) };
         let mut empty = [];
@@ -101,7 +100,8 @@ fn main() -> Result<(), Failure> {
         assert_eq!(null_empty.status, nonnull_empty.status);
         assert_eq!(null_empty.message_len, nonnull_empty.message_len);
         assert_eq!(null_empty.replacement_len, nonnull_empty.replacement_len);
-        assert!(null_empty.message_len > 0);
+        assert_eq!(null_empty.message_len, 12);
+        assert_eq!(null_empty.replacement_len, 4);
         assert_eq!(null_nonempty.status, Status::Invalid);
     }
     assert_eq!(invoke("").status, Status::Busy);

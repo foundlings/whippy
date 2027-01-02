@@ -247,30 +247,21 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
         let message_len = u32::try_from(row.message.len()).map_err(|_cause| Status::Limit)?;
         let replacement_len =
             u32::try_from(row.replacement.len()).map_err(|_cause| Status::Limit)?;
-        let Some((message, rest)) = output.split_at_mut_checked(row.message.len()) else {
-            return Ok(Row {
-                status: Status::Limit,
-                start: row.start,
-                end: row.end,
-                fix: row.fix,
-                message_len,
-                replacement_len,
+        let buffers = output
+            .split_at_mut_checked(row.message.len())
+            .and_then(|(message, rest)| {
+                rest.get_mut(..row.replacement.len())
+                    .map(|replacement| (message, replacement))
             });
+        let status = if let Some((message, replacement)) = buffers {
+            message.copy_from_slice(row.message.as_bytes());
+            replacement.copy_from_slice(row.replacement.as_bytes());
+            Status::Ok
+        } else {
+            Status::Limit
         };
-        let Some(replacement) = rest.get_mut(..row.replacement.len()) else {
-            return Ok(Row {
-                status: Status::Limit,
-                start: row.start,
-                end: row.end,
-                fix: row.fix,
-                message_len,
-                replacement_len,
-            });
-        };
-        message.copy_from_slice(row.message.as_bytes());
-        replacement.copy_from_slice(row.replacement.as_bytes());
         Ok(Row {
-            status: Status::Ok,
+            status,
             start: row.start,
             end: row.end,
             fix: row.fix,
@@ -295,7 +286,10 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
 ///
 /// # Safety
 /// A non-null pointer must be valid for exclusive access to `len` bytes.
-#[expect(unsafe_code, reason = "Validate pointer-length pairs at the native boundary")]
+#[expect(
+    unsafe_code,
+    reason = "Validate pointer-length pairs at the native boundary"
+)]
 pub unsafe fn read_pointer(handle: u64, index: u32, output: *mut u8, len: usize) -> Row {
     if output.is_null() {
         if len != 0 {
@@ -311,7 +305,9 @@ pub unsafe fn read_pointer(handle: u64, index: u32, output: *mut u8, len: usize)
         return read(handle, index, &mut []);
     }
     // SAFETY: The caller guarantees valid exclusive storage for non-null pointers.
-    read(handle, index, unsafe { std::slice::from_raw_parts_mut(output, len) })
+    read(handle, index, unsafe {
+        std::slice::from_raw_parts_mut(output, len)
+    })
 }
 
 #[macro_export]
