@@ -654,11 +654,13 @@ fn skip_while_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, 
 
 fn slice_like(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
     let info = sema.type_of_expr(expression).ok_or(Reason::UnknownType)?;
-    let ty = info.adjusted().strip_references();
-    Ok(ty.is_slice()
-        || ty.is_array()
-        || ty
-            .as_adt()
-            .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)))
-            .is_some_and(|path| path == "vec::Vec"))
+    let ty = info.original.strip_references();
+    Ok(
+        (ty.is_slice() && matches!(expression, ast::Expr::IndexExpr(_)))
+            || ty.is_array()
+            || ty
+                .as_adt()
+                .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)))
+                .is_some_and(|path| path == "vec::Vec"),
+    )
 }

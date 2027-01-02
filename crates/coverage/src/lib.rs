@@ -2041,7 +2041,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_next_slice",
         status: Status::Partial {
-            gap: "Direct iter or iter_mut followed by next on arrays, slices and Vec values. Indexed slice starts, mutable return types, loop exclusions and source spellings outside these receivers are unchecked",
+            gap: "Direct iter or iter_mut followed by next on arrays, Vec values and literal open-ended slice ranges. Plain borrowed slices are excluded. Nonzero mutable range fixes, other indexing, loop exclusions and macro expansions remain incomplete",
         },
     },
     Lint {
