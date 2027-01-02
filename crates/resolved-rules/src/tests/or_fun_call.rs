@@ -357,7 +357,7 @@ fn builds_lazy_map_or_edits_for_literal_string_length_casts() -> Result<(), &'st
         edit_for(result_site, "result::Result").as_deref(),
         Some("map_or_else(|_| \"asd\".to_string().len() as i32, |_| 0)")
     );
-    let missing: Facts = Vec::new();
+    let missing = Facts::default();
     assert!(option_site.cast_edit(&missing).is_none());
     assert!(edit_for(custom_site, "custom::Custom").is_none());
     Ok(())

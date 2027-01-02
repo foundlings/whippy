@@ -15,12 +15,15 @@ pub struct Site {
     pub range: TextRange,
     call: TextRange,
     fallback: TextRange,
-    fallback_source: String,
-    map_value_source: Option<String>,
     indexed_base: Option<TextRange>,
     method: Method,
-    nested: bool,
-    cast_length: bool,
+    form: Form,
+}
+
+enum Form {
+    Direct,
+    NestedOption,
+    CastLength { arguments: Box<str> },
 }
 
 #[derive(Clone, Copy)]
@@ -115,12 +118,18 @@ impl Site {
             ),
             call: call.syntax().text_range(),
             fallback: fallback.syntax().text_range(),
-            fallback_source: fallback.syntax().to_string(),
-            map_value_source: map_value.map(|value| value.syntax().to_string()),
             indexed_base,
             method,
-            nested: !matches!(fallback, ast::Expr::CallExpr(_)) && !cast_length,
-            cast_length,
+            form: if cast_length {
+                Form::CastLength {
+                    arguments: format!("{}, {}", fallback.syntax(), map_value?.syntax())
+                        .into_boxed_str(),
+                }
+            } else if matches!(fallback, ast::Expr::CallExpr(_)) {
+                Form::Direct
+            } else {
+                Form::NestedOption
+            },
         })
     }
 
@@ -168,7 +177,7 @@ impl Site {
         };
         (name == self.method.name()
             && self.method.supports(path)
-            && (!self.nested || path == "option::Option"))
+            && (!matches!(self.form, Form::NestedOption) || path == "option::Option"))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
@@ -186,16 +195,17 @@ impl Site {
     /// Build a lazy map_or edit for the narrowly recognized string length cast.
     #[must_use]
     pub fn cast_edit(&self, facts: &Facts) -> Option<String> {
-        if !self.cast_length || !matches!(self.method, Method::MapOr) {
+        let Form::CastLength { arguments } = &self.form else {
             return None;
-        }
+        };
         self.check(facts)?;
         let [definition, ..] = self.questions();
         let Some(Answer::Definition(Definition::Method {
-            owner: Owner::Inherent {
-                origin: Origin::Builtin,
-                path,
-            },
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
             name,
         })) = facts.answer(definition.span, definition.want)
         else {
@@ -209,11 +219,7 @@ impl Site {
             "result::Result" => "|_|",
             _ => return None,
         };
-        let map_value = self.map_value_source.as_deref()?;
-        Some(format!(
-            "map_or_else({closure} {}, {map_value})",
-            self.fallback_source
-        ))
+        Some(format!("map_or_else({closure} {arguments})"))
     }
 }
 
@@ -291,44 +297,25 @@ fn literal_string_length_cast(expression: &ast::Expr) -> bool {
     let ast::Expr::CastExpr(cast) = expression else {
         return false;
     };
-    if !cast
-        .ty()
-        .is_some_and(|ty| ty.syntax().text().to_string().trim() == "i32")
-    {
+    if !cast.ty().is_some_and(|ty| ty.syntax().text() == "i32") {
         return false;
     }
-    let Some(ast::Expr::MethodCallExpr(length)) =
-        cast.expr().and_then(crate::extraction::ungroup)
+    let Some(ast::Expr::MethodCallExpr(length)) = cast.expr().and_then(crate::extraction::ungroup)
     else {
         return false;
     };
-    if !length
-        .name_ref()
-        .is_some_and(|name| name.text() == "len")
+    if !length.name_ref().is_some_and(|name| name.text() == "len")
         || !length
             .arg_list()
             .is_some_and(|args| args.args().next().is_none())
     {
         return false;
     }
-    let Some(ast::Expr::MethodCallExpr(to_string)) =
-        length.receiver().and_then(crate::extraction::ungroup)
-    else {
-        return false;
-    };
-    to_string
-        .name_ref()
-        .is_some_and(|name| name.text() == "to_string")
-        && to_string
-            .arg_list()
-            .is_some_and(|args| args.args().next().is_none())
-        && matches!(
-            to_string
-                .receiver()
-                .and_then(crate::extraction::ungroup),
-            Some(ast::Expr::Literal(literal))
-                if matches!(literal.kind(), ast::LiteralKind::String(_))
-        )
+    length
+        .receiver()
+        .and_then(crate::extraction::ungroup)
+        .as_ref()
+        .is_some_and(literal_string_to_string)
 }
 
 #[cfg(test)]

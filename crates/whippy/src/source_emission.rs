@@ -1657,6 +1657,25 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.or_fun_calls {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    if let Some(replacement) = site.cast_edit(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PlaceholderEdit(&replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
             for site in &file.option_if_let_else {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::option_if_let_else::LINT)
@@ -5611,12 +5630,6 @@ fn resolved_candidates(
         file.option_transforms
             .iter()
             .filter(|site| item.option_transform_available(site))
-            .filter_map(|site| site.check(facts)),
-    );
-    candidates.extend(
-        file.or_fun_calls
-            .iter()
-            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT))
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(

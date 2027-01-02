@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,131 | 0 | 360 | 0 | 0 |
+| 10,139 | 0 | 352 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -558,7 +558,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::option_zip_none` | yes | 6 | 0 | 1 | 0 | 0 |
-| `clippy::or_fun_call` | yes | 26 | 0 | 4 | 0 | 0 |
+| `clippy::or_fun_call` | yes | 28 | 0 | 2 | 0 | 0 |
 | `clippy::or_then_unwrap` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::out_of_bounds_indexing` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::overly_complex_bool_expr` | yes | 5 | 0 | 0 | 0 | 0 |
@@ -659,9 +659,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::separated_literal_suffix` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::serde_api_misuse` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::set_contains_or_insert` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::shadow_reuse` | yes | 8 | 0 | 3 | 0 | 0 |
+| `clippy::shadow_reuse` | yes | 9 | 0 | 2 | 0 | 0 |
 | `clippy::shadow_same` | yes | 4 | 0 | 1 | 0 | 0 |
-| `clippy::shadow_unrelated` | yes | 5 | 0 | 5 | 0 | 0 |
+| `clippy::shadow_unrelated` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::short_circuit_statement` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::should_panic_without_expect` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::significant_drop_in_scrutinee` | yes | 21 | 0 | 10 | 0 | 0 |
