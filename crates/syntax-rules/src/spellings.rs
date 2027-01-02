@@ -17,6 +17,10 @@ impl<'a> Spellings<'a> {
     }
 
     pub(crate) fn unique(&self, spelling: &str) -> bool {
+        self.unique_after(spelling, 0)
+    }
+
+    pub(crate) fn unique_after(&self, spelling: &str, ignored: usize) -> bool {
         let words = self.words.get_or_init(|| {
             // Include macro inputs, comments, and implicit format captures.
             let mut counts = HashMap::new();
@@ -25,28 +29,14 @@ impl<'a> Spellings<'a> {
                 .split(|c: char| !c.is_alphanumeric() && c != '_')
                 .filter(|w| !w.is_empty())
             {
-                *counts.entry(word).or_insert(0) += 1;
+                let count = counts.entry(word).or_insert(0usize);
+                *count = count.saturating_add(1);
             }
             counts
         });
-        words.get(spelling) == Some(&1)
-    }
-
-    pub(crate) fn unique_after(&self, spelling: &str, ignored: usize) -> bool {
-        self.words
-            .get_or_init(|| {
-                let mut counts = HashMap::new();
-                for word in self
-                    .text
-                    .split(|c: char| !c.is_alphanumeric() && c != '_')
-                    .filter(|w| !w.is_empty())
-                {
-                    *counts.entry(word).or_insert(0) += 1;
-                }
-                counts
-            })
+        words
             .get(spelling)
-            .is_some_and(|count| count.saturating_sub(ignored) == 1)
+            .is_some_and(|count| count.checked_sub(ignored) == Some(1))
     }
 
     pub(crate) fn identifier(&self, range: TextRange) -> Option<&str> {

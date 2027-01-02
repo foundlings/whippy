@@ -259,7 +259,7 @@ impl Active<'_> {
                 .facts
                 .unreferenced
                 .iter()
-                .any(|range| self.enabled(*range, &whippy_syntax_rules::dead_code::LINT))
+                .any(|(range, _)| self.enabled(*range, &whippy_syntax_rules::dead_code::LINT))
     }
 
     pub(crate) fn arithmetic(&self) -> bool {

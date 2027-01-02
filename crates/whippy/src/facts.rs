@@ -314,7 +314,7 @@ pub struct File {
     pub dormant_tuple_items: whippy_syntax_rules::dormant_tuple_items::Sites,
     pub regex_sites: Vec<whippy_syntax_rules::regex_pattern::Site>,
     pub dangling_sites: Vec<whippy_syntax_rules::manual_dangling_ptr::Site>,
-    pub unreferenced: Vec<TextRange>,
+    pub unreferenced: Vec<(TextRange, String)>,
     pub unused_locals: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
@@ -2249,7 +2249,22 @@ impl File {
             maybe_flow,
             flow_checks,
             matching,
-            unreferenced: functions.finish(&words),
+            unreferenced: functions
+                .finish(&words)
+                .into_iter()
+                .filter_map(|range| {
+                    let name = parsed
+                        .text
+                        .get(usize::from(range.start())..usize::from(range.end()))?;
+                    Some((
+                        range,
+                        format!(
+                            "function `{}` is never used",
+                            name.strip_prefix("r#").unwrap_or(name)
+                        ),
+                    ))
+                })
+                .collect(),
             booleans,
             eager_edits,
             doc_lazy_continuations,

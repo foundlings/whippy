@@ -43,7 +43,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "dead_code",
         status: Status::Partial {
-            gap: "Unreferenced private functions in self-contained ASCII roots, direct nested functions of entry points or exported functions, and written non-generic tuple structs with resolved cfg-disabled references and no active external uses. Private same-file inherent methods and selected builtin derives are supported. General reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
+            gap: "Unreferenced private functions in self-contained ASCII roots, direct nested functions of entry points or exported functions, and written non-generic tuple structs with resolved cfg-disabled references and no active external uses. Private same-file inherent methods and selected builtin derives are supported. Method call names alone do not count as free function references. General reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
         },
     },
     Lint {

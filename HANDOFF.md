@@ -2,6 +2,23 @@
 
 ## Current checkpoint
 
+### Direct map keys, call results and unused functions
+
+- #1666. `python3 scripts/check-map-key.py` compares messages, levels and
+  full ranges in both profiles through an import change and reversal.
+  The new case needs a standard HashMap<String, usize> parameter and a
+  string literal key. JSON values and arbitrary map types remain outside it.
+- #1667. `python3 scripts/check-call-local.py` checks name ranges and edits
+  against rustc and Clippy. Direct calls to sibling functions with a written
+  u8 return type are covered. A same-name method remains driver-only.
+- #1668. `python3 scripts/check-method-spelling.py` separates method calls
+  from private free function references and tests an independent expectation.
+  `python3 scripts/check-dead-functions.py` retains the module and macro controls.
+
+The ordinary UI index does not measure these examples directly. Run the
+three comparisons above alongside `python3 scripts/scan_ui.py --check`.
+Strict CLI Clippy debt remains open in #1661.
+
 ### Borrowed matches and workspace callbacks
 
 `python3 scripts/scan_ui.py --check` records 10,131 matches, 360 misses,

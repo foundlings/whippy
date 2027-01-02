@@ -2,6 +2,9 @@
 
 ## Direct Rust diagnostics and declared native inputs
 
+- [x] #1668, Qew `047ax8u9g`. Distinguish method spellings from free function references and report the unused name span.
+- [x] #1667, Qew `047awm64v`. Diagnose unused locals initialized by direct sibling function calls returning u8.
+- [x] #1666, Qew `047awkx63`. Resolve direct string keys on standard HashMap parameters and include indexing spans.
 - [x] #1662, Qew `047aweid0`. Verify separate disk graphs and reject equal totals with the wrong distribution.
 - [ ] #1661, Qew `047awczd9`. Clear strict CLI Clippy diagnostics without relaxing workspace policy.
 - [x] #1660, Qew `047avnd5b`. Match direct borrowed Option function calls and their edits.

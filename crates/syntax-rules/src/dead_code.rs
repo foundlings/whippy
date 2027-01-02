@@ -102,8 +102,8 @@ impl Functions {
         {
             *self = Self::Open;
         } else if ast::MethodCallExpr::can_cast(node.kind()) {
-            let Some(name) = ast::MethodCallExpr::cast(node.clone())
-                .and_then(|call| call.name_ref())
+            let Some(name) =
+                ast::MethodCallExpr::cast(node.clone()).and_then(|call| call.name_ref())
             else {
                 return;
             };
@@ -113,7 +113,7 @@ impl Functions {
                         candidates: Vec::new(),
                         methods: vec![name.syntax().text_range()],
                     }
-                }
+                },
                 Self::Local { methods, .. } => methods.push(name.syntax().text_range()),
                 Self::Open => {},
             }
@@ -126,7 +126,7 @@ impl Functions {
                         candidates: vec![range],
                         methods: Vec::new(),
                     }
-                }
+                },
                 Self::Local { candidates, .. } => candidates.push(range),
                 Self::Open => {},
             }
@@ -143,26 +143,22 @@ impl Functions {
             return Vec::new();
         };
         // Unicode normalization could make two different spellings the same identifier.
-        if !words.ascii() {
+        if candidates.is_empty() || !words.ascii() {
             return Vec::new();
         }
-        let method_counts = methods.into_iter().fold(
-            std::collections::HashMap::new(),
-            |mut counts, range| {
-                if let Some(name) = words.identifier(range) {
-                    *counts.entry(name).or_insert(0) += 1;
-                }
-                counts
-            },
-        );
+        let mut method_counts = std::collections::HashMap::new();
+        for range in methods {
+            if let Some(name) = words.identifier(range) {
+                let count = method_counts.entry(name).or_insert(0usize);
+                *count = count.saturating_add(1);
+            }
+        }
         candidates.retain(|range| {
-            words
-                .identifier(*range)
-                .is_some_and(|name| {
-                    name != "main"
-                        && !name.starts_with('_')
-                        && words.unique_after(name, method_counts.get(name).copied().unwrap_or(0))
-                })
+            words.identifier(*range).is_some_and(|name| {
+                name != "main"
+                    && !name.starts_with('_')
+                    && words.unique_after(name, method_counts.get(name).copied().unwrap_or(0))
+            })
         });
         candidates
     }
