@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Reference coverage and borrowed slices
+
+`python3 scripts/clippy_index.py --verify` attributes 10,827 locations. Two pattern equality outputs and one test placement output add 21. Excluding continuation notes from primary counts also recovers one no_effect_replace, 19 incompatible_msrv and 12 single_match_else locations.
+
+`python3 scripts/scan_ui.py --write` replayed 949 sources. All 10,048 earlier matches remain. The additional 53 expectations yielded 12 matches and 41 misses. The final 10,060 matches and 431 misses have zero extras, wrong levels or failed inputs. Configuration gaps increased from 559 to 564. Of the misses, 45 belong to untracked lints.
+
+- `python3 scripts/check-slice-next.py` covers three borrowed-slice exclusions and six exact edits on arrays, vectors and open-ended ranges. Two extras on the new pattern inputs were removed. Nonzero mutable range edits remain withheld because the pinned suggestion drops mutability.
+- `python3 -m unittest discover -s scripts` checks independent verification routes. Eight previously missing scripts now run in the combined gate. The default gate stays unchanged. The MSRV check stays scheduled alongside the newly indexed UI input.
+
 ### Const constructors and collection queries
 
 PRs #1587 and #1588 add three indexed matches.

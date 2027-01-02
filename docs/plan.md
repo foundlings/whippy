@@ -182,6 +182,9 @@
 - [x] #1577, PR #1584, Qew `047aemu81`. Preserve unsafe blocks in lazy Option edits.
 - [x] #1585, PR #1587, Qew `047afim7o`. Recognize const constructors moving one parameter.
 - [x] #1586, PR #1588, Qew `047afis65`. Replace immediate queries on collected Vec wrappers.
+- [x] #1589, Qew `047ag0o2j`. Attribute message-only annotations and skip continuation notes.
+- [x] #1590, Qew `047agb6b9`. Schedule eight independent checks in the combined gate.
+- [x] #1591, Qew `047aggag5`. Exclude borrowed slices and verify iterator edits.
 
 ## Result branches and floating-point expressions
 
