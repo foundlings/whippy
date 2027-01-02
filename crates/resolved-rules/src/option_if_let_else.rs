@@ -145,11 +145,12 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     };
     let then_value = lower_then(&then_branch, &binding.name)?;
     let list = else_branch.stmt_list()?;
-    if list.statements().next().is_some() {
-        return None;
-    }
     let fallback = list.tail_expr()?;
-    let lazy_fallback = if closed_expression(&fallback, &[]) {
+    let lazy_fallback = if let Some(block) = arithmetic_fallback_block(&else_branch) {
+        Some(format!("|| {}", block.syntax().text()))
+    } else if list.statements().next().is_some() {
+        return None;
+    } else if closed_expression(&fallback, &[]) {
         None
     } else {
         if !matches!(scrutinee, ast::Expr::PathExpr(_))
@@ -460,6 +461,59 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
     }
     let value = list.tail_expr()?;
     (closed_expression(&value, &[]) || vec_new_call(&value).is_some()).then_some(value)
+}
+
+fn arithmetic_fallback_block(block: &ast::BlockExpr) -> Option<ast::Expr> {
+    let list = block.stmt_list()?;
+    let mut statements = list.statements();
+    let ast::Stmt::LetStmt(local) = statements.next()? else {
+        return None;
+    };
+    if local.let_else().is_some() {
+        return None;
+    }
+    let ast::Pat::IdentPat(pattern) = local.pat()? else {
+        return None;
+    };
+    if pattern.mut_token().is_none()
+        || pattern.ref_token().is_some()
+        || pattern.pat().is_some()
+    {
+        return None;
+    }
+    let name = pattern.name()?.text().to_string();
+    let initial = local.initializer()?;
+    if !matches!(&initial, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_))) {
+        return None;
+    }
+    let locals = [name.clone()];
+    let mut assignment_count = 0;
+    for statement in statements {
+        let ast::Stmt::ExprStmt(expression_statement) = statement else {
+            return None;
+        };
+        let expression = expression_statement.expr()?;
+        let ast::Expr::BinExpr(binary) = &expression else {
+            return None;
+        };
+        if !matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
+            || !binary
+                .lhs()
+                .is_some_and(|left| local_place(&left, &locals) && left.syntax().text() == name)
+            || !binary
+                .rhs()
+                .is_some_and(|right| closed_expression(&right, &locals))
+        {
+            return None;
+        }
+        assignment_count += 1;
+    }
+    if assignment_count == 0 {
+        return None;
+    }
+    let tail = list.tail_expr()?;
+    (matches!(&tail, ast::Expr::PathExpr(path) if path.syntax().text() == name))
+        .then_some(tail)
 }
 
 fn local_zero_arg_fallback(expression: &ast::IfExpr, fallback: &ast::Expr) -> Option<String> {
