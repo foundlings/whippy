@@ -121,6 +121,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::TransmuteLayout
                 | Want::GenericErrorLarge
                 | Want::MacroFloatWidth
+                | Want::StrCloneInto
+                | Want::AsyncDebugMut
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

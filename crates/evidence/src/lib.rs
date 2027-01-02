@@ -339,6 +339,10 @@ pub enum Want {
     GenericErrorLarge,
     /// Resolved float width for a supported standard macro argument.
     MacroFloatWidth,
+    /// Standard str assignment to a separate String destination.
+    StrCloneInto,
+    /// Private async parameter with at most a standard debug print use.
+    AsyncDebugMut,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

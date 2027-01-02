@@ -129,6 +129,8 @@
 - [x] #1471, PR #1473, Qew `0479qur2u`. Check transmutes between unordered structs.
 - [x] #1474, PR #1476, Qew `0479rom2m`. Check generic error size bounds.
 - [x] #1475, PR #1477, Qew `0479rot9f`. Check decimal precision in standard macros.
+- [x] #1478, PR #1480, Qew `0479sh6gp`. Check str clone_into suggestions.
+- [x] #1479, PR #1481, Qew `0479shegu`. Check mutable references in async debug prints.
 
 ## Result branches and floating-point expressions
 

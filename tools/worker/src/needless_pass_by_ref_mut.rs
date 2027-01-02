@@ -61,7 +61,7 @@ fn shared_method(sema: &Sema<'_>, path: &ast::PathExpr) -> Result<bool, Reason> 
         .is_some_and(|receiver| receiver.access(sema.db) == Access::Shared))
 }
 
-fn function_item_used(
+pub(crate) fn function_item_used(
     sema: &Sema<'_>,
     source: &SourceFile,
     function: ModuleDef,
@@ -100,7 +100,7 @@ fn function_item_used(
     Ok(false)
 }
 
-fn function_used_outside_source(
+pub(crate) fn function_used_outside_source(
     sema: &Sema<'_>,
     source: &SourceFile,
     function: ra_ap_hir::Function,

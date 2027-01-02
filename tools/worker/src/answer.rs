@@ -323,6 +323,8 @@ pub fn answer(
         Want::TransmuteLayout => crate::transmute_undefined_repr::of(sema, source, ask.span),
         Want::GenericErrorLarge => crate::generic_result_error::of(sema, source, ask.span),
         Want::MacroFloatWidth => crate::macro_precision::of(sema, source, ask.span),
+        Want::StrCloneInto => crate::str_clone_into::of(sema, source, ask.span),
+        Want::AsyncDebugMut => crate::async_debug_mut::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

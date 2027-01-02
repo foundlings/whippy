@@ -64,6 +64,8 @@ pub struct File {
     pub guard_lifetimes: Vec<whippy_resolved_rules::significant_drop_tightening::Site>,
     pub transmute_layouts: Vec<whippy_resolved_rules::transmute_undefined_repr::Site>,
     pub macro_decimals: Vec<whippy_resolved_rules::macro_precision::Site>,
+    pub str_clone_into: Vec<whippy_resolved_rules::str_clone_into::Site>,
+    pub async_debug_mut: Vec<whippy_resolved_rules::async_debug_mut::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -444,6 +446,8 @@ impl Extract for File {
         let mut guard_lifetimes = Vec::new();
         let mut transmute_layouts = Vec::new();
         let mut macro_decimals = Vec::new();
+        let mut str_clone_into = Vec::new();
+        let mut async_debug_mut = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1093,6 +1097,8 @@ impl Extract for File {
                     guard_lifetimes.extend(whippy_resolved_rules::significant_drop_tightening::Site::lower(node));
                     transmute_layouts.extend(whippy_resolved_rules::transmute_undefined_repr::Site::lower(node));
                     macro_decimals.extend(whippy_resolved_rules::macro_precision::Site::lower(node,&mut float_errors));
+                    str_clone_into.extend(whippy_resolved_rules::str_clone_into::Site::lower(node));
+                    async_debug_mut.extend(whippy_resolved_rules::async_debug_mut::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2175,6 +2181,8 @@ impl Extract for File {
             guard_lifetimes,
             transmute_layouts,
             macro_decimals,
+            str_clone_into,
+            async_debug_mut,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

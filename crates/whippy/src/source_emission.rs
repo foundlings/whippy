@@ -2740,6 +2740,35 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.str_clone_into {
+                if item.includes(site.range)
+                    && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.async_debug_mut {
+                if item.includes(site.range)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)
@@ -3384,6 +3413,17 @@ fn emit<'a>(
     let primary_ranges = match &site {
         Site::Source(_)
             if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
+        Site::UnspecifiedEditAt(..)
+            if candidate.lint.name == whippy_resolved_rules::assigning_clones::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
+        Site::UnspecifiedEditAt(..)
+            if candidate.lint.name
+                == whippy_resolved_rules::needless_pass_by_ref_mut::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
