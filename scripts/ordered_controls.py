@@ -7,10 +7,10 @@ from project_edits import scan_groups
 from rule_controls import Finding, check, driver, edits, locations, package, require
 
 
-def compare(folder, root, lint, source, lines, *, companions, applicability):
+def compare(folder, root, lint, source, lines, *, companions, applicability, test_target=None):
     names = {lint}
     spans, fixes = Counter(), Counter()
-    expected = driver(folder, source, names, paired_primary=(lint, Counter()),
+    expected = driver(folder, source, names, test_target=test_target, paired_primary=(lint, Counter()),
                       companion_count=companions, ordered_ranges=spans, suggestions=fixes)
     require("pinned finding lines", Counter(lines),
             Counter(site.line for site in locations(expected).elements()))
@@ -38,12 +38,17 @@ def compare(folder, root, lint, source, lines, *, companions, applicability):
     return report
 
 
-def reversal(lint, source, lines, changed, remaining=(), *, companions=0, applicability=None):
+def reversal(lint, source, lines, changed, remaining=(), *, companions=0, applicability=None, test=False):
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
+        target = "main.rs" if test else None
+        if test:
+            compare(folder, root, lint, source, (), companions=companions, applicability=None)
+            manifest = root / "Cargo.toml"
+            manifest.write_text(manifest.read_text().replace("[[bin]]", "[[test]]").replace("test=false", "test=true"))
         original = compare(folder, root, lint, source, lines, companions=companions,
-                           applicability=applicability)
+                           applicability=applicability, test_target=target)
         after = compare(folder, root, lint, changed, remaining, companions=companions,
-                        applicability=applicability)
+                        applicability=applicability, test_target=target)
         edits(root, (source, original), (changed, after), clippy=True)
