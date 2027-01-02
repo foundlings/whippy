@@ -141,6 +141,8 @@
 - [x] #1495, PR #1497, Qew `0479w5i84`. Check nested breaks in labelled values.
 - [x] #1498, PR #1500, Qew `0479xce7t`. Check const eligibility for extern functions.
 - [x] #1499, PR #1501, Qew `0479xcn2z`. Check const eligibility for inherent constructors.
+- [x] #1502, PR #1504, Qew `0479y0425`. Check unused parameters in range maps.
+- [x] #1503, PR #1505, Qew `0479y0c0g`. Check repeated bounds across declarations.
 
 ## Result branches and floating-point expressions
 

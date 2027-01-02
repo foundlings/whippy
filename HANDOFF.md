@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Range maps and repeated trait bounds
+
+PRs #1504 and #1505 add sixteen indexed matches. The unused range parameter in `ui/suspicious_map.rs` now fulfills its expectation, leaving 564 coverage gaps.
+`python3 scripts/scan_ui.py --verify` checks 9,957 matches, 481 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-dynamic-range-map.py` checks dynamic upper bounds and multipart review edits.
+- `python3 scripts/check-cross-list-bounds.py` checks inline bounds and repeated supertraits.
+
+General closure capture analysis, eager edits and complex projections remain outside the verified coverage.
+
 ### Const suggestions for extern functions and constructors
 
 PRs #1500 and #1501 add eleven indexed matches.
