@@ -3,7 +3,7 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile};
 fn findings(source: &str) -> Vec<(std::ops::Range<usize>, String)> {
     let file = SourceFile::parse(source, Edition::Edition2024);
     assert!(file.errors().is_empty());
-    let mut bindings = super::super::shadow_binding::Bindings::default();
+    let mut bindings = super::Bindings::default();
     file.tree()
         .syntax()
         .descendants()
