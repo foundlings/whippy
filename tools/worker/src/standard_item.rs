@@ -1,6 +1,6 @@
 use crate::{answer::node, definition, extraction::Sema};
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, MacroKind, ModuleDef, PathResolution};
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList, ast::HasGenericArgs};
 use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span, StandardItem};
 
 pub fn of(
@@ -137,6 +137,37 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
         ),
+        StandardItem::IntegerSizeOf => {
+            let is_standard = matches!(
+                resolved,
+                Some(definition @ ModuleDef::Function(_))
+                    if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
+            );
+            if !is_standard {
+                return Ok(Answer::Holds(false));
+            }
+            let path = node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
+            let segment = path
+                .path()
+                .and_then(|path| path.segment())
+                .ok_or(Reason::NoNode)?;
+            let arguments = segment
+                .generic_arg_list()
+                .ok_or(Reason::NoNode)?
+                .generic_args();
+            let mut arguments = arguments;
+            let Some(ast::GenericArg::TypeArg(argument)) = arguments.next() else {
+                return Ok(Answer::Holds(false));
+            };
+            if arguments.next().is_some() {
+                return Ok(Answer::Holds(false));
+            }
+            let written = argument.ty().ok_or(Reason::NoNode)?;
+            let Some(resolved_type) = sema.resolve_type(&written) else {
+                return Err(Reason::UnknownType);
+            };
+            resolved_type.is_int_or_uint()
+        },
         StandardItem::BuildHasherMethod => matches!(
             resolved,
             Some(ModuleDef::Function(function))
