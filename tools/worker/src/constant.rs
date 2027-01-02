@@ -125,6 +125,26 @@ pub(crate) fn initializer(
 }
 
 pub fn of(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, Reason> {
+    // Only the complete length expression inherits the array's evaluated size.
+    if let Expr::CallExpr(call) = expr
+        && matches!(call.expr(), Some(Expr::PathExpr(_)))
+        && let Some(arg) = expr.syntax().ancestors().skip(1)
+            .skip_while(|node| ast::ParenExpr::can_cast(node.kind()))
+            .next().and_then(ast::ConstArg::cast)
+        && let Some(array) = arg.syntax().parent().and_then(ast::ArrayType::cast)
+    {
+        let parent = array.syntax().parent().ok_or(Reason::NoNode)?;
+        let field = if let Some(record) = ast::RecordField::cast(parent.clone()) {
+            sema.to_def(&record)
+        } else {
+            let tuple = ast::TupleField::cast(parent).ok_or(Reason::NoNode)?;
+            sema.to_def(&tuple)
+        }.ok_or(Reason::Unresolved)?;
+        let (_, length) = field.ty(sema.db).as_array(sema.db)
+            .ok_or(Reason::UnknownConstValue)?;
+        return i128::try_from(length).map(Constant::Integer)
+            .map_err(|_| Reason::UnknownConstValue);
+    }
     value(sema, expr, 16, Reading::Operand)
 }
 

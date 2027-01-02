@@ -80,7 +80,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Length> {
     {
         return Some(Length::Literal(candidate(range)));
     }
-    if !matches!(length, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_)) {
+    let direct_call = matches!(&length, ast::Expr::CallExpr(call)
+        if matches!(call.expr(), Some(ast::Expr::PathExpr(_))));
+    if !direct_call && !matches!(length, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_)) {
         return None;
     }
     let length = length.syntax().text_range();
