@@ -160,21 +160,22 @@ fn suggests_const_for_single_primitive_mutable_integer_updates_at_msrv_183() {
         "fn add(value: &mut i32) { *value += 2; }\nfn subtract(value: &mut u64) { *value -= 1u64; }\n#[clippy::msrv = \"1.82\"] fn old(value: &mut i32) { *value += 1; }\n#[clippy::msrv = \"1.83\"] fn current(value: &mut i32) { *value -= 1; }",
     );
     assert_eq!(found.len(), 3);
-    assert!(found[0].edit(None, Some((1, 82))).is_none());
+    let [add, subtract, current] = found.as_slice() else {
+        return;
+    };
+    assert!(add.edit(None, Some((1, 82))).is_none());
     assert_eq!(
-        found[0]
+        add.edit(None, Some((1, 83))).map(|edit| edit.replacement),
+        Some("const ".to_owned())
+    );
+    assert_eq!(
+        subtract
             .edit(None, Some((1, 83)))
             .map(|edit| edit.replacement),
         Some("const ".to_owned())
     );
     assert_eq!(
-        found[1]
-            .edit(None, Some((1, 83)))
-            .map(|edit| edit.replacement),
-        Some("const ".to_owned())
-    );
-    assert_eq!(
-        found[2]
+        current
             .edit(None, Some((1, 82)))
             .map(|edit| edit.replacement),
         Some("const ".to_owned())

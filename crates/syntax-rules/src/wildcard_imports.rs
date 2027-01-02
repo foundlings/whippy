@@ -301,12 +301,9 @@ fn local_leaf(
     tree.star_token()?;
     let path = tree.path()?;
     let name = path.segment()?.name_ref()?;
-    if name.text().contains("prelude")
-        || tree
-            .syntax()
-            .descendants_with_tokens()
-            .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
-    {
+    // The replacement uses the module path. Trivia between the final
+    // separator and the star belongs to the replaced range.
+    if name.text().contains("prelude") {
         return None;
     }
     if nested {
