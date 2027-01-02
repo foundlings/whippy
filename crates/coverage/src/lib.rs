@@ -1615,7 +1615,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::float_cmp_const",
         status: Status::Partial {
-            gap: "Scalar equality and inequality with named literal float constants. Arrays, assertion macros and computed constants remain incomplete",
+            gap: "Named literal floats in strict comparisons and direct core assert_eq and assert_ne calls, plus selected named float array pairs. Debug assertion spans, computed constants and repeated arrays remain incomplete",
         },
     },
     Lint {

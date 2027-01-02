@@ -1389,6 +1389,8 @@ pub enum FloatConstValue {
     Zero,
     Infinite,
     NonzeroFinite,
+    NonzeroF32Array(usize),
+    NonzeroF64Array(usize),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
