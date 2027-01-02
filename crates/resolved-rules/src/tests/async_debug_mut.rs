@@ -34,9 +34,24 @@ fn lowers_async_mutable_parameters_and_emits_mut_removal() {
 }
 
 #[test]
+fn lowers_awaited_async_mutations_for_both_integer_widths() {
+    let source = SourceFile::parse(
+        "async fn update(a: &mut i32, b: &mut u32) { async { *b += 1; }.await; }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+}
+
+#[test]
 fn rejects_non_async_functions_and_multiple_statements() {
     let source = SourceFile::parse(
-        "fn sync(x: &mut i32) { println!(\"{:?}\", x); } async fn change(x: &mut i32) { println!(\"{:?}\", x); *x += 1; }",
+        "fn sync(x: &mut i32) { async { *x += 1; }.await; } async fn change(x: &mut i32) { async { *x += 1; }.await; let y = 2; } async fn indirect(x: &mut i32) { async { x += 1; }.await; }",
         Edition::CURRENT,
     )
     .tree();

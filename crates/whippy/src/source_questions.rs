@@ -2589,6 +2589,15 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.boxed_clones
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+                })
+                .map(|site| site.question()),
+        );
+        questions.extend(
             file.implicit_hashers
                 .iter()
                 .filter(|site| {

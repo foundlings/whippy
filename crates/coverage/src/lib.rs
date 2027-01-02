@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assigning_clones",
         status: Status::Partial {
-            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, macros, test functions and Clone fixes are unchecked",
+            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Offers clone_from for a mutable Box parameter and an owned source parameter. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, macros, test functions and other Clone fixes are unchecked",
         },
     },
     Lint {
@@ -3049,7 +3049,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_pass_by_ref_mut",
         status: Status::Partial {
-            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Private async i32 references with a single standard debug print statement support mut removal. Other used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, other async code, trait methods, receivers and other fixes remain unchecked",
+            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Private async i32 references with a single standard debug print statement support mut removal. Unused mutable i32 and u32 references in private async functions with one directly awaited mutation block also support removal. Other used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, other async code, trait methods, receivers and other fixes remain unchecked",
         },
     },
     Lint {

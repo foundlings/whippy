@@ -2995,6 +2995,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.boxed_clones {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.str_clone_into {
                 if item.includes(site.range)
                     && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
