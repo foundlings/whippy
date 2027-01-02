@@ -1837,7 +1837,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::indexing_slicing",
         status: Status::Partial {
-            gap: "Direct array, slice, Vec and local types with inherent get returning Option. String literal keys on standard HashMap<String, usize> parameters. Other map types and key expressions remain unchecked. Honors written const and test exemptions and conventional tests/ roots. External test module inheritance, generated access, custom external types and fixes are unchecked",
+            gap: "Direct array, slice, Vec and local types with inherent get returning Option. String literal keys on owned or explicitly dereferenced standard HashMap<String, usize> parameters. Implicitly borrowed map receivers stay quiet. Other map types and key expressions remain unchecked. Honors written const and test exemptions and conventional tests/ roots. External test module inheritance, generated access, custom external types and fixes are unchecked",
         },
     },
     Lint {

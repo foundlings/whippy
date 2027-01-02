@@ -69,6 +69,8 @@ fn map_keys_require_a_string_literal_and_worker_evidence() {
         let _ = map[r#"raw"#];
         let _ = map[r#type];
         let _ = map["key".trim()];
+        let _ = (*map)["notices"];
+        let _ = (*map)[r#type];
     }"##;
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let results: Vec<_> = tree
@@ -90,5 +92,5 @@ fn map_keys_require_a_string_literal_and_worker_evidence() {
             access.check(&facts).is_some()
         })
         .collect();
-    assert_eq!(results, [true, false, false]);
+    assert_eq!(results, [true, false, false, true, false]);
 }
