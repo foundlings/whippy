@@ -236,6 +236,31 @@ fn indirect(
     let Some(ast::Pat::IdentPat(binding)) = statement.pat() else {
         return Ok(false);
     };
+    // Relocating evaluation into a loop condition or across a second
+    // collection requires a shared standard iterator, not a custom iter().
+    if let Some(next) = statement.syntax().next_sibling()
+        && (ast::ForExpr::can_cast(next.kind())
+            || ast::WhileExpr::can_cast(next.kind())
+            || ast::LetStmt::can_cast(next.kind()))
+    {
+        let ast::Expr::MethodCallExpr(method) = iterator else {
+            return Ok(false);
+        };
+        let base = if method.name_ref().is_some_and(|name| name.text() == "map") {
+            if !standard_consumer(sema, method) {
+                return Ok(false);
+            }
+            let Some(ast::Expr::MethodCallExpr(iter)) = method.receiver() else {
+                return Ok(false);
+            };
+            iter
+        } else {
+            method.clone()
+        };
+        if !standard_consumer(sema, &base) {
+            return Ok(false);
+        }
+    }
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
     let Some(block) = statement
         .syntax()
