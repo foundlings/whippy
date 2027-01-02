@@ -4051,7 +4051,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::return_and_then",
         status: Status::Partial {
-            gap: "Written standard Option and Result and_then closures in direct return and tail positions, with a guard for reference payloads from receiver temporaries. Breaks, complex temporary ownership, generated calls and fixes are unchecked",
+            gap: "Written standard Option and Result and_then closures in direct return and tail positions, with a guard for reference payloads from receiver temporaries. Returned loop and labeled block breaks support edits for simple bindings with single-line expression bodies. Complex temporary ownership, generated calls and other edits remain unchecked",
         },
     },
     Lint {

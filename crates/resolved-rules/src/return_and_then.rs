@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasLoopBody;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Origin, Owner, Type, Want};
@@ -23,12 +24,22 @@ impl Site {
         if call.name_ref()?.text() != "and_then" || call.arg_list()?.args().count() != 1 {
             return None;
         }
-        let ast::Expr::ClosureExpr(_) = call.arg_list()?.args().next()? else {
+        let ast::Expr::ClosureExpr(closure) = call.arg_list()?.args().next()? else {
             return None;
         };
-        if !returned(&call) {
-            return None;
-        }
+        let break_replacement =
+            if let Some(jump) = call.syntax().parent().and_then(ast::BreakExpr::cast) {
+                let target = break_target(&jump)?;
+                if !returned(&target) {
+                    return None;
+                }
+                Some(replacement(&call, &closure, &jump)?)
+            } else {
+                if !returned(call.syntax()) {
+                    return None;
+                }
+                None
+            };
         let receiver = call.receiver()?;
         let temporary_owners = receiver
             .syntax()
@@ -44,8 +55,12 @@ impl Site {
             range: call.syntax().text_range(),
             receiver: receiver.syntax().text_range(),
             temporary_owners,
-            break_replacement: break_replacement(&call),
+            break_replacement,
         })
+    }
+
+    pub fn take_break_replacement(&mut self) -> Option<String> {
+        self.break_replacement.take()
     }
 
     #[must_use]
@@ -148,73 +163,15 @@ impl Site {
             )
         })
     }
-
-    #[must_use]
-    pub fn break_replacement(&self) -> Option<String> {
-        self.break_replacement.clone()
-    }
 }
 
-fn returned(call: &ast::MethodCallExpr) -> bool {
-    let range = call.syntax().text_range();
-    let mut current = call.syntax().clone();
+fn returned(node: &SyntaxNode) -> bool {
+    let range = node.text_range();
+    let mut current = node.clone();
     while let Some(parent) = current.parent() {
-        if let Some(jump) = ast::BreakExpr::cast(parent.clone()) {
-            let Some(target) = break_target(&jump) else {
-                return false;
-            };
-            return returned_from_target(&target);
-        }
-        if let Some(return_expr) = ast::ReturnExpr::cast(parent.clone()) {
-            return return_expr
-                .expr()
-                .is_some_and(|expression| expression.syntax().text_range().contains_range(range));
-        }
-        if let Some(statements) = ast::StmtList::cast(parent.clone()) {
-            if !statements
-                .tail_expr()
-                .is_some_and(|tail| tail.syntax().text_range().contains_range(range))
-            {
-                return false;
-            }
-        } else if let Some(arm) = ast::MatchArm::cast(parent.clone()) {
-            if !arm
-                .expr()
-                .is_some_and(|expression| expression.syntax().text_range().contains_range(range))
-            {
-                return false;
-            }
-        } else if let Some(branch) = ast::IfExpr::cast(parent.clone()) {
-            if !if_branch_contains(&branch, range) {
-                return false;
-            }
-        } else if let Some(matching) = ast::MatchExpr::cast(parent.clone()) {
-            if !matching.match_arm_list().is_some_and(|arms| {
-                arms.arms().any(|arm| {
-                    arm.expr().is_some_and(|expression| {
-                        expression.syntax().text_range().contains_range(range)
-                    })
-                })
-            }) {
-                return false;
-            }
-        } else if ast::Fn::can_cast(parent.kind()) || ast::ClosureExpr::can_cast(parent.kind()) {
-            return true;
-        } else if !ast::ParenExpr::can_cast(parent.kind())
-            && !ast::BlockExpr::can_cast(parent.kind())
-            && !ast::MatchArmList::can_cast(parent.kind())
-        {
+        if ast::BreakExpr::can_cast(parent.kind()) {
             return false;
         }
-        current = parent;
-    }
-    false
-}
-
-fn returned_from_target(target: &SyntaxNode) -> bool {
-    let range = target.text_range();
-    let mut current = target.clone();
-    while let Some(parent) = current.parent() {
         if let Some(return_expr) = ast::ReturnExpr::cast(parent.clone()) {
             return return_expr
                 .expr()
@@ -281,7 +238,7 @@ fn break_target(jump: &ast::BreakExpr) -> Option<SyntaxNode> {
         if let Some(label) = &label {
             if candidate
                 .and_then(|candidate| candidate.lifetime())
-                .is_some_and(|name| name.syntax().text() == label)
+                .is_some_and(|name| name.syntax().text() == label.as_str())
             {
                 return Some(node);
             }
@@ -292,43 +249,44 @@ fn break_target(jump: &ast::BreakExpr) -> Option<SyntaxNode> {
     None
 }
 
-fn break_replacement(call: &ast::MethodCallExpr) -> Option<String> {
-    let closure = call.arg_list()?.args().next()?;
-    let ast::Expr::ClosureExpr(closure) = closure else {
-        return None;
-    };
-    let body = closure.body()?.expr()?;
-    let text = body.syntax().text().to_string();
-    if matches!(body, ast::Expr::BlockExpr(_))
-        || text.contains('\n')
-        || !closure
-            .param_list()
-            .is_some_and(|params| params.params().count() == 1)
-        || direct_some_or_ok(&text)
+fn replacement(
+    call: &ast::MethodCallExpr,
+    closure: &ast::ClosureExpr,
+    jump: &ast::BreakExpr,
+) -> Option<String> {
+    let body = closure.body()?;
+    if let ast::Expr::CallExpr(inner) = &body
+        && let Some(ast::Expr::PathExpr(path)) = inner.expr()
+        && matches!(&*path.path()?.segment()?.name_ref()?.text(), "Some" | "Ok")
     {
         return None;
     }
-    let jump = call.syntax().ancestors().find_map(ast::BreakExpr::cast)?;
-    let source_node = jump.syntax().ancestors().last()?;
-    let source = source_node.text().to_string();
-    let offset = usize::from(jump.syntax().text_range().start());
-    let line_start = source.get(..offset)?.rfind('\n').map_or(0, |index| index + 1);
-    let base_indent: String = source
-        .get(line_start..offset)?
-        .chars()
-        .take_while(|character| matches!(character, ' ' | '\t'))
-        .collect();
-    let inner_indent = format!("{base_indent}    ");
-    let arg = closure.param_list()?.params().next()?.pat()?.syntax().text().to_string();
+    let mut params = closure.param_list()?.params();
+    let ast::Pat::IdentPat(binding) = params.next()?.pat()? else {
+        return None;
+    };
+    if params.next().is_some() || binding.pat().is_some() || matches!(body, ast::Expr::BlockExpr(_))
+    {
+        return None;
+    }
+    let text = body.syntax().text().to_string();
     let recv = call.receiver()?.syntax().text().to_string();
+    if text.contains('\n') || recv.contains('\n') {
+        return None;
+    }
+    let mut token = jump.syntax().first_token()?;
+    let mut base = String::new();
+    while let Some(previous) = token.prev_token() {
+        if let Some((_, line)) = previous.text().rsplit_once('\n') {
+            base = line.chars().take_while(|c| c.is_whitespace()).collect();
+            break;
+        }
+        token = previous;
+    }
+    let arg = binding.syntax().text();
     Some(format!(
-        "({{\n{inner_indent}let {arg} = {recv}?;\n{inner_indent}{text}\n{base_indent}}})"
+        "({{\n{base}    let {arg} = {recv}?;\n{base}    {text}\n{base}}})"
     ))
-}
-
-fn direct_some_or_ok(body: &str) -> bool {
-    let trimmed = body.trim_start();
-    trimmed.starts_with("Some(") || trimmed.starts_with("Ok(")
 }
 
 fn if_branch_contains(branch: &ast::IfExpr, range: TextRange) -> bool {

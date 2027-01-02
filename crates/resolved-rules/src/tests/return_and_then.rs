@@ -45,15 +45,17 @@ fn follows_break_values_only_when_their_target_is_returned() {
 
 #[test]
 fn break_replacement_uses_clippy_blockification_and_indentation() -> Result<(), &'static str> {
-    let site = sites(
+    let mut site = sites(
         "fn f(x: Option<u8>) -> Option<u8> {\n    loop {\n        break x.and_then(|n| if n > 0 { Some(n + 1) } else { None });\n    }\n}",
     )
     .into_iter()
     .next()
     .ok_or("missing break site")?;
     assert_eq!(
-        site.break_replacement().as_deref(),
-        Some("({\n            let n = x?;\n            if n > 0 { Some(n + 1) } else { None }\n        })")
+        site.take_break_replacement().as_deref(),
+        Some(
+            "({\n            let n = x?;\n            if n > 0 { Some(n + 1) } else { None }\n        })"
+        )
     );
     Ok(())
 }
