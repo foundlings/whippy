@@ -1,5 +1,6 @@
 //! A served process pins one set of native rules and options. File rules
 //! observe only the relative path, edition-keyed source and derived facts.
+mod syntax;
 use std::{collections::HashMap, io::Write, path::Path, rc::Rc};
 use whippy_levels::{Level, Lint};
 use whippy_lint_api::Finding;
