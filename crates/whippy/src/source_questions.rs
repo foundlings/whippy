@@ -2567,6 +2567,22 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.get_unwrap
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::get_unwrap::LINT)
+                })
+                .flat_map(|site| site.questions()),
+        );
+        questions.extend(
+            file.ref_option
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::ref_option::LINT)
+                })
+                .flat_map(|site| site.questions()),
+        );
+        questions.extend(
             file.implicit_hashers
                 .iter()
                 .filter(|site| {

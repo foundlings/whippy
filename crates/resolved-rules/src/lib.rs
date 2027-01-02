@@ -212,6 +212,7 @@ pub mod disallowed_fields;
 pub mod await_holding_invalid_type;
 pub mod missing_enforced_import_renames;
 pub mod option_option;
+pub mod ref_option;
 pub mod ref_option_ref;
 pub mod ref_as_ptr;
 pub mod unnecessary_box_returns;

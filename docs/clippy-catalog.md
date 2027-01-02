@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 798 partial, 0 unsupported and 34 untracked.
+Of 832 driver lints, 0 are exact, 800 partial, 0 unsupported and 32 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -213,7 +213,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::future_not_send` | allow | clippy::nursery | untracked |
 | `clippy::get_first` | warn | clippy::default, clippy::style | partial |
 | `clippy::get_last_with_len` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::get_unwrap` | allow | clippy::restriction | untracked |
+| `clippy::get_unwrap` | allow | clippy::restriction | partial |
 | `clippy::host_endian_bytes` | allow | clippy::restriction | partial |
 | `clippy::identity_op` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::if_let_mutex` | deny | clippy::correctness, clippy::default | partial |
@@ -600,7 +600,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::redundant_type_annotations` | allow | clippy::restriction | partial |
 | `clippy::ref_as_ptr` | allow | clippy::pedantic | partial |
 | `clippy::ref_binding_to_reference` | allow | clippy::pedantic | partial |
-| `clippy::ref_option` | allow | clippy::pedantic | untracked |
+| `clippy::ref_option` | allow | clippy::pedantic | partial |
 | `clippy::ref_option_ref` | allow | clippy::pedantic | partial |
 | `clippy::ref_patterns` | allow | clippy::restriction | partial |
 | `clippy::regex_creation_in_loops` | warn | clippy::default, clippy::perf | partial |

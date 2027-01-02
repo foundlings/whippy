@@ -59,6 +59,8 @@ pub struct File {
     pub mixed_accesses: Vec<whippy_resolved_rules::mixed_read_write_in_expression::Site>,
     pub guard_scalars: Vec<whippy_resolved_rules::significant_drop_in_scrutinee::Site>,
     pub empty_referents: Vec<whippy_resolved_rules::uninhabited_references::Site>,
+    pub get_unwrap: Vec<whippy_resolved_rules::get_unwrap::Site>,
+    pub ref_option: Vec<whippy_resolved_rules::ref_option::Site>,
     pub implicit_hashers: Vec<whippy_resolved_rules::implicit_hasher::Site>,
     pub debug_fields: Vec<whippy_resolved_rules::missing_fields_in_debug::Site>,
     pub guard_lifetimes: Vec<whippy_resolved_rules::significant_drop_tightening::Site>,
@@ -447,6 +449,8 @@ impl Extract for File {
         let mut mixed_accesses = Vec::new();
         let mut guard_scalars = Vec::new();
         let mut empty_referents = Vec::new();
+        let mut get_unwrap = Vec::new();
+        let mut ref_option = Vec::new();
         let mut implicit_hashers = Vec::new();
         let mut debug_fields = Vec::new();
         let mut guard_lifetimes = Vec::new();
@@ -1148,6 +1152,8 @@ impl Extract for File {
                     mixed_accesses.extend(whippy_resolved_rules::mixed_read_write_in_expression::Site::lower(node));
                     guard_scalars.extend(whippy_resolved_rules::significant_drop_in_scrutinee::Site::lower(node));
                     empty_referents.extend(whippy_resolved_rules::uninhabited_references::Site::lower(node));
+                    get_unwrap.extend(whippy_resolved_rules::get_unwrap::Site::lower(node));
+                    ref_option.extend(whippy_resolved_rules::ref_option::Site::lower(node));
                     implicit_hashers.extend(whippy_resolved_rules::implicit_hasher::Site::lower(node));
                     debug_fields.extend(whippy_resolved_rules::missing_fields_in_debug::Site::lower(node));
                     guard_lifetimes.extend(whippy_resolved_rules::significant_drop_tightening::Site::lower(node));
@@ -2250,6 +2256,8 @@ impl Extract for File {
             mixed_accesses,
             guard_scalars,
             empty_referents,
+            get_unwrap,
+            ref_option,
             implicit_hashers,
             debug_fields,
             guard_lifetimes,

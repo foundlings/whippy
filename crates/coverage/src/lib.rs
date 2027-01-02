@@ -1703,6 +1703,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::get_unwrap",
+        status: Status::Partial {
+            gap: "Written get and get_mut followed by unwrap on slice or Vec paths. Maps, deques, complex receivers and generated calls remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::identity_op",
         status: Status::Partial {
             gap: "Written primitive integer arithmetic and bitwise identities with direct operands, including multiplication-by-one edits retaining resolved constant paths. Expanded operators, target-dependent limits and other fixes remain incomplete",
@@ -3938,6 +3944,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ref_as_ptr",
         status: Status::Partial {
             gap: "Written borrows and named references cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Aliases, generated code, no_std fixes and borrow_as_ptr findings remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::ref_option",
+        status: Status::Partial {
+            gap: "Single written borrowed Option parameter or return in private free functions. Aliases, exported signatures, multiple edits, closures and trait items remain unchecked",
         },
     },
     Lint {
