@@ -36,6 +36,7 @@ def main():
         assert sorted(row["code"] for row in rows) == list(RULES), report["diagnostics"]
         assert len({row["message"] for row in rows}) == 1, rows
         assert all(token in rows[0]["message"] for token in ('"i32"', '"abs"')), rows
+        failures(folder, root, manifest)
         revisions(folder, manifest)
 
 
@@ -86,6 +87,35 @@ def revisions(folder, manifest):
             child.stdin.close()
             child.wait(timeout=180)
     assert not (root / "target").exists()
+
+
+def failures(folder, root, manifest):
+    from edit_observations import response
+    source = root / "main.rs"
+    metrics = folder / "failure.jsonl"
+    args = [BINARY, root, "--message-format=json", "--plugin-manifest", manifest, "--serve"]
+    env = dict(os.environ, WHIPPY_CACHE_DIR="", WHIPPY_PLUGIN_METRICS=str(metrics))
+    cases = [
+        ("fn main() { let value = 2_i32; value.abs(); return; }", "cancelled"),
+        ("fn main() { opaque!(); }", "Unsupported"),
+        ("fn main() { let value = 2_i32; value.unresolved(); }", "unavailable"),
+    ]
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as child:
+        try:
+            for text, reason in cases:
+                source.write_text(text)
+                for _ in range(2):
+                    child.stdin.write(b"scan\n")
+                    child.stdin.flush()
+                    report = json.loads(response(child.stdout, 180))
+                    gaps = [g for g in report["configuration_gaps"] if g["kind"] == "native_lint"]
+                    assert report["outcome"] == "incomplete", (reason, report["outcome"], gaps)
+                    assert len(gaps) == 1 and reason in gaps[0]["message"], (reason, gaps)
+                    assert not any(d["code"] in RULES for d in report["diagnostics"])
+                    assert json.loads(metrics.read_text().splitlines()[-1])["callbacks"] == 0
+        finally:
+            child.stdin.close()
+            child.wait(timeout=180)
 
 
 if __name__ == "__main__":
