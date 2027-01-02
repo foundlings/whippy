@@ -724,6 +724,7 @@ pub(crate) fn append<'a>(
                 {
                     let location = if candidate.lint.name
                         == whippy_resolved_rules::explicit_into_iter_loop::LINT.name
+                        || candidate.lint.name == whippy_resolved_rules::iter_next_slice::LINT.name
                     {
                         Site::ChangesWithPrimarySpans {
                             spans: std::slice::from_ref(&candidate.range),

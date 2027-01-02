@@ -60,6 +60,14 @@ impl Site {
         )
     }
 
+    pub(crate) fn with_direct_edit(mut self, replacement: String) -> Self {
+        self.edit = Some(crate::SourceEdit {
+            range: self.range,
+            replacement,
+        });
+        self
+    }
+
     pub(crate) fn with_edits(
         mut self,
         edit: crate::SourceEdit,
@@ -105,7 +113,13 @@ impl Site {
                 .iter()
                 .find_map(|(candidate, edit)| (*candidate == *adjustment).then_some(edit));
         }
-        let proof = self.edit_proof?;
+        let Some(proof) = self.edit_proof else {
+            let question = self.question();
+            return self
+                .edit
+                .as_ref()
+                .filter(|_| facts.holds(question.span, question.want));
+        };
         if !facts.holds(proof.span, proof.want) {
             return None;
         }

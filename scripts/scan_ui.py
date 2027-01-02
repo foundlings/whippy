@@ -24,7 +24,7 @@ def references():
     rows = load_index()
     validate(rows)
     sites = [s for r in rows if r.path.startswith("ui/") for s in r.sites]
-    if (len(sites), len({s.path for s in sites}), len({s.lint for s in sites})) != (10438, 943, 749):
+    if (len(sites), len({s.path for s in sites}), len({s.lint for s in sites})) != (10491, 949, 752):
         raise ValueError("expected the complete ordinary indexed UI set")
     return sites
 
