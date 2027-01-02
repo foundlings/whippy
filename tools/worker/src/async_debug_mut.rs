@@ -1,4 +1,4 @@
-//! Prove narrow debug and awaited-block uses of a mutable primitive reference.
+//! Check mutable parameters and receivers in empty or narrowly recognized async bodies.
 use ra_ap_hir::{ModuleDef, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasVisibility};
@@ -7,25 +7,34 @@ use whippy_evidence::{Answer, Reason, Span};
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    let binding = crate::answer::node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
-    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let (binding, local) = if let Some(receiver) =
+        crate::answer::node::<ast::SelfParam>(source, span)
+    {
+        let local = sema.to_def(&receiver).ok_or(Reason::Unresolved)?;
+        (receiver.syntax().clone(), local)
+    } else {
+        let parameter = crate::answer::node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
+        let local = sema.to_def(&parameter).ok_or(Reason::Unresolved)?;
+        (parameter.syntax().clone(), local)
+    };
+    let receiver = ast::SelfParam::can_cast(binding.kind());
     let ty = local.ty(sema.db);
     let Some(inner) = ty.as_reference_inner() else {
         return Ok(Answer::Holds(false));
     };
     if !ty.is_mutable_reference()
-        || !inner
-            .as_builtin()
-            .is_some_and(|builtin| matches!(builtin.name().as_str(), "i32" | "u32"))
+        || !receiver
+            && !inner
+                .as_builtin()
+                .is_some_and(|builtin| matches!(builtin.name().as_str(), "i32" | "u32"))
     {
         return Ok(Answer::Holds(false));
     }
     let function = binding
-        .syntax()
         .ancestors()
         .find_map(ast::Fn::cast)
         .ok_or(Reason::NoNode)?;
-    if function.async_token().is_none()
+    if (!receiver && function.async_token().is_none())
         || function.visibility().is_some()
         || function.unsafe_token().is_some()
     {
@@ -43,6 +52,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let body = function.body().ok_or(Reason::NoNode)?;
     if body.tail_expr().is_some() {
         return Ok(Answer::Holds(false));
+    }
+    if function.async_token().is_none() {
+        let list = body.stmt_list().ok_or(Reason::NoNode)?;
+        return Ok(Answer::Holds(list.statements().next().is_none()));
     }
     let mut statements = body
         .stmt_list()
@@ -118,13 +131,16 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         {
             return Ok(Answer::Holds(false));
         }
-        let Some(ast::Expr::PrefixExpr(prefix)) = assignment.lhs() else {
-            return Ok(Answer::Holds(false));
+        let base = match assignment.lhs() {
+            Some(ast::Expr::PrefixExpr(prefix))
+                if prefix.op_kind() == Some(ast::UnaryOp::Deref) =>
+            {
+                prefix.expr()
+            },
+            Some(ast::Expr::FieldExpr(field)) => field.expr(),
+            _ => return Ok(Answer::Holds(false)),
         };
-        if prefix.op_kind() != Some(ast::UnaryOp::Deref) {
-            return Ok(Answer::Holds(false));
-        }
-        let Some(ast::Expr::PathExpr(path)) = prefix.expr() else {
+        let Some(ast::Expr::PathExpr(path)) = base else {
             return Ok(Answer::Holds(false));
         };
         let path = path.path().ok_or(Reason::NoNode)?;

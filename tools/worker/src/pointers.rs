@@ -920,6 +920,18 @@ fn standard_as_ptr_cast_mut(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result
 
 fn pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
     let operand = cast.expr().ok_or(Reason::NoNode)?;
+    if let Some(ast::Type::PtrType(target)) = cast.ty()
+        && matches!(target.ty(), Some(ast::Type::InferType(_)))
+        && let ast::Expr::MacroExpr(expression) = &operand
+    {
+        let call = expression.macro_call().ok_or(Reason::NoNode)?;
+        let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+        if !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+            || !matches!(item.name(sema.db).as_str(), "addr_of" | "addr_of_mut")
+        {
+            return Ok(false);
+        }
+    }
     // A cast target can give an unresolved operand an inferred type.
     if let ast::Expr::PathExpr(path) = &operand
         && sema

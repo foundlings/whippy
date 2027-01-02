@@ -1,5 +1,10 @@
 # Plan
 
+## Mutable receivers and inferred pointer casts
+
+- [x] #1691, Qew `047b1fq8k`. Separate receiver mutations from mutable argument writes.
+- [x] #1692, Qew `047b1fzap`. Resolve inferred raw pointer constness changes and edits.
+
 ## Moves, clone assignments and collection queries
 
 - [x] #1685, Qew `047b06y3j`. Follow break targets returning and_then values.

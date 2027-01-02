@@ -2,7 +2,22 @@
 
 ## Current checkpoint
 
-### Returned breaks and discarded collection operations
+### Mutable receivers and inferred pointer casts
+
+`python3 scripts/scan_ui.py --check` records 10,167 matches and 324 misses.
+The seven gains came with no losses, indexed extras, level differences or failed
+scans. The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1691. `python3 scripts/check-mut-receiver.py` checks unused receivers in
+  empty inherent methods and separates receiver and argument writes inside a
+  directly awaited block. The replay gained needless_pass_by_ref_mut.rs lines
+  43, 329, 332 twice and 341. General closure data flow remains open.
+- #1692. `python3 scripts/check-inferred-pointer.py` checks address macros and
+  cast chains with a primitive pointer annotation. It applies all three fixes
+  and compares served edits with clean scans. The replay gained
+  ptr_cast_constness.rs lines 101 and 107. Generic pointee edits remain open.
+
+### Earlier returned breaks and discarded collection operations
 
 `python3 scripts/scan_ui.py --check` records 10,160 matches and 331 misses.
 The six gains came with no losses, indexed extras, level differences or failed

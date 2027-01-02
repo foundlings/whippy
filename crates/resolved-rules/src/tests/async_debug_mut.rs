@@ -62,3 +62,63 @@ fn rejects_non_async_functions_and_multiple_statements() {
         .collect::<Vec<_>>();
     assert!(sites.is_empty());
 }
+
+#[test]
+fn lowers_empty_inherent_mutable_receiver() {
+    let source = SourceFile::parse(
+        "struct Record; impl Record { fn clear(&mut self) {} }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    let Some(site) = sites.first() else {
+        return;
+    };
+    assert_eq!(
+        source.syntax().text().slice(site.range).to_string(),
+        "&mut self"
+    );
+}
+
+#[test]
+fn lowers_async_inherent_receiver_and_sibling_parameters() {
+    let source = SourceFile::parse(
+        "struct Record { value: u32 } impl Record { async fn update(&mut self, used: &mut i32, unused: &mut u32) { async { *used += 1; }.await; } async fn update_field(&mut self, used: &mut i32, unused: &mut u32) { async { self.value += 1; *used += 1; }.await; } }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 6);
+    assert_eq!(
+        sites
+            .iter()
+            .map(|site| source.syntax().text().slice(site.range).to_string())
+            .filter(|written| written == "&mut self")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn excludes_trait_methods_from_receiver_cases() {
+    let source = SourceFile::parse(
+        "trait Record { fn clear(&mut self); } struct Item; impl Record for Item { fn clear(&mut self) {} }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert!(sites.is_empty());
+}

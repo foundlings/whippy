@@ -3049,7 +3049,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_pass_by_ref_mut",
         status: Status::Partial {
-            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Private async i32 references with a single standard debug print statement support mut removal. Unused mutable i32 and u32 references in private async functions with one directly awaited mutation block also support removal. Other used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, other async code, trait methods, receivers and other fixes remain unchecked",
+            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Private async i32 references with a single standard debug print statement support mut removal. Unused mutable i32 and u32 references in private async functions with one directly awaited mutation block also support removal. Empty private inherent methods and private async methods with a single directly awaited increment block support unused mutable receivers and unused mutable i32 or u32 arguments in the async block. Other used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, other async code, trait methods, other receiver uses and other fixes remain unchecked",
         },
     },
     Lint {
@@ -3745,7 +3745,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ptr_cast_constness",
         status: Status::Partial {
-            gap: "Explicit raw pointer casts with changed mutability, identical resolved pointees and MSRV checks. Selected standard null constructors support direct mutability edits for casts and methods. Macro expansions, inferred pointees and lifetime-bearing types remain incomplete",
+            gap: "Explicit raw pointer casts with changed mutability, identical resolved pointees and MSRV checks. Selected standard null constructors support direct mutability edits for casts and methods. Standard address macros and reference cast chains into explicitly typed primitive pointer locals support selected inferred pointee edits. Other macro expansions, inferred pointees and lifetime-bearing types remain incomplete",
         },
     },
     Lint {

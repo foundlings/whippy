@@ -17,7 +17,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     };
     if matches!(target.ty(), Some(ast::Type::InferType(_))) {
-        return None;
+        inferred_edit(node)?;
     }
     let operand = crate::pointer_site::ungroup(cast.expr()?)?;
     let null_constructor = matches!(&operand, ast::Expr::CallExpr(call)
@@ -97,4 +97,111 @@ pub fn null_edit(node: &SyntaxNode) -> Option<String> {
         return None;
     };
     Some(format!("std::ptr::{name}::<{}>()", arg.ty()?.syntax()))
+}
+
+/// Build a constness method edit for the supported inferred pointer casts.
+#[must_use]
+pub fn inferred_edit(node: &SyntaxNode) -> Option<String> {
+    let cast = ast::CastExpr::cast(node.clone())?;
+    let ast::Type::PtrType(target) = cast.ty()? else {
+        return None;
+    };
+    if !matches!(target.ty(), Some(ast::Type::InferType(_))) {
+        return None;
+    }
+    let method = if target.mut_token().is_some() {
+        "cast_mut"
+    } else {
+        "cast_const"
+    };
+    let operand = crate::pointer_site::ungroup(cast.expr()?)?;
+    let source = match operand {
+        ast::Expr::MacroExpr(macro_expr) => {
+            let call = macro_expr.macro_call()?;
+            let path = call.path()?.syntax().text().to_string();
+            let from_mut = match path.as_str() {
+                "std::ptr::addr_of_mut" | "core::ptr::addr_of_mut" => true,
+                "std::ptr::addr_of" | "core::ptr::addr_of" => false,
+                _ => return None,
+            };
+            if from_mut == target.mut_token().is_some() {
+                return None;
+            }
+            let tree = call.token_tree()?;
+            let mut tokens = tree
+                .syntax()
+                .children_with_tokens()
+                .filter(|token| !token.kind().is_trivia());
+            use ra_ap_syntax::SyntaxKind;
+            for expected in [SyntaxKind::L_PAREN, SyntaxKind::IDENT, SyntaxKind::R_PAREN] {
+                if tokens.next()?.kind() != expected {
+                    return None;
+                }
+            }
+            if tokens.next().is_some() {
+                return None;
+            }
+            macro_expr.syntax().text().to_string()
+        },
+        ast::Expr::CastExpr(inner) => {
+            let ast::Type::PtrType(inner_target) = inner.ty()? else {
+                return None;
+            };
+            if !matches!(inner_target.ty(), Some(ast::Type::InferType(_))) {
+                return None;
+            }
+            let declaration = cast.syntax().ancestors().find_map(ast::LetStmt::cast)?;
+            if declaration.initializer()?.syntax() != cast.syntax() {
+                return None;
+            }
+            let ast::Type::PtrType(declared_pointer) = declaration.ty()? else {
+                return None;
+            };
+            if inner_target.mut_token().is_some() == target.mut_token().is_some()
+                || declared_pointer.mut_token().is_some() != target.mut_token().is_some()
+                || !matches!(inner.expr(), Some(ast::Expr::PathExpr(_)))
+            {
+                return None;
+            }
+            let declared_pointee = declared_pointer.ty()?;
+            let ast::Type::PathType(path_type) = &declared_pointee else {
+                return None;
+            };
+            let segment = path_type.path()?.segment()?;
+            let ident = segment.name_ref()?;
+            let primitive = ident.text();
+            if !matches!(
+                &*primitive,
+                "bool"
+                    | "char"
+                    | "str"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "i128"
+                    | "isize"
+                    | "u8"
+                    | "u16"
+                    | "u32"
+                    | "u64"
+                    | "u128"
+                    | "usize"
+                    | "f32"
+                    | "f64"
+            ) {
+                return None;
+            }
+            let pointee = declared_pointee.syntax().text();
+            let source = inner.expr()?.syntax().text();
+            let pointer_kind = if inner_target.mut_token().is_some() {
+                "*mut"
+            } else {
+                "*const"
+            };
+            return Some(format!("({source} as {pointer_kind} {pointee}).{method}()"));
+        },
+        _ => return None,
+    };
+    Some(format!("{source}.{method}()"))
 }
