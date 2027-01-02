@@ -74,3 +74,7 @@ impl Site {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/unnecessary_struct_initialization.rs"]
+mod tests;
