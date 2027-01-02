@@ -4,10 +4,22 @@ use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let mut receiver = call.receiver().ok_or(Reason::NoNode)?;
-    while let ast::Expr::FieldExpr(field) = receiver {
-        receiver = field.expr().ok_or(Reason::NoNode)?;
+    let expression = match node::<ast::Expr>(source, span).ok_or(Reason::NoNode)? {
+        ast::Expr::BinExpr(binary)
+            if matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. })) =>
+        {
+            binary.lhs().ok_or(Reason::NoNode)?
+        },
+        other => other,
+    };
+    let mut receiver = match &expression {
+        ast::Expr::FieldExpr(field) => field.expr(),
+        ast::Expr::MethodCallExpr(call) => call.receiver(),
+        _ => return Ok(Answer::Holds(false)),
+    }
+    .ok_or(Reason::NoNode)?;
+    while let ast::Expr::FieldExpr(nested) = receiver {
+        receiver = nested.expr().ok_or(Reason::NoNode)?;
     }
     let ast::Expr::MethodCallExpr(unwrap) = &receiver else {
         return Ok(Answer::Holds(false));
@@ -42,7 +54,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let result = sema
-        .type_of_expr(&ast::Expr::MethodCallExpr(call))
+        .type_of_expr(&expression)
         .ok_or(Reason::UnknownType)?
         .original;
     if result.contains_unknown() {

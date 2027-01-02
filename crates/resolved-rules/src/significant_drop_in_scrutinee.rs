@@ -12,12 +12,16 @@ pub struct Site {
     pub range: TextRange,
     insertion: TextRange,
     expression: String,
+    replacement: &'static str,
     indent: String,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(binary) = ast::BinExpr::cast(node.clone()) {
+            return Self::lower_assignment(&binary);
+        }
         let call = ast::MethodCallExpr::cast(node.clone())?;
         let mut current = call.syntax().clone();
         loop {
@@ -48,9 +52,50 @@ impl Site {
                 range: call.syntax().text_range(),
                 insertion: TextRange::empty(start),
                 expression: call.syntax().text().to_string(),
+                replacement: "value",
                 indent: " ".repeat(indent),
             });
         }
+    }
+
+    fn lower_assignment(binary: &ast::BinExpr) -> Option<Self> {
+        if !matches!(binary.op_kind()?, ast::BinaryOp::Assignment { .. }) {
+            return None;
+        }
+        let matched = ast::MatchExpr::cast(binary.syntax().parent()?)?;
+        let scrutinee = matched.expr()?;
+        if !scrutinee
+            .syntax()
+            .text_range()
+            .contains_range(binary.syntax().text_range())
+        {
+            return None;
+        }
+        let (start, indent) = line_prefix(matched.match_token()?);
+        let left = binary.lhs()?;
+        let right = binary.rhs()?;
+        let (range, expression, replacement) = if guard_field(&left) {
+            (
+                binary.syntax().text_range(),
+                binary.syntax().text().to_string(),
+                "()",
+            )
+        } else if guard_field(&right) {
+            (
+                right.syntax().text_range(),
+                right.syntax().text().to_string(),
+                "value",
+            )
+        } else {
+            return None;
+        };
+        Some(Self {
+            range,
+            insertion: TextRange::empty(start),
+            expression,
+            replacement,
+            indent: " ".repeat(indent),
+        })
     }
 
     #[must_use]
@@ -70,11 +115,20 @@ impl Site {
         let edits = vec![
             crate::SourceEdit {
                 range: self.insertion,
-                replacement: format!("let value = {};\n{}", self.expression, self.indent),
+                replacement: format!(
+                    "{}{};\n{}",
+                    if self.replacement == "()" {
+                        ""
+                    } else {
+                        "let value = "
+                    },
+                    self.expression,
+                    self.indent
+                ),
             },
             crate::SourceEdit {
                 range: self.range,
-                replacement: "value".into(),
+                replacement: self.replacement.into(),
             },
         ];
         Some((
@@ -86,6 +140,16 @@ impl Site {
             edits,
         ))
     }
+}
+
+fn guard_field(expression: &ast::Expr) -> bool {
+    let Some(field) = ast::FieldExpr::cast(expression.syntax().clone()) else {
+        return false;
+    };
+    let Some(base) = field.expr() else {
+        return false;
+    };
+    matches!(base, ast::Expr::MethodCallExpr(_))
 }
 
 // Clippy inserts the binding at the first code on the match line,

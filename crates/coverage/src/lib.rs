@@ -3175,7 +3175,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::significant_drop_in_scrutinee",
         status: Status::Partial {
-            gap: "Written match scrutinees with unwrapped standard guards and scalar methods. Custom guards and other control flow remain incomplete",
+            gap: "Written match scrutinees with unwrapped standard guards, scalar methods and scalar field assignments. Custom guards and other control flow remain incomplete",
         },
     },
     Lint {
@@ -3187,7 +3187,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::implicit_hasher",
         status: Status::Partial {
-            gap: "Written top-level function inputs. Trait implementations, generated forms and complex constructors remain incomplete",
+            gap: "Written top-level function inputs and public trait implementations for standard maps and sets, including singleton tuples. Re-exports, generated forms and complex constructors remain incomplete",
         },
     },
     Lint {

@@ -159,6 +159,8 @@
 - [x] #1531, PR #1533, Qew `047a4k4ak`. Check opaque constructor bounds.
 - [x] #1534, PR #1536, Qew `047a58pa5`. Check direct panic arguments.
 - [x] #1535, PR #1537, Qew `047a58w4b`. Inspect inherited and aliased length APIs.
+- [x] #1538, PR #1540, Qew `047a65f5d`. Detect temporary guards in match assignments.
+- [x] #1539, PR #1541, Qew `047a65nas`. Generalize hashers in trait implementations.
 
 ## Result branches and floating-point expressions
 

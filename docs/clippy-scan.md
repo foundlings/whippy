@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,002 | 0 | 436 | 0 | 0 |
+| 10,013 | 0 | 425 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -282,7 +282,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::ignore_without_reason` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::impl_trait_in_params` | yes | 4 | 0 | 2 | 0 | 0 |
 | `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::implicit_hasher` | yes | 4 | 0 | 8 | 0 | 0 |
+| `clippy::implicit_hasher` | yes | 11 | 0 | 1 | 0 | 0 |
 | `clippy::implicit_return` | yes | 21 | 0 | 3 | 0 | 0 |
 | `clippy::implicit_saturating_add` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_saturating_sub` | yes | 34 | 0 | 1 | 0 | 0 |
@@ -662,7 +662,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::shadow_unrelated` | yes | 5 | 0 | 5 | 0 | 0 |
 | `clippy::short_circuit_statement` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::should_panic_without_expect` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::significant_drop_in_scrutinee` | yes | 13 | 0 | 18 | 0 | 0 |
+| `clippy::significant_drop_in_scrutinee` | yes | 17 | 0 | 14 | 0 | 0 |
 | `clippy::significant_drop_tightening` | yes | 4 | 0 | 3 | 0 | 0 |
 | `clippy::similar_names` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::single_call_fn` | yes | 6 | 0 | 0 | 0 | 0 |
