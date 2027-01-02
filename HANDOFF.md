@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Negated predicates and borrowed iteration
+
+PRs #1512 and #1513 add five indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,966 matches, 472 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-negated-pair.py` checks Option and custom predicate edits.
+- `python3 scripts/check-local-borrowed-iter.py` checks borrow adjustments and iterator equivalence.
+
+General Boolean minimization, expanded receivers and alternate reborrow policies remain outside the verified coverage.
+
 ### Unit assignments and chained intervals
 
 PRs #1508 and #1509 add four indexed matches.
