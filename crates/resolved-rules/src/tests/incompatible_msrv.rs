@@ -67,3 +67,43 @@ fn requires_a_builtin_option_definition_and_exact_name() {
     );
     assert!(check(&local, &other, Some("1.70")).is_none());
 }
+
+#[test]
+fn compares_patch_boundaries_without_accepting_malformed_versions() {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile};
+    for (version, expected) in [
+        ("1.80.1", true),
+        ("1.80.2", false),
+        ("1.80.3", false),
+        ("1.80", true),
+        ("1.80.x", false),
+        ("1.80.02", false),
+    ] {
+        let text = format!("#[clippy::msrv = \"{version}\"] fn f() {{ std::thread::sleep(); }}");
+        let parsed = SourceFile::parse(&text, Edition::Edition2024);
+        let sites: Vec<_> = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| super::Site::lower(&node))
+            .collect();
+        let facts = sites
+            .iter()
+            .map(|site| Fact {
+                ask: site.ask(),
+                provenance: Provenance::Source,
+                answer: Answer::StableSince(Some(whippy_evidence::StableSince {
+                    major: 1,
+                    minor: 80,
+                    patch: 2,
+                    const_call: false,
+                })),
+            })
+            .collect::<Facts>();
+        assert_eq!(
+            sites.iter().filter_map(|site| site.check(&facts)).count(),
+            usize::from(expected),
+            "{version}"
+        );
+    }
+}

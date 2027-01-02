@@ -1819,7 +1819,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::incompatible_msrv",
         status: Status::Partial {
-            gap: "Typed calls to standard Option::is_none_or are compared with written clippy::msrv attributes and explicit clippy.toml msrv settings. Other standard items, const stability, package rust-version, conditional settings, tests, expansions, external items and compiler stability metadata are unchecked",
+            gap: "Written MSRV overrides on selected standard calls, types and variants use resolved sysroot stability, including const methods. Explicit clippy.toml settings cover Option::is_none_or. Package rust-version, inherited stability metadata, indirect calls, tests, conditional attributes and expansions remain incomplete",
         },
     },
     Lint {

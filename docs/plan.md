@@ -187,6 +187,9 @@
 - [x] #1591, Qew `047aggag5`. Exclude borrowed slices and verify iterator edits.
 - [x] #1593, PR #1595, Qew `047ah3u44`. Detect tests outside cfg(test) scopes.
 - [x] #1594, PR #1596, Qew `047ah4143`. Choose equality or matches for single-value let patterns.
+- [x] #1597, PR #1599, Qew `047ahxa71`. Resolve standard paths under written MSRV overrides.
+- [x] #1598, PR #1600, Qew `047ahxic8`. Check runtime and const method stability.
+- [x] #1601, PR #1602, Qew `047aia1g5`. Preserve written patch versions.
 
 ## Result branches and floating-point expressions
 

@@ -3195,6 +3195,21 @@ pub(crate) fn append<'a>(
                     &mut emitted,
                 );
             }
+            for site in &file.stability_sites {
+                if !file.in_test_scope(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::incompatible_msrv::LINT)
+                    && let Some((candidate, message)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.equatable_lets {
                 if item.enabled(site.range(), &whippy_resolved_rules::equatable_if_let::LINT)
                     && let Some((candidate, replacement)) = site.check(facts)

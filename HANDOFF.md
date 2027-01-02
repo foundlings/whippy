@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Standard library stability
+
+PRs #1599, #1600 and #1602 add 15 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,096 matches, 395 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 804 partial lints, 28 untracked and zero exact.
+
+- `python3 scripts/check-stable-path.py` checks aliases, free calls, type names and variants.
+- `python3 scripts/check-stable-method.py` checks runtime and const methods, patch versions, local names and supported overrides.
+
+Macro output, indirect calls and inherited stability remain incomplete.
+
 ### Test placement and pattern equality
 
 PRs #1595 and #1596 add 21 indexed matches.
