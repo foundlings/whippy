@@ -362,7 +362,7 @@ impl Active<'_> {
             ) || self.enabled(
                 invocation.range,
                 &whippy_resolved_rules::cast_sign_loss::LINT,
-            ) || (!invocation.constant
+            ) || (!invocation.constant()
                 && self.enabled(
                     invocation.range,
                     &whippy_resolved_rules::cast_lossless::LINT,

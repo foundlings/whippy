@@ -36,6 +36,64 @@ pub struct Printed {
 }
 
 impl Printed {
+    /// The entire argument must be an empty debug call or one more wrapper.
+    #[must_use]
+    pub fn forwarded(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        use ra_ap_syntax::{AstNode, SyntaxKind, ast};
+        let call = ast::MacroCall::cast(node.clone())?;
+        call.path()?.as_single_name_ref()?;
+        let tree = call.token_tree()?;
+        // Inspect a bounded prefix without collecting the entire token tree.
+        let mut tokens = tree
+            .syntax()
+            .descendants_with_tokens()
+            .filter_map(|part| part.into_token())
+            .filter(|token| !token.kind().is_trivia());
+        if tokens.next()?.kind() != SyntaxKind::L_PAREN {
+            return None;
+        }
+        for depth in 0..=1 {
+            let first = tokens.next()?;
+            if first.kind() != SyntaxKind::IDENT {
+                return None;
+            }
+            let mut next = tokens.next()?;
+            let debug = match first.text() {
+                "dbg" => true,
+                "std" if next.text() == ":" || next.text() == "::" => {
+                    if next.text() == ":" && tokens.next()?.text() != ":" {
+                        return None;
+                    }
+                    if tokens.next()?.text() != "dbg" {
+                        return None;
+                    }
+                    next = tokens.next()?;
+                    true
+                },
+                _ => false,
+            };
+            if next.text() != "!" || tokens.next()?.kind() != SyntaxKind::L_PAREN {
+                return None;
+            }
+            if debug {
+                let close = tokens.next()?;
+                if close.kind() != SyntaxKind::R_PAREN {
+                    return None;
+                }
+                for _ in 0..=depth {
+                    if tokens.next()?.kind() != SyntaxKind::R_PAREN {
+                        return None;
+                    }
+                }
+                return tokens.next().is_none().then(|| Self {
+                    range: first.text_range().cover(close.text_range()),
+                    replacement: "()".to_owned(),
+                });
+            }
+        }
+        None
+    }
+
     #[must_use]
     pub fn lower(
         expr: &ra_ap_syntax::ast::Expr,

@@ -2,7 +2,20 @@
 
 ## Current checkpoint
 
-### Inclusive range arguments and lazy arithmetic fallbacks
+### Callable const functions and forwarded debugging macros
+
+`python3 scripts/scan_ui.py --check` records 10,182 matches and 309 misses.
+Five new matches, no losses, indexed extras, wrong levels or failed scans.
+The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1703. `python3 scripts/check-runtime-panic.py` distinguishes direct
+  panics in callable const functions from always-constant initializers.
+  Replay gained panicking_macros.rs lines 36, 39 and 42.
+- #1704. `python3 scripts/check-forward-debug.py` checks empty dbg calls
+  passed through local declarative macros. Replay gained dbg_macro/dbg_macro.rs
+  lines 61 and 64. Generated calls and arbitrary arguments remain open.
+
+### Earlier inclusive range arguments and lazy arithmetic fallbacks
 
 `python3 scripts/scan_ui.py --check` records 10,177 matches and 314 misses.
 Four new matches, no losses, indexed extras, wrong levels or failed scans.

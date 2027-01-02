@@ -895,7 +895,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::dbg_macro",
         status: Status::Partial {
-            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Direct identifier calls inside standard print macros support removal of the dbg wrapper. Other nested and generated invocations, non-root test scopes and other fixes are unchecked",
+            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Direct identifier calls inside standard print macros support removal of the dbg wrapper. Empty dbg calls forwarded through up to two local expression macros support unit replacements. Other nested and generated invocations, non-root test scopes and other fixes are unchecked",
         },
     },
     Lint {
@@ -3511,7 +3511,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panic",
         status: Status::Partial {
-            gap: "Direct panic macros and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
+            gap: "Direct panic macros including callable const functions and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
         },
     },
     Lint {

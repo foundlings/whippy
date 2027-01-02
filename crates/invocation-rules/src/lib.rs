@@ -49,8 +49,7 @@ pub mod writeln_empty_string;
 /// A macro invocation written in the source.
 pub struct Invocation {
     pub range: TextRange,
-    /// Inside a `const` context, where Clippy ignores panics and unwraps.
-    pub constant: bool,
+    const_context: InvocationConstContext,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
     /// The caller's tokens contain a map and a supported fallback name.
@@ -62,6 +61,13 @@ pub struct Invocation {
     trailing_comma: Option<TextRange>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum InvocationConstContext {
+    Runtime,
+    CallableInConst,
+    Always,
+}
+
 pub(crate) fn span(range: TextRange) -> Span {
     Span {
         start: range.start().into(),
@@ -69,23 +75,54 @@ pub(crate) fn span(range: TextRange) -> Span {
     }
 }
 
-pub(crate) fn constant(node: &SyntaxNode) -> bool {
-    node.ancestors().any(|parent| {
-        matches!(
-            parent.kind(),
+fn const_context(node: &SyntaxNode) -> InvocationConstContext {
+    use InvocationConstContext::{Always, CallableInConst, Runtime};
+    // A nested function or closure can run later even inside a constant.
+    // Other rules still need to know if an enclosing const scope exists.
+    let mut deferred = false;
+    for parent in node.ancestors() {
+        match parent.kind() {
+            SyntaxKind::FN => {
+                if parent
+                    .children_with_tokens()
+                    .any(|token| token.kind() == SyntaxKind::CONST_KW)
+                {
+                    return CallableInConst;
+                }
+                deferred = true;
+            },
+            SyntaxKind::CLOSURE_EXPR => deferred = true,
+            SyntaxKind::BLOCK_EXPR => {
+                if let Some(block) = ast::BlockExpr::cast(parent) {
+                    if block.const_token().is_some() {
+                        return if deferred { CallableInConst } else { Always };
+                    }
+                    deferred |= block.async_token().is_some();
+                }
+            },
             SyntaxKind::CONST
-                | SyntaxKind::STATIC
-                | SyntaxKind::CONST_ARG
-                | SyntaxKind::ARRAY_TYPE
-                | SyntaxKind::VARIANT
-        ) || matches!(parent.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
-            && parent
-                .children_with_tokens()
-                .any(|token| token.kind() == SyntaxKind::CONST_KW)
-    })
+            | SyntaxKind::STATIC
+            | SyntaxKind::CONST_ARG
+            | SyntaxKind::ARRAY_TYPE
+            | SyntaxKind::VARIANT => {
+                return if deferred { CallableInConst } else { Always };
+            },
+            _ => (),
+        }
+    }
+    Runtime
+}
+
+pub(crate) fn constant(node: &SyntaxNode) -> bool {
+    const_context(node) != InvocationConstContext::Runtime
 }
 
 impl Invocation {
+    #[must_use]
+    pub fn constant(&self) -> bool {
+        self.const_context != InvocationConstContext::Runtime
+    }
+
     #[must_use]
     pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
         Self::lower_with_arguments(
@@ -167,7 +204,7 @@ impl Invocation {
         }
         Some(Self {
             range: node.text_range(),
-            constant: constant(node),
+            const_context: const_context(node),
             mentions_unwrap,
             mentions_map_fallback: tokens.iter().any(|token| token.text() == "map")
                 && tokens.iter().any(|token| {
@@ -415,7 +452,11 @@ pub fn direct(
 pub(crate) fn example(constant: bool) -> Invocation {
     Invocation {
         range: TextRange::new(1.into(), 9.into()),
-        constant,
+        const_context: if constant {
+            InvocationConstContext::Always
+        } else {
+            InvocationConstContext::Runtime
+        },
         mentions_unwrap: false,
         mentions_map_fallback: false,
         written_matches: false,

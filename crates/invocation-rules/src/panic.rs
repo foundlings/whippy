@@ -1,4 +1,4 @@
-use crate::{Invocation, Target, standard};
+use crate::{Invocation, InvocationConstContext, Target, standard};
 use whippy_candidate::Candidate;
 use whippy_clippy_config::settings::Settings;
 use whippy_evidence::Origin;
@@ -30,7 +30,7 @@ pub fn check(
     settings: &Settings,
     target: Target,
 ) -> Option<Candidate> {
-    if invocation.constant
+    if invocation.const_context == InvocationConstContext::Always
         || (target == Target::Test && settings.allow_panic_in_tests)
         || !standard(origin, path, &NAMES)
     {

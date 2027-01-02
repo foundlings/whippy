@@ -1,5 +1,10 @@
 # Plan
 
+## Callable const functions and forwarded debugging macros
+
+- [x] #1703, Qew `047b49b0d`. Distinguish callable const functions from constant panic expressions.
+- [x] #1704, Qew `047b49s9k`. Resolve empty dbg calls through local expression macros.
+
 ## Inclusive range arguments and lazy arithmetic fallbacks
 
 - [x] #1699, Qew `047b3d5cx`. Verify inclusive range edits against the receiving parameter.
