@@ -1,7 +1,7 @@
 //! Report a short-circuit operand that is visibly an unconditional exit.
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Span, Want};
+use whippy_evidence::{Answer, Ask, Facts, Span, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -18,6 +18,28 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(ast::Expr::MacroExpr(invocation)) = ast::Expr::cast(node.clone()) {
+            let call = invocation.macro_call()?;
+            if call.path()?.as_single_name_ref()?.text() != "panic" {
+                return None;
+            }
+            let arguments = ast::ArgList::cast(invocation.syntax().parent()?)?;
+            let parent_call = ast::CallExpr::cast(arguments.syntax().parent()?)?;
+            if parent_call.arg_list()?.syntax() != arguments.syntax() {
+                return None;
+            }
+            let range = invocation.syntax().text_range();
+            return Some(Self {
+                range,
+                ask: Ask {
+                    span: Span {
+                        start: range.start().into(),
+                        end: range.end().into(),
+                    },
+                    want: Want::Type,
+                },
+            });
+        }
         let binary = ast::BinExpr::cast(node.clone())?;
         if !matches!(binary.op_kind(), Some(ast::BinaryOp::LogicOp(_))) {
             return None;
@@ -46,11 +68,12 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(
+        let diverges = matches!(
             facts.answer(self.ask.span, self.ask.want),
             Some(Answer::Holds(true))
-        )
-        .then_some(Candidate {
+        ) || (self.ask.want == Want::Type
+            && matches!(facts.answer(self.ask.span, self.ask.want), Some(Answer::Type(Type::Never))));
+        diverges.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "sub-expression diverges",
