@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Inline modules and ignored unit patterns
+
+PRs #1548 and #1549 cover two previously untracked lints.
+`python3 scripts/clippy_catalog.py --check` records 798 partial, 34 untracked and zero exact.
+`python3 scripts/scan_ui.py --verify` checks 10,015 matches, 423 misses and zero extras, incorrect levels or failed inputs.
+
+- `python3 scripts/check-inline-modules.py` checks three module spans and suppressions. File move help and general conditional modules remain open.
+- `python3 scripts/check-ignored-unit-patterns.py` checks three wildcard edits. Other patterns and implicit references remain open.
+
 ### Array borrows and lazy fallbacks
 
 PRs #1544 and #1545 add two indexed matches.
