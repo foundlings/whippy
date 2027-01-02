@@ -398,3 +398,6 @@ macro_rules! export_syntax_lints {
         }
     };
 }
+
+#[cfg(test)]
+mod target_tests;
