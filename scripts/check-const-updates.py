@@ -13,6 +13,15 @@ impl std::ops::AddAssign<i32> for Counter {
     fn add_assign(&mut self, rhs: i32) { self.0 += rhs; }
 }
 fn custom(n: &mut Counter) { *n += 2; }
+fn extra(n: &mut i32) { *n += 1; println!("updated"); }
+mod shadow {
+    #[allow(non_camel_case_types)]
+    struct i32;
+    impl std::ops::AddAssign<u8> for i32 {
+        fn add_assign(&mut self, _: u8) {}
+    }
+    fn overloaded(n: &mut i32) { *n += 1u8; }
+}
 fn main() {}
 """
 

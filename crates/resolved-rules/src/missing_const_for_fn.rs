@@ -16,6 +16,7 @@ pub struct Site {
     pub insertion: TextRange,
     written: crate::written_msrv::Msrv,
     minimum: (u32, u32),
+    update: Option<TextRange>,
     replacement: &'static str,
 }
 
@@ -73,6 +74,7 @@ impl Site {
         {
             return None;
         }
+        let mut update = None;
         match (statements.statements().next(), tail) {
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
@@ -113,7 +115,12 @@ impl Site {
             (Some(ast::Stmt::ExprStmt(statement)), None)
                 if integer_mut_update && parameter.is_some() =>
             {
-                let assignment = ast::BinExpr::cast(statement.expr()?.syntax().clone())?;
+                if statements.statements().nth(1).is_some() {
+                    return None;
+                }
+                let ast::Expr::BinExpr(assignment) = statement.expr()? else {
+                    return None;
+                };
                 let ast::BinaryOp::Assignment {
                     op: Some(ast::ArithOp::Add | ast::ArithOp::Sub),
                 } = assignment.op_kind()?
@@ -123,6 +130,7 @@ impl Site {
                 let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
                     return None;
                 };
+                update = Some(dereference.syntax().text_range());
                 if dereference.op_kind()? != ast::UnaryOp::Deref {
                     return None;
                 }
@@ -176,6 +184,24 @@ impl Site {
             replacement,
             written: crate::written_msrv::inherited(node)?,
             minimum,
+            update,
+        })
+    }
+
+    #[must_use]
+    pub fn update_question(&self) -> Option<whippy_evidence::Ask> {
+        self.update
+            .map(|range| crate::ask(range, whippy_evidence::Want::Type))
+    }
+
+    /// Integer spellings can denote local types with overloaded assignment.
+    #[must_use]
+    pub fn supported_update(&self, facts: Option<&whippy_evidence::Facts>) -> bool {
+        self.update_question().is_none_or(|q| {
+            matches!(
+                facts.and_then(|f| f.type_of(q.span)),
+                Some(whippy_evidence::Type::Integer(_))
+            )
         })
     }
 
@@ -232,18 +258,22 @@ fn integer_mut_update(function: &ast::Fn) -> bool {
     let Some(path) = path_type.path() else {
         return false;
     };
-    if path.qualifier().is_some() {
-        return false;
-    }
-    let Some(segment) = path.segment() else {
-        return false;
-    };
-    segment.generic_arg_list().is_none()
-        && matches!(
-            segment.name_ref().as_ref().map(|name| name.text()),
-            Some("i8" | "i16" | "i32" | "i64" | "i128" | "isize"
-                | "u8" | "u16" | "u32" | "u64" | "u128" | "usize")
+    path.as_single_name_ref().is_some_and(|name| {
+        matches!(
+            name.text(),
+            "i8" | "i16"
+                | "i32"
+                | "i64"
+                | "i128"
+                | "isize"
+                | "u8"
+                | "u16"
+                | "u32"
+                | "u64"
+                | "u128"
+                | "usize"
         )
+    })
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
