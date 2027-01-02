@@ -3716,6 +3716,13 @@ pub(crate) fn append<'a>(
                 &item.source.facts.signatures,
             )
             .or_else(|| {
+                whippy_syntax_rules::unfulfilled_lint_expectations::indexing(
+                    &target.name,
+                    target.range,
+                    &item.source.facts.slice_accessors,
+                )
+            })
+            .or_else(|| {
                 let Ok(path) = item.source.physical.strip_prefix(root) else {
                     return None;
                 };
@@ -3891,7 +3898,9 @@ fn emit<'a>(
         .get(&(candidate.lint.name, candidate.range));
     let primary_ranges = match &site {
         Site::Source(_)
-            if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
+            if candidate.lint.name
+                == whippy_syntax_rules::unfulfilled_lint_expectations::LINT.name
+                || candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
                 || candidate.lint.name

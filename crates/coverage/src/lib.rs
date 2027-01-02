@@ -169,7 +169,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unfulfilled_lint_expectations",
         status: Status::Partial {
-            gap: "Direct unused_variables on proven single-parameter identity functions, too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
+            gap: "Direct indexing_slicing on simple slice first and get accessors, unused_variables on proven single-parameter identity functions, too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
         },
     },
     Lint {

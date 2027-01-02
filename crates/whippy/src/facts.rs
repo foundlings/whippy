@@ -319,6 +319,7 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub wildcard_imports: whippy_syntax_rules::wildcard_imports::Imports,
+    pub slice_accessors: Vec<TextRange>,
     pub boolean_parameters: Vec<whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub complexity: crate::complexity::Metrics,
@@ -705,6 +706,7 @@ impl File {
         let mut async_functions = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut dormant_items = whippy_syntax_rules::dormant_tuple_items::WrittenItems::default();
+        let mut slice_accessors = Vec::new();
         let mut boolean_parameters = Vec::new();
         let mut signatures = Vec::new();
         let mut complexity = crate::complexity::Metrics::default();
@@ -2102,6 +2104,7 @@ impl File {
                         }
                     }
                     signatures.extend(Signature::lower(node));
+                    slice_accessors.extend(whippy_syntax_rules::unfulfilled_lint_expectations::slice_accessor(node));
                     boolean_parameters.extend(whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters::lower(node));
                     for range in whippy_syntax_rules::unused_variables::locals(node) {
                         if let Some(name) = parsed.text.get(usize::from(range.start())..usize::from(range.end())) {
@@ -2505,6 +2508,7 @@ impl File {
             callings,
             imports: imports.finish(&words),
             wildcard_imports,
+            slice_accessors,
             boolean_parameters,
             signatures,
             complexity,

@@ -2,8 +2,9 @@
 
 ## Direct Rust diagnostics and declared native inputs
 
-- [ ] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
-- [ ] #1647, Qew `047asyuf8`. Distinguish fulfilled and stale indexing expectations in slice accessors.
+- [ ] #1652, Qew `047au120v`. Prove redundant else after chains of never-returning operators and calls.
+- [x] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
+- [x] #1647, Qew `047asyuf8`. Distinguish fulfilled and stale indexing expectations in slice accessors.
 - [x] #1646, Qew `047asf508`. Compare early successful returns, signature ranges and edit reversals. Keep fixes open.
 - [x] #1619, Qew `047anyjrt`. Supply bounded declared file and directory inputs and check per-rule invalidation.
 
