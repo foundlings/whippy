@@ -46,6 +46,13 @@ fn admit(lib: &Library, index: u32) -> Result<Descriptor, Rejection> {
 )]
 fn main() -> Result<(), Failure> {
     let mut args = std::env::args_os().skip(1).peekable();
+    let empty_buffer_mode = args.peek().is_some_and(|arg| arg == "--empty-buffer");
+    if empty_buffer_mode {
+        args.next();
+        if !cfg!(feature = "extension") {
+            return Err("empty buffer mode requires the additive host".into());
+        }
+    }
     if args.peek().is_some_and(|arg| arg == "--contracts") {
         args.next();
         let pack = args.next().ok_or("missing pack")?;
@@ -81,6 +88,22 @@ fn main() -> Result<(), Failure> {
     let batch = invoke("");
     assert_eq!(batch.status, Status::Ok);
     assert_eq!(batch.count, 1);
+    if empty_buffer_mode {
+        let sdk_null_nonempty = unsafe {
+            whippy_lint_api::read_pointer(batch.handle, 0, std::ptr::null_mut(), 1)
+        };
+        assert_eq!(sdk_null_nonempty.status, Status::Invalid);
+        let null_empty = unsafe { read(batch.handle, 0, std::ptr::null_mut(), 0) };
+        let mut empty = [];
+        let nonnull_empty = unsafe { read(batch.handle, 0, empty.as_mut_ptr(), empty.len()) };
+        let null_nonempty = unsafe { read(batch.handle, 0, std::ptr::null_mut(), 1) };
+        assert_eq!(null_empty.status, Status::Limit);
+        assert_eq!(null_empty.status, nonnull_empty.status);
+        assert_eq!(null_empty.message_len, nonnull_empty.message_len);
+        assert_eq!(null_empty.replacement_len, nonnull_empty.replacement_len);
+        assert!(null_empty.message_len > 0);
+        assert_eq!(null_nonempty.status, Status::Invalid);
+    }
     assert_eq!(invoke("").status, Status::Busy);
     let mut bytes = [0; 128];
     let row = copy(batch.handle, &mut bytes);
@@ -127,5 +150,8 @@ fn main() -> Result<(), Failure> {
         std::io::stdout(),
         "major layout capability rejected before scan\nreleased expired panic contained"
     )?;
+    if empty_buffer_mode {
+        writeln!(std::io::stdout(), "empty buffer rejected safely")?;
+    }
     Ok(())
 }
