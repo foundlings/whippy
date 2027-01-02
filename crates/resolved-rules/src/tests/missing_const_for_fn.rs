@@ -211,3 +211,27 @@ fn rejects_nearby_mutable_integer_update_shapes() {
     );
     assert!(found.is_empty());
 }
+
+#[test]
+fn arithmetic_tails_require_integer_evidence() {
+    let found = sites(
+        r#"
+        fn add(n: u32) -> u32 { n + 2 }
+        fn sub(n: i8) -> i8 { n - 1 }
+        fn scale(n: usize) -> usize { n * 4 }
+        fn dynamic(n: u32) -> u32 { n + other() }
+        fn extra(n: i8) -> i8 { run(); n - 1 }
+        fn generic<T>(n: T) -> T { n + 2 }
+        fn other(n: u8) -> u8 { X + 1 }
+        fn different(n: u8) -> u16 { n + 1 }
+        #[clippy::msrv = "1.45"]
+        fn old(n: u32) -> u32 { n + 2 }
+    "#,
+    );
+    assert_eq!(found.len(), 3);
+    for site in found {
+        assert_eq!(site.questions().map(|q| q.want), Some(Want::Type));
+        assert!(!site.supported_update(None));
+        assert!(!site.supported_update(Some(&whippy_evidence::Facts::default())));
+    }
+}
