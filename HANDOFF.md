@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Conditional attributes and opaque constructors
+
+PRs #1532 and #1533 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,998 matches, 440 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-unit-cfg.py` checks position and activation of must-use payloads.
+- `python3 scripts/check-opaque-new.py` checks associated and positional arguments in return bounds.
+
+Other cfg predicates, imported type aliases and general opaque type resolution remain incomplete.
+
 ### Nested divergence and eager indexing
 
 PRs #1528 and #1529 add seven indexed matches.

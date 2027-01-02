@@ -14,6 +14,7 @@ pub struct WrittenTypes {
     implementations: HashMap<(TextSize, String), Vec<ast::Impl>>,
     shadows: HashSet<(TextSize, String)>,
     standard_imports: HashSet<(TextSize, String, String)>,
+    local_traits: HashSet<(TextSize, String)>,
     uncertain_preludes: HashSet<TextSize>,
     no_implicit_prelude: bool,
 }
@@ -84,7 +85,12 @@ impl WrittenTypes {
                 }
             },
             Item::TypeAlias(alias) => self.shadow(owner, alias.name()),
-            Item::Trait(trait_item) => self.shadow(owner, trait_item.name()),
+            Item::Trait(trait_item) => {
+                self.shadow(owner, trait_item.name());
+                if let Some(name) = trait_item.name() {
+                    self.local_traits.insert((owner, name.text().to_string()));
+                }
+            },
             Item::Module(module) => self.shadow(owner, module.name()),
             Item::Use(import) => {
                 if let Some(tree) = import.use_tree() {
@@ -196,6 +202,11 @@ impl WrittenTypes {
                 self.uncertain_preludes.contains(&owner)
                     || self.shadows.contains(&(owner, name.to_owned()))
             })
+    }
+
+    #[must_use]
+    pub fn local_trait(&self, origin: &SyntaxNode, name: &str) -> bool {
+        scope(origin).is_some_and(|owner| self.local_traits.contains(&(owner, name.to_owned())))
     }
 
     #[must_use]
