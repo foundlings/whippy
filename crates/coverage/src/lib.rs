@@ -3545,6 +3545,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::disallowed_script_idents",
+        status: Status::Partial {
+            gap: "Written identifiers under the default Latin policy. Custom allowed scripts, cross-file deduplication and expansion origins remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::with_capacity_zero",
+        status: Status::Partial {
+            gap: "Resolved standard constructors with literal zero. Comments, constants and expanded calls remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::unused_peekable",
         status: Status::Partial {
             gap: "Simple standard Peekable bindings and local uses. Complex patterns, escapes and generated bindings remain incomplete",

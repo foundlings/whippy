@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 794 partial, 0 unsupported and 38 untracked.
+Of 832 driver lints, 0 are exact, 796 partial, 0 unsupported and 36 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -121,7 +121,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::disallowed_macros` | warn | clippy::default, clippy::style | partial |
 | `clippy::disallowed_methods` | warn | clippy::default, clippy::style | partial |
 | `clippy::disallowed_names` | warn | clippy::default, clippy::style | partial |
-| `clippy::disallowed_script_idents` | allow | clippy::restriction | untracked |
+| `clippy::disallowed_script_idents` | allow | clippy::restriction | partial |
 | `clippy::disallowed_types` | warn | clippy::default, clippy::style | partial |
 | `clippy::diverging_sub_expression` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::doc_broken_link` | allow | clippy::pedantic | partial |
@@ -827,7 +827,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::wildcard_enum_match_arm` | allow | clippy::restriction | partial |
 | `clippy::wildcard_imports` | allow | clippy::pedantic | partial |
 | `clippy::wildcard_in_or_patterns` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::with_capacity_zero` | allow | clippy::pedantic | untracked |
+| `clippy::with_capacity_zero` | allow | clippy::pedantic | partial |
 | `clippy::write_literal` | warn | clippy::default, clippy::style | partial |
 | `clippy::write_with_newline` | warn | clippy::default, clippy::style | partial |
 | `clippy::writeln_empty_string` | warn | clippy::default, clippy::style | partial |

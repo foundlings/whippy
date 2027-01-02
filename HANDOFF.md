@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Identifier scripts and zero capacity
+
+PRs #1524 and #1525 add two indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,987 matches, 451 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-script-idents.py` checks repeated Cyrillic and Katakana identifiers.
+- `python3 scripts/check-capacity-zero.py` checks eight standard constructors and custom factories.
+
+Whippy deliberately skips the pinned Clippy suggestion for a custom factory returning a vector because the factory has no `new` method. The nine upstream capacity examples were checked separately outside the index. Custom script lists, cross-file deduplication, expansions and comment-bearing edits remain outside this coverage.
+
 ### Single-use functions and redundant semicolons
 
 PRs #1520 and #1521 add seven indexed matches.

@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 743 names are registered in this build
-and 6 are untracked. Untracked names account for 26
+749 distinct Clippy names. 744 names are registered in this build
+and 5 are untracked. Untracked names account for 24
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,985 | 0 | 453 | 0 | 0 |
+| 9,987 | 0 | 451 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 250 |
 | `unchecked_expectation` | 160 |
 | `unexpanded` | 72 |
-| `untracked` | 41 |
+| `untracked` | 40 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -193,7 +193,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::derive_partial_eq_without_eq` | yes | 12 | 0 | 1 | 0 | 0 |
 | `clippy::derived_hash_with_manual_eq` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::disallowed_names` | yes | 14 | 0 | 0 | 0 | 0 |
-| `clippy::disallowed_script_idents` | no | 0 | 0 | 2 | 0 | 0 |
+| `clippy::disallowed_script_idents` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::diverging_sub_expression` | yes | 12 | 0 | 2 | 0 | 0 |
 | `clippy::doc_comment_double_space_linebreaks` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::doc_include_without_cfg` | yes | 2 | 0 | 0 | 0 | 0 |

@@ -50,4 +50,4 @@ The [itoa source file](corpus/holdout/NOTICE.txt) and [arrayvec source tree](cor
 
 ## Unicode normalization
 
-The literal checker uses `unicode-normalization` 0.1.26 (MIT OR Apache-2.0). Its Unicode data carries the [Unicode License v3](LICENSE-UNICODE).
+The literal checker uses `unicode-normalization` 0.1.26 (MIT OR Apache-2.0). The identifier checker uses `unicode-script` 0.5.8 (MIT OR Apache-2.0). Their Unicode data carries the [Unicode License v3](LICENSE-UNICODE).
