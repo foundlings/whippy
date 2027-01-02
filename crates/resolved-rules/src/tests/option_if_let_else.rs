@@ -493,3 +493,60 @@ fn result_facts(site: &super::Site) -> whippy_evidence::Facts {
         })
         .collect()
 }
+
+#[test]
+fn cloned_string_match_preserves_the_binding_and_requires_an_explicit_error() {
+    let parsed = SourceFile::parse(
+        r#"
+        fn f(r: Result<String, ()>) -> String {
+            match r { Err(_) => String::new(), Ok(word) => word.clone() }
+        }
+        fn g(r: Result<String, ()>) -> String {
+            match r { Ok(s) => s.clone(), _ => String::new() }
+        }
+        fn h(r: Result<String, ()>) -> String {
+            match r { Ok(s) => s.clone(), /* keep */ Err(_) => String::new() }
+        }
+        fn i(r: Result<String, ()>, other: String) -> String {
+            match r { Ok(s) => other.clone(), Err(_) => String::new() }
+        }
+    "#,
+        Edition::Edition2024,
+    );
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|n| super::lower(&n))
+        .collect::<Vec<_>>();
+    assert_eq!(found.len(), 1);
+    assert!(found.first().is_some_and(|site| {
+        site.questions()
+            .any(|ask| ask.want == Want::StringFact(whippy_evidence::StringFact::OwnedString))
+            && site.check(&result_facts(site)).is_some_and(|(_, edit)| {
+                edit.replacement == "r.map_or_else(|_| String::new(), |word| word.clone())"
+            })
+    }));
+}
+
+#[test]
+fn only_leading_standalone_line_comments_allow_a_string_review_edit() {
+    for (before, between, expected) in [
+        ("\n// rationale\n", "", 1),
+        (" // trailing\n", "", 0),
+        ("\n/* block */\n", "", 0),
+        ("", "\n// next arm\n", 0),
+    ] {
+        let source = format!(
+            "fn f(r: Result<String, ()>) -> String {{ match r {{{before}Ok(s) => s.clone(),{between}Err(_) => String::new() }} }}"
+        );
+        let parsed = SourceFile::parse(&source, Edition::Edition2024);
+        let count = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| super::lower(&n))
+            .count();
+        assert_eq!(count, expected, "{source}");
+    }
+}

@@ -1,5 +1,7 @@
 # Plan
 
+- [x] #1727, Qew `047ba00c7`. Resolve String clone and empty constructor in Result matches.
+
 - [x] #1625, Qew `047anyk0d`. Validate workspace targets and related spans in native batches.
 
 - [x] #1722, Qew `047b8sz0b`. Compare bracketed const trait pairs.
