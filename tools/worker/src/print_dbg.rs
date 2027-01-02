@@ -20,29 +20,36 @@ pub fn of(
         .and_then(|token| token.parent_ancestors().find_map(ast::MacroCall::cast))
         .ok_or(Reason::NoNode)?;
     let outer = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
-    if !outer.module(sema.db).krate(sema.db).is_builtin(sema.db)
-        || !matches!(
+    let origin = sema.original_range(call.syntax()).file_id;
+    let is_print = outer.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && matches!(
             outer.name(sema.db).as_str(),
             "print" | "println" | "eprint" | "eprintln"
-        )
-    {
+        );
+    let is_local_wrapper = crate::macro_scope::local(
+        sema,
+        outer,
+        origin.file_id(sema.db),
+    )
+    .is_some();
+    if !is_print && !is_local_wrapper {
         return Ok(Answer::Holds(false));
     }
     let name = call
         .token_tree()
         .ok_or(Reason::NoNode)?
         .syntax()
-        .children_with_tokens()
+        .descendants_with_tokens()
         .filter_map(|part| part.into_token())
         .find(|token| token.text() == "dbg" && range.contains_range(token.text_range()))
         .ok_or(Reason::NoNode)?;
-    for expanded in sema.descend_into_macros_exact(name) {
+    for expanded in sema.descend_into_macros_exact(name).into_iter().take(128) {
         let Some(inner) = expanded.parent_ancestors().find_map(ast::MacroCall::cast) else {
             continue;
         };
-        if !sema
-            .original_range_opt(inner.syntax())
-            .is_some_and(|origin| origin.range == range)
+        if !sema.original_range_opt(inner.syntax()).is_some_and(|mapped| {
+            mapped.file_id == origin && mapped.range == range
+        })
         {
             continue;
         }

@@ -132,9 +132,15 @@ fn written_print_arguments_preserve_ranges_and_require_evidence() {
 fn forwarded_empty_print_arguments_resolve_only_one_or_two_wrappers() {
     use ra_ap_syntax::{Edition, SourceFile, ast};
 
-    let input = r#"fn f() {
-        println!("{} {} {} {} {}", forward!(dbg!()), pass!(forward!(std::dbg!())), ignore!(dbg!()), forward!(dbg!(value)), forward!(dbg!())
-    }"#;
+    let input = r#"macro_rules! forward { ($value:expr) => { $value; }; }
+macro_rules! pass { ($value:expr) => { $value; }; }
+macro_rules! ignore { ($value:expr) => { () }; }
+fn f() {
+    forward!(dbg!());
+    pass!(forward!(std::dbg!()));
+    ignore!(dbg!());
+    forward!(dbg!(value));
+}"#;
     let file = SourceFile::parse(input, Edition::CURRENT).tree();
     let mut sites = Vec::new();
     for call in file.syntax().descendants().filter_map(ast::MacroCall::cast) {
