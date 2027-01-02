@@ -578,6 +578,7 @@ fn configure<'a>(
     for (range, scope) in &file.scopes {
         let report = |error: &whippy_scopes::Error| Diagnostic {
             suggestions: Vec::new(),
+            native_location: None,
             primary_spans: Vec::new(),
             code: Code::LintAttribute,
             message: error.to_string(),

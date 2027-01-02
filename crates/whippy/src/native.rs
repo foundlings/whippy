@@ -11,6 +11,8 @@ mod inventory;
 mod join_cache;
 #[cfg(unix)]
 mod workspace;
+#[cfg(unix)]
+mod targets;
 use std::{collections::HashMap, io::Write, path::Path, rc::Rc};
 use whippy_levels::{Level, Lint};
 use whippy_lint_api::Finding;
@@ -41,6 +43,7 @@ pub(crate) struct Native {
     #[cfg(unix)]
     joins: join_cache::JoinCache,
     cache: HashMap<CacheKey, Rc<[Finding]>>,
+    target_cache: HashMap<CacheKey, Rc<[whippy_lint_host::targets::TargetFinding]>>,
     bytes: usize,
     callbacks: usize,
 }
@@ -206,15 +209,25 @@ impl Native {
                     .saturating_add(r.replacement.capacity())
             },
         );
-        const LIMIT: usize = 32 * 1024 * 1024;
-        if size <= LIMIT {
-            if self.cache.len() >= 32768 || self.bytes.saturating_add(size) > LIMIT {
-                self.cache.clear();
-                self.bytes = 0;
-            }
+        if self.reserve_cache(size) {
             self.cache.insert(key, Rc::clone(rows));
-            self.bytes = self.bytes.saturating_add(size);
         }
+    }
+
+    fn reserve_cache(&mut self, size: usize) -> bool {
+        const LIMIT: usize = 32 * 1024 * 1024;
+        if size > LIMIT {
+            return false;
+        }
+        if self.cache.len() + self.target_cache.len() >= 32768
+            || self.bytes.saturating_add(size) > LIMIT
+        {
+            self.cache.clear();
+            self.target_cache.clear();
+            self.bytes = 0;
+        }
+        self.bytes += size;
+        true
     }
 
     pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {

@@ -32,10 +32,18 @@ const SYNTAX: u64 = 4;
 const AUXILIARY: u64 = 8;
 const UNIT: u64 = 16;
 const WORKSPACE: u64 = 32;
+const TARGETS: u64 = 128;
 const SEMANTIC: u64 = 64;
 type PlanEntry = extern "C" fn(u32, PlanAccess) -> PlanResult;
-const HOST_CAPABILITIES: u64 =
-    3 | SYNTAX | SEMANTIC | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
+const HOST_CAPABILITIES: u64 = 3
+    | SYNTAX
+    | SEMANTIC
+    | UNIT
+    | if cfg!(unix) {
+        AUXILIARY | WORKSPACE | TARGETS
+    } else {
+        0
+    };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -88,6 +96,7 @@ pub enum Level {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Workspace {
+    Targets,
     Full,
     Join(std::num::NonZeroU32),
 }
@@ -98,6 +107,17 @@ fn workspace_contract(
     contract: u64,
     inputs: &[String],
 ) -> Result<Option<Workspace>, Error> {
+    if (descriptor | contract) & TARGETS != 0 {
+        let required = TARGETS | WORKSPACE | 2;
+        if scope != Scope::Workspace
+            || descriptor & required != required
+            || contract & required != required
+            || inputs != ["sources"]
+        {
+            return Err(Error::InconsistentContract);
+        }
+        return Ok(Some(Workspace::Targets));
+    }
     if (descriptor | contract) & WORKSPACE == 0 {
         return Ok(None);
     }
@@ -145,6 +165,7 @@ pub struct Rule {
     planner: Option<PlanEntry>,
     unit: bool,
     workspace: Option<Workspace>,
+    targets: Option<targets::Operations>,
 }
 
 impl Rule {
@@ -199,7 +220,9 @@ impl Rule {
         source: &str,
         facts: &str,
     ) -> Result<Vec<Finding>, Error> {
-        if self.workspace.is_none() || self.scope != Scope::Workspace {
+        if !matches!(self.workspace, Some(Workspace::Full | Workspace::Join(_)))
+            || self.scope != Scope::Workspace
+        {
             return Err(Error::UnsupportedScope { scope: self.scope });
         }
         self.scan_input(path, source, facts, None)
@@ -295,42 +318,39 @@ impl LoadedLibrary {
             }
             let start = usize::try_from(row.start).map_err(|_cause| Error::Output)?;
             let end = usize::try_from(row.end).map_err(|_cause| Error::Output)?;
-            let message_len = usize::try_from(row.message_len).map_err(|_cause| Error::Output)?;
-            let replacement_len =
-                usize::try_from(row.replacement_len).map_err(|_cause| Error::Output)?;
-            let split = message_len
-                .checked_add(replacement_len)
-                .ok_or(Error::Output)?;
-            if start > end
-                || end > source.len()
-                || !source.is_char_boundary(start)
-                || !source.is_char_boundary(end)
-                || split > bytes.len()
-                || (row.fix == Fix::None && replacement_len != 0)
-            {
-                return Err(Error::Output);
-            }
-            total = total.checked_add(split).ok_or(Error::Limit)?;
-            if total > MAX_TOTAL_OUTPUT_BYTES {
-                return Err(Error::Limit);
-            }
-            let message = std::str::from_utf8(bytes.get(..message_len).ok_or(Error::Output)?)
-                .map_err(|_cause| Error::Output)?
-                .to_owned();
-            let replacement =
-                std::str::from_utf8(bytes.get(message_len..split).ok_or(Error::Output)?)
-                    .map_err(|_cause| Error::Output)?
-                    .to_owned();
-            findings.push(Finding {
-                start: row.start,
-                end: row.end,
-                message,
-                replacement,
-                fix: row.fix,
-            });
+            source.get(start..end).ok_or(Error::Output)?;
+            findings.push(decode_text(row, &bytes, &mut total)?);
         }
         Ok(findings)
     }
+}
+
+fn decode_text(row: Row, bytes: &[u8], total: &mut usize) -> Result<Finding, Error> {
+    let message_len = usize::try_from(row.message_len).map_err(|_cause| Error::Output)?;
+    let replacement_len = usize::try_from(row.replacement_len).map_err(|_cause| Error::Output)?;
+    let split = message_len
+        .checked_add(replacement_len)
+        .ok_or(Error::Output)?;
+    if split > bytes.len() || (row.fix == Fix::None && replacement_len != 0) {
+        return Err(Error::Output);
+    }
+    *total = total.checked_add(split).ok_or(Error::Limit)?;
+    if *total > MAX_TOTAL_OUTPUT_BYTES {
+        return Err(Error::Limit);
+    }
+    let message = std::str::from_utf8(bytes.get(..message_len).ok_or(Error::Output)?)
+        .map_err(|_cause| Error::Output)?
+        .to_owned();
+    let replacement = std::str::from_utf8(bytes.get(message_len..split).ok_or(Error::Output)?)
+        .map_err(|_cause| Error::Output)?
+        .to_owned();
+    Ok(Finding {
+        start: row.start,
+        end: row.end,
+        message,
+        replacement,
+        fix: row.fix,
+    })
 }
 
 #[derive(Deserialize)]
@@ -550,7 +570,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
                 if descriptor_schema != 1
-                    || required & (SYNTAX | AUXILIARY | UNIT | WORKSPACE | SEMANTIC) != 0
+                    || required & (SYNTAX | AUXILIARY | UNIT | WORKSPACE | SEMANTIC | TARGETS) != 0
                 {
                     return Err(Error::InconsistentContract);
                 }
@@ -693,6 +713,11 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 },
                 unit: metadata.6,
                 workspace: metadata.7,
+                targets: if metadata.7 == Some(Workspace::Targets) {
+                    Some(targets::Operations::load(&loaded._library)?)
+                } else {
+                    None
+                },
                 inputs: metadata.4,
                 groups: metadata.5,
                 options: selected_rule.options,

@@ -1,5 +1,7 @@
 # Plan
 
+- [x] #1625, Qew `047anyk0d`. Validate workspace targets and related spans in native batches.
+
 - [x] #1722, Qew `047b8sz0b`. Compare bracketed const trait pairs.
 - [x] #1723, Qew `047b8yg02`. Compare associated constant equalities.
 

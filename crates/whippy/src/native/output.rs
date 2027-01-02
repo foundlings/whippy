@@ -13,6 +13,40 @@ pub(super) fn diagnostic(
     target: &str,
     mode: &'static str,
 ) -> Diagnostic {
+    render(
+        code,
+        path,
+        source,
+        Text {
+            start: row.start,
+            end: row.end,
+            message: &row.message,
+            fix: row.fix,
+            replacement: &row.replacement,
+        },
+        package,
+        target,
+        mode,
+    )
+}
+
+pub(super) struct Text<'a> {
+    pub start: u32,
+    pub end: u32,
+    pub message: &'a str,
+    pub fix: Fix,
+    pub replacement: &'a str,
+}
+
+pub(super) fn render(
+    code: Code,
+    path: &Path,
+    source: &str,
+    row: Text<'_>,
+    package: &str,
+    target: &str,
+    mode: &'static str,
+) -> Diagnostic {
     let start = || Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.start)));
     let end = Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.end)));
     let range = || SourceRange {
@@ -28,7 +62,7 @@ pub(super) fn diagnostic(
     };
     Diagnostic {
         code,
-        message: row.message.clone(),
+        message: row.message.to_owned(),
         site: Some(Site {
             path: path.to_owned(),
             package: package.to_owned(),
@@ -37,6 +71,7 @@ pub(super) fn diagnostic(
             mode,
             position: Some(start()),
         }),
+        native_location: None,
         primary_spans: vec![range()],
         suggestions: applicability
             .into_iter()
@@ -44,7 +79,7 @@ pub(super) fn diagnostic(
                 applicability,
                 edits: vec![Edit {
                     source: range(),
-                    replacement: row.replacement.clone(),
+                    replacement: row.replacement.to_owned(),
                 }],
             })
             .collect(),

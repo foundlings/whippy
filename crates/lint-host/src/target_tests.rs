@@ -82,3 +82,26 @@ fn valid_target_batch_keeps_whole_virtual_and_related_locations() -> Result<(), 
     assert_eq!(result.last().map(|f| &f.location), Some(&Location::Virtual));
     Ok(())
 }
+
+#[test]
+fn targeted_rules_require_both_capabilities_and_complete_sources() {
+    let bits = 2 | WORKSPACE | TARGETS;
+    let sources = ["sources".to_owned()];
+    assert!(matches!(
+        workspace_contract(Scope::Workspace, bits, bits, &sources),
+        Ok(Some(Workspace::Targets))
+    ));
+    for missing in [TARGETS, WORKSPACE, 2] {
+        for (descriptor, contract) in [(bits ^ missing, bits), (bits, bits ^ missing)] {
+            assert!(workspace_contract(Scope::Workspace, descriptor, contract, &sources).is_err());
+        }
+    }
+    assert!(workspace_contract(Scope::File, bits, bits, &sources).is_err());
+    assert!(workspace_contract(
+        Scope::Workspace,
+        bits,
+        bits,
+        &["sources".into(), "facts.v1".into()]
+    )
+    .is_err());
+}

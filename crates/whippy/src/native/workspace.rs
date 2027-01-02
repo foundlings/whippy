@@ -18,7 +18,7 @@ use crate::{
 use super::{Native, CacheKey, output::diagnostic};
 
 #[derive(Debug, thiserror::Error)]
-enum Error {
+pub(super) enum Error {
     #[error("workspace callbacks require a complete inventory")]
     Partial,
     #[error("workspace callback cancelled")]
@@ -138,6 +138,15 @@ impl Native {
             return translate(&entries, code, rows);
         }
         let rows: Rc<[Finding]> = match mode {
+            Workspace::Targets => {
+                return self.target_diagnostics(index, key, code, &entries, || {
+                    let sources = entries
+                        .iter()
+                        .map(|e| (e.path.as_str(), e.source.as_str()))
+                        .collect();
+                    serde_json::to_string(&Request::Full { sources })
+                });
+            },
             Workspace::Full => self.full(index, &entries)?,
             Workspace::Join(version) => match self.join(index, version.get(), &entries, &digests) {
                 Ok(rows) => rows,

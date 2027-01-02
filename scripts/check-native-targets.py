@@ -22,9 +22,10 @@ def exercise(folder, root, failure):
         "path": str(LIB), "sha256": sha256(LIB.read_bytes()).hexdigest(), "rules": rules}]}))
     args = [BINARY, root, "--message-format=json", "--plugin-manifest", manifest]
     env = dict(os.environ, WHIPPY_CACHE_DIR="")
-    with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as child:
+    metrics = folder / "metrics.jsonl"
+    with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(env, WHIPPY_PLUGIN_METRICS=str(metrics))) as child:
         try:
-            for text in ("é", "é", "e", "é"):
+            for text, calls in zip(("é", "é", "e", "é"), (2, 1, 2, 1) if failure else (2, 0, 2, 0)):
                 (root / "src/b.rs").write_text(f"// {text}\n")
                 fresh = subprocess.run(args, capture_output=True, timeout=120, env=env)
                 assert fresh.stdout, fresh.stderr
@@ -33,11 +34,14 @@ def exercise(folder, root, failure):
                 report = json.loads(response(child.stdout, 120))
                 assert report == json.loads(fresh.stdout), report
                 assert not (root / "target").exists()
+                counts = json.loads(metrics.read_text().splitlines()[-1])
+                assert counts["callbacks"] == calls, (failure, text, counts)
                 diagnostics = report["diagnostics"]
-                assert [r["message"] for r in diagnostics if r["code"] == "fixture_join::full"] == ["missing x"], report
+                assert [r["message"] for r in diagnostics if r["code"] == "fixture_join::full"] == ["missing x"], diagnostics
                 rows = [r for r in diagnostics if r["code"] == "fixture_join::targets"]
                 gaps = [g for g in report["configuration_gaps"] if g["kind"] == "native_lint"]
                 assert len(gaps) == int(bool(failure) and text == "é"), report
+                assert report["outcome"] == ("incomplete" if gaps else "findings"), report["outcome"]
                 if failure or text == "e":
                     assert not rows, rows
                     continue

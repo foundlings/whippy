@@ -2,6 +2,16 @@
 
 ## Current checkpoint
 
+### Workspace diagnostic locations
+
+#1625, Qew `047anyk0d`. Build the release CLI and
+`cargo build --locked -p whippy-fixture-join`, then run
+`python3 scripts/check-native-targets.py`. The 20 CLI and daemon comparisons
+cover full inventory scans, warm repeats, an edit and reversal. Successful
+scans recorded 2, 0, 2, 0 callbacks. Malformed target batches recorded
+2, 1, 2, 1 and left the independent rule active. See docs/lint-abi.md
+for the optional checked symbols. Joined facts still use the original API.
+
 ### Associated constant equalities
 
 #1723, Qew `047b8yg02`. Run `python3 scripts/check-assoc-const-pair.py`
