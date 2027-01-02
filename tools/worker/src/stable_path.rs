@@ -14,26 +14,39 @@ pub(crate) fn definition(
     let PathResolution::Def(definition) = resolution else {
         return Ok(None);
     };
-    let krate = definition.krate(sema.db);
-    if !krate.is_builtin(sema.db) {
+    let Some(module) = definition.module(sema.db) else {
+        return Ok(None);
+    };
+    if !module.krate(sema.db).is_builtin(sema.db) {
         return Ok(None);
     }
-
-    let canonical = definition.canonical_path(sema.db, krate.edition(sema.db));
-    if matches!(canonical.as_deref(), Some("ffi::c_str::CStr" | "ffi::c_str::CString")) {
+    if let ModuleDef::Adt(adt) = definition
+        && matches!(adt.name(sema.db).as_str(), "CStr" | "CString")
+    {
         return Ok(None);
     }
-
     let source = match definition {
-        ModuleDef::Function(item) => sema.source(item).map(|source| source.value.syntax().clone()),
-        ModuleDef::Adt(item) => sema.source(item).map(|source| source.value.syntax().clone()),
-        ModuleDef::EnumVariant(item) => {
-            sema.source(item).map(|source| source.value.syntax().clone())
-        }
-        ModuleDef::Const(item) => sema.source(item).map(|source| source.value.syntax().clone()),
-        ModuleDef::Static(item) => sema.source(item).map(|source| source.value.syntax().clone()),
-        ModuleDef::Trait(item) => sema.source(item).map(|source| source.value.syntax().clone()),
-        ModuleDef::TypeAlias(item) => sema.source(item).map(|source| source.value.syntax().clone()),
+        ModuleDef::Function(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::Adt(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::EnumVariant(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::Const(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::Static(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::Trait(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
+        ModuleDef::TypeAlias(item) => item
+            .source(sema.db)
+            .map(|source| source.value.syntax().clone()),
         ModuleDef::Module(_) | ModuleDef::BuiltinType(_) | ModuleDef::Macro(_) => return Ok(None),
     };
     source.map(Some).ok_or(Reason::Unresolved)
