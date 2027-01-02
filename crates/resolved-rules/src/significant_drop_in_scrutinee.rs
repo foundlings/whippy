@@ -14,6 +14,14 @@ pub struct Site {
     expression: String,
     replacement: &'static str,
     indent: String,
+    kind: Kind,
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Match,
+    IfLet,
+    WhileLet,
 }
 
 impl Site {
@@ -23,7 +31,21 @@ impl Site {
             return Self::lower_assignment(&binary);
         }
         let call = ast::MethodCallExpr::cast(node.clone())?;
-        let mut current = call.syntax().clone();
+        if let Some(site) = Self::lower_let_condition(&call) {
+            return Some(site);
+        }
+        let operand = match call.syntax().parent().and_then(ast::PrefixExpr::cast) {
+            Some(prefix)
+                if prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                    && matches!(call.receiver()?, ast::Expr::AwaitExpr(_))
+                    && call.name_ref()?.text() == "unwrap"
+                    && ast::MatchExpr::can_cast(prefix.syntax().parent()?.kind()) =>
+            {
+                prefix.syntax().clone()
+            },
+            _ => call.syntax().clone(),
+        };
+        let mut current = operand.clone();
         loop {
             let parent = current.parent()?;
             if let Some(tuple) = ast::TupleExpr::cast(parent.clone()) {
@@ -49,13 +71,36 @@ impl Site {
             let (start, _) = line_prefix(matched.match_token()?);
             let (_, indent) = line_prefix(call.syntax().first_token()?);
             return Some(Self {
-                range: call.syntax().text_range(),
+                range: operand.text_range(),
                 insertion: TextRange::empty(start),
-                expression: call.syntax().text().to_string(),
+                expression: operand.text().to_string(),
                 replacement: "value",
                 indent: " ".repeat(indent),
+                kind: Kind::Match,
             });
         }
+    }
+
+    fn lower_let_condition(call: &ast::MethodCallExpr) -> Option<Self> {
+        let let_expr = ast::LetExpr::cast(call.syntax().parent()?)?;
+        let parent = let_expr.syntax().parent()?;
+        let (token, kind) = match call.name_ref()?.text().as_ref() {
+            "copied" if matches!(call.receiver()?, ast::Expr::MethodCallExpr(first) if first.name_ref().is_some_and(|name| name.text()=="first")) => {
+                (ast::IfExpr::cast(parent)?.if_token()?, Kind::IfLet)
+            },
+            "pop" => (ast::WhileExpr::cast(parent)?.while_token()?, Kind::WhileLet),
+            _ => return None,
+        };
+        let (start, _) = line_prefix(token);
+        let (_, indent) = line_prefix(call.syntax().first_token()?);
+        Some(Self {
+            range: call.syntax().text_range(),
+            insertion: TextRange::empty(start),
+            expression: call.syntax().text().to_string(),
+            replacement: "value",
+            indent: " ".repeat(indent),
+            kind,
+        })
     }
 
     fn lower_assignment(binary: &ast::BinExpr) -> Option<Self> {
@@ -95,6 +140,7 @@ impl Site {
             expression,
             replacement,
             indent: " ".repeat(indent),
+            kind: Kind::Match,
         })
     }
 
@@ -112,30 +158,45 @@ impl Site {
         if !facts.holds(ask.span, ask.want) {
             return None;
         }
-        let edits = vec![
-            crate::SourceEdit {
-                range: self.insertion,
-                replacement: format!(
-                    "{}{};\n{}",
-                    if self.replacement == "()" {
-                        ""
-                    } else {
-                        "let value = "
-                    },
-                    self.expression,
-                    self.indent
-                ),
+        let edits = if matches!(self.kind, Kind::WhileLet) {
+            Vec::new()
+        } else {
+            vec![
+                crate::SourceEdit {
+                    range: self.insertion,
+                    replacement: format!(
+                        "{}{};\n{}",
+                        if self.replacement == "()" {
+                            ""
+                        } else {
+                            "let value = "
+                        },
+                        self.expression,
+                        self.indent
+                    ),
+                },
+                crate::SourceEdit {
+                    range: self.range,
+                    replacement: self.replacement.into(),
+                },
+            ]
+        };
+        let message = match self.kind {
+            Kind::Match => {
+                "temporary with significant `Drop` in `match` scrutinee will live until the end of the `match` expression"
             },
-            crate::SourceEdit {
-                range: self.range,
-                replacement: self.replacement.into(),
+            Kind::IfLet => {
+                "temporary with significant `Drop` in `if let` scrutinee will live until the end of the `if let` expression"
             },
-        ];
+            Kind::WhileLet => {
+                "temporary with significant `Drop` in `while let` scrutinee will live until the end of the `while let` expression"
+            },
+        };
         Some((
             Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: "temporary with significant `Drop` in `match` scrutinee will live until the end of the `match` expression",
+                message,
             },
             edits,
         ))

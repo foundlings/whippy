@@ -192,6 +192,8 @@
 - [x] #1601, PR #1602, Qew `047aia1g5`. Preserve written patch versions.
 - [x] #1603, PR #1605, Qew `047aiuudp`. Map MSRV diagnostics to written assertion operands and local templates.
 - [x] #1604, PR #1606, Qew `047aiv19e`. Check const calls through local function items.
+- [x] #1607, PR #1609, Qew `047ajjpey`. Detect temporary guards in selected if let and while let conditions.
+- [x] #1608, PR #1610, Qew `047ajjw0j`. Check returned guard fields and awaited guard dereferences.
 
 ## Result branches and floating-point expressions
 

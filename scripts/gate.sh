@@ -108,6 +108,10 @@ nice -n 15 python3 scripts/check-ref-option.py
 nice -n 15 python3 scripts/check-std-instead-of-alloc.py
 nice -n 15 python3 scripts/check-std-instead-of-core.py
 nice -n 15 python3 scripts/check-capacity-zero.py
+nice -n 15 python3 scripts/check-significant-drop-in-scrutinee.py
+nice -n 15 python3 scripts/check-guard-assignment.py
+nice -n 15 python3 scripts/check-guard-condition.py
+nice -n 15 python3 scripts/check-guard-return.py
 nice -n 15 python3 scripts/check-msrv-macro.py
 nice -n 15 python3 scripts/check-msrv-indirect.py
 nice -n 15 python3 scripts/check-stable-path.py

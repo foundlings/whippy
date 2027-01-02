@@ -3205,7 +3205,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::significant_drop_in_scrutinee",
         status: Status::Partial {
-            gap: "Written match scrutinees with unwrapped standard guards, scalar methods and scalar field assignments. Custom guards and other control flow remain incomplete",
+            gap: "Standard guard temporaries in selected match methods, field assignments, returned guard fields and awaited scalar dereferences. Direct if let first().copied() and while let pop() on integers. Custom guards, chains and other control flow remain incomplete",
         },
     },
     Lint {

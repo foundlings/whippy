@@ -2850,7 +2850,11 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::MaybeIncorrectChanges(&edits),
+                        if edits.is_empty() {
+                            Site::PrimaryRange
+                        } else {
+                            Site::MaybeIncorrectChanges(&edits)
+                        },
                         diagnostics,
                         &mut emitted,
                     );
