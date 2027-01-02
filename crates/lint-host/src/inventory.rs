@@ -201,18 +201,18 @@ fn io_at(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
     }
 }
 
-fn errno_at(path: &Path) -> impl FnOnce(rustix::io::Errno) -> Error + '_ {
+pub(super) fn errno_at(path: &Path) -> impl FnOnce(rustix::io::Errno) -> Error + '_ {
     |source| io_at(path)(source.into())
 }
 
-fn kind(parent: &File, name: &OsStr, path: &Path) -> Result<FileType, Error> {
+pub(super) fn kind(parent: &File, name: &OsStr, path: &Path) -> Result<FileType, Error> {
     let stat = statat(parent, name, AtFlags::SYMLINK_NOFOLLOW).map_err(errno_at(path))?;
     Ok(FileType::from_raw_mode(stat.st_mode))
 }
 
 // Resolve one component relative to a held directory. A concurrent symlink
 // replacement cannot redirect the subsequent open outside the approved tree.
-fn open_child(parent: &File, name: &OsStr, path: &Path, flags: OFlags) -> Result<File, Error> {
+pub(super) fn open_child(parent: &File, name: &OsStr, path: &Path, flags: OFlags) -> Result<File, Error> {
     openat(
         parent,
         name,
@@ -223,7 +223,7 @@ fn open_child(parent: &File, name: &OsStr, path: &Path, flags: OFlags) -> Result
     .map_err(errno_at(path))
 }
 
-fn normalize_relative(path: &Path) -> Result<PathBuf, Error> {
+pub(super) fn normalize_relative(path: &Path) -> Result<PathBuf, Error> {
     let mut normalized = PathBuf::new();
     let mut had_component = false;
     let mut depth = 0usize;
