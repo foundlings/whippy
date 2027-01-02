@@ -100,6 +100,14 @@ nice -n 15 python3 scripts/check-system_calls.py
 nice -n 15 python3 scripts/check-child-branches.py
 nice -n 15 python3 scripts/check-text_operations.py
 nice -n 15 python3 scripts/check-trait_contracts.py
+nice -n 15 python3 scripts/check-get-unwrap.py
+nice -n 15 python3 scripts/check-ignored-unit-patterns.py
+nice -n 15 python3 scripts/check-inline-modules.py
+nice -n 15 python3 scripts/check-assert-messages.py
+nice -n 15 python3 scripts/check-ref-option.py
+nice -n 15 python3 scripts/check-std-instead-of-alloc.py
+nice -n 15 python3 scripts/check-std-instead-of-core.py
+nice -n 15 python3 scripts/check-capacity-zero.py
 nice -n 15 python3 scripts/check-version_policy.py
 nice -n 15 python3 scripts/check-api_types.py
 nice -n 15 python3 scripts/check-key-fields.py

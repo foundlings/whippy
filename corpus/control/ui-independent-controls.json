@@ -64,12 +64,24 @@
     "scripts/check-excessive-bool-parameters.py"
   ],
   [
+    "clippy::get_unwrap",
+    "scripts/check-get-unwrap.py"
+  ],
+  [
     "clippy::if_let_mutex",
     "scripts/check-synchronization.py"
   ],
   [
+    "clippy::ignored_unit_patterns",
+    "scripts/check-ignored-unit-patterns.py"
+  ],
+  [
     "clippy::impl_hash_borrow_with_str_and_bytes",
     "scripts/check-trait_contracts.py"
+  ],
+  [
+    "clippy::inline_modules",
+    "scripts/check-inline-modules.py"
   ],
   [
     "clippy::invalid_regex",
@@ -108,6 +120,10 @@
     "scripts/check-text_operations.py"
   ],
   [
+    "clippy::missing_assert_message",
+    "scripts/check-assert-messages.py"
+  ],
+  [
     "clippy::missing_enforced_import_renames",
     "scripts/check-policy_settings.py"
   ],
@@ -144,12 +160,24 @@
     "scripts/check-branch_forms.py"
   ],
   [
+    "clippy::ref_option",
+    "scripts/check-ref-option.py"
+  ],
+  [
     "clippy::regex_creation_in_loops",
     "scripts/check-regular_expressions.py"
   ],
   [
     "clippy::should_implement_trait",
     "scripts/check-trait_contracts.py"
+  ],
+  [
+    "clippy::std_instead_of_alloc",
+    "scripts/check-std-instead-of-alloc.py"
+  ],
+  [
+    "clippy::std_instead_of_core",
+    "scripts/check-std-instead-of-core.py"
   ],
   [
     "clippy::strlen_on_c_strings",
@@ -174,5 +202,9 @@
   [
     "clippy::unused_unit",
     "scripts/check-branch_forms.py"
+  ],
+  [
+    "clippy::with_capacity_zero",
+    "scripts/check-capacity-zero.py"
   ]
 ]
