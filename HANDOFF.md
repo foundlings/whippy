@@ -2,7 +2,25 @@
 
 ## Current checkpoint
 
-### Shared syntax and empty constructors
+### Source inventory and Result matches
+
+`python3 scripts/scan_ui.py --check` records 10,123 matches, 368 misses,
+zero extras, wrong levels or failures. The full replay retained 10,119
+prior matches. The new sites are manual_let_else.rs lines 516 and 524
+and option_if_let_else.rs lines 154 and 163.
+
+- #1641. `python3 scripts/check-discard-match.py` checks discarded assignments
+  with unsafe and labelled error blocks. Whippy omits two Clippy placeholder fixes.
+- #1642. `python3 scripts/check-result-owned.py` compares both owned byte-slice
+  rewrites including MaybeIncorrect applicability.
+- #1622. `python3 scripts/check-inventory.py` compares fresh and served
+  inventories on Unix. Rules with an explicit directory selection use the
+  shared parse cache and request-scoped file handles. See docs/lint-abi.md.
+
+Continue with auxiliary input invalidation and the remaining lint gaps.
+Broad Clippy checks still fail. Use the focused controls and default gate.
+
+### Previous checkpoint · Shared syntax and empty constructors
 
 `python3 scripts/scan_ui.py --check` records 10,119 matches and 372 misses.
 The full replay added only could_be_const.rs lines 38, 175 and 187 with
@@ -13,7 +31,7 @@ For #1621, build the debug whippy-fixture-syntax library and run
 `python3 scripts/check-native-syntax.py`. The two visitors share the cached
 tree. Repeats require no callbacks or parses. Invalid handles and requests
 beyond 128 distinct nodes or tokens fail the rule. See docs/lint-abi.md.
-Continue with the source inventory and remaining indexed differences.
+
 The default gate checks formatting and saved inventories. Broader Clippy
 checks still fail in the resolved rules crate.
 

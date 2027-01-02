@@ -116,3 +116,42 @@ file will exceed it.
 Run `python3 scripts/check-native-syntax.py` after building the release CLI
 and the debug `whippy-fixture-syntax` library. Set `WHIPPY_PLUGIN_METRICS` to
 a JSONL path to observe callbacks and host parses per scan.
+
+## Opt-in source inventory
+
+On Unix, a trusted manifest can select whole files for a syntax rule.
+Add an `inventory` object to the selected rule, for example
+
+```json
+{
+  "id": "example::structure",
+  "level": "warn",
+  "inventory": {
+    "roots": ["src", "tools/src"],
+    "exclude": ["src/generated"],
+    "edition": "2024"
+  }
+}
+```
+
+Each root is a directory relative to the workspace. Use `.` for the
+workspace itself. Exclusions match a path and its descendants. The host
+refuses absolute paths, parent traversal and explicit symlink roots.
+It skips symlinks encountered while walking. Inventory requires a syntax
+contract and an explicit Rust edition. Other platforms reject the option.
+
+With this option the rule visits each eligible `.rs` file once in relative
+path order, including files outside the module graph. A file uses its
+relative path as its identity. Its syntax root is the file handle for the
+current callback. Use the same borrowed query API and expiry rules as for
+module visits. The rule sees no sibling file contents. Inventory diagnostics
+use mode `inventory`, the manifest level and empty Cargo context fields.
+
+The daemon pins the manifest at startup and checks membership and bytes
+on every request. Identical contents and edition share parse slots with
+module traversal. Cached findings also require the same rule and path.
+An unreadable file makes the inventory incomplete. Per selection, the
+limits are 100,000 directory entries, depth 64, 4 MiB per file and 64 MiB
+of source in total. Use narrow roots for large trees. To check mutations
+and reuse, run `python3 scripts/check-inventory.py` with the same binaries
+as the syntax controls.

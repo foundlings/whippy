@@ -45,6 +45,7 @@ pub(crate) enum Proof {
     NoDrop(Ask),
     NumericValue(Ask),
     FloatValue(Ask),
+    ByteVector(Ask),
 }
 
 impl Proof {
@@ -163,6 +164,7 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::NoDrop(ask)
             | Self::NumericValue(ask)
+            | Self::ByteVector(ask)
             | Self::FloatValue(ask) => *ask,
         }
     }
@@ -204,6 +206,9 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::ByteVector(ask) => matches!(facts.type_of(ask.span),
+                Some(Type::Adt { origin: Origin::Builtin, path, arguments }) if path == "vec::Vec"
+                && matches!(arguments.first(), Some(Type::Integer(name)) if name == "u8")),
             Self::FloatValue(ask) => matches!(facts.type_of(ask.span), Some(Type::Float(_))),
             Self::NumericValue(ask) => matches!(
                 facts.type_of(ask.span),

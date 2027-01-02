@@ -31,7 +31,9 @@ pub struct Binding {
 impl Binding {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let local = ast::LetStmt::cast(node.clone())?;
+        let Some(local) = ast::LetStmt::cast(node.clone()) else {
+            return lower_discarded_match(node);
+        };
         if local.let_else().is_some() || local.ty().is_some() {
             return None;
         }
@@ -144,6 +146,100 @@ impl Binding {
             message: "this could be rewritten as `let...else`",
         })
     }
+}
+
+fn lower_discarded_match(node: &SyntaxNode) -> Option<Binding> {
+    let statement = ast::ExprStmt::cast(node.clone())?;
+    statement.semicolon_token()?;
+    let ast::Expr::BinExpr(assignment) = unparenthesized(statement.expr()?)? else {
+        return None;
+    };
+    if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None })
+        || !matches!(assignment.lhs()?, ast::Expr::UnderscoreExpr(_))
+    {
+        return None;
+    }
+    let ast::Expr::MatchExpr(matching) = unparenthesized(assignment.rhs()?)? else {
+        return None;
+    };
+    let mut arms = pattern_sites::complete_arms(&matching)?.arms();
+    let first = arms.next()?;
+    let second = arms.next()?;
+    if arms.next().is_some()
+        || [&first, &second]
+            .into_iter()
+            .any(|arm| arm.guard().is_some() || pattern_sites::conditional(arm))
+    {
+        return None;
+    }
+    let (success, failure) = if result_arm(&first, "Ok") && err_wildcard(&second) {
+        (&first, &second)
+    } else if result_arm(&second, "Ok") && err_wildcard(&first) {
+        (&second, &first)
+    } else {
+        return None;
+    };
+    if !msrv::supports_at(node, (1, 65)) || !discard_identity(success)? {
+        return None;
+    }
+    let failure_expr = failure.expr()?;
+    let mut never_spans = Vec::new();
+    if !diverges(&failure_expr, &mut never_spans) {
+        return None;
+    }
+    let success_pattern = success.pat()?;
+    let failure_pattern = failure.pat()?;
+    let match_variants = vec![
+        pattern_sites::ask(
+            &success_pattern,
+            Want::StandardVariant(StandardVariant::ResultOk),
+        ),
+        pattern_sites::ask(
+            &failure_pattern,
+            Want::StandardVariant(StandardVariant::ResultErr),
+        ),
+    ];
+    Some(Binding {
+        range: assignment.syntax().text_range(),
+        early_exits: early_exits(&failure_expr),
+        never_spans,
+        question_mark: false,
+        match_variants,
+    })
+}
+
+fn result_arm(arm: &ast::MatchArm, name: &str) -> bool {
+    let Some(pattern) = arm.pat() else {
+        return false;
+    };
+    pattern_sites::variant_pattern_name(&pattern).as_deref() == Some(name)
+}
+
+fn err_wildcard(arm: &ast::MatchArm) -> bool {
+    result_arm(arm, "Err")
+        && arm.pat().is_some_and(|pattern| {
+            matches!(pattern, ast::Pat::TupleStructPat(tuple) if tuple.fields().all(|field| matches!(field, ast::Pat::WildcardPat(_))))
+        })
+}
+
+fn discard_identity(arm: &ast::MatchArm) -> Option<bool> {
+    let ast::Pat::TupleStructPat(tuple) = arm.pat()? else {
+        return None;
+    };
+    let mut fields = tuple.fields();
+    let pattern = fields.next()?;
+    if fields.next().is_some() {
+        return None;
+    }
+    let value = unparenthesized(arm.expr()?)?;
+    if let (ast::Pat::IdentPat(binding), ast::Expr::PathExpr(path)) = (&pattern, &value) {
+        return Some(
+            binding.at_token().is_none()
+                && binding.ref_token().is_none()
+                && binding.name()?.text() == path.path()?.as_single_name_ref()?.text(),
+        );
+    }
+    Some(false)
 }
 
 fn else_expr(branch: ast::ElseBranch) -> ast::Expr {
@@ -375,7 +471,11 @@ fn diverges(expr: &ast::Expr, never_spans: &mut Vec<Span>) -> bool {
     )]
     match expr {
         ast::Expr::ReturnExpr(_) | ast::Expr::ContinueExpr(_) | ast::Expr::BreakExpr(_) => true,
-        ast::Expr::BlockExpr(block) if block.label().is_none() && block.async_token().is_none() => {
+        ast::Expr::BlockExpr(block) if block.label().is_some() => {
+            never_spans.push(pattern_sites::span(block.syntax().text_range()));
+            true
+        },
+        ast::Expr::BlockExpr(block) if block.async_token().is_none() => {
             let Some(list) = block.stmt_list() else {
                 return false;
             };

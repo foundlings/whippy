@@ -212,3 +212,55 @@ fn requires_a_prior_local_zero_arg_closure_for_lazy_fallback() {
     );
     assert!(found.is_empty());
 }
+
+#[test]
+fn lowers_owned_byte_slice_result_fallback() {
+    let found = sites(
+        "fn copy(r: Result<&[u8], ()>) -> Vec<u8> { if let Ok(s) = r { s.to_owned() } else { Vec::new() } }",
+    );
+    assert_eq!(found.len(), 1);
+    assert!(found.first().is_some_and(|site| {
+        site.questions()
+            .any(|ask| ask.want == Want::StandardVariant(StandardVariant::ResultOk))
+            && site
+                .questions()
+                .any(|ask| ask.want == Want::StandardItem(whippy_evidence::StandardItem::ToOwned))
+            && site
+                .questions()
+                .any(|ask| ask.want == Want::StandardItem(whippy_evidence::StandardItem::VecNew))
+            && site.check(&result_facts(site)).is_some_and(|(_, edit)| {
+                edit.replacement == "r.map_or_else(|_| Vec::new(), |s| s.to_owned())"
+            })
+    }));
+}
+
+fn result_facts(site: &super::Site) -> whippy_evidence::Facts {
+    use whippy_evidence::{Answer, Fact, Provenance};
+    site.questions()
+        .map(|ask| {
+            let answer = if ask.want != Want::Type {
+                Answer::Holds(true)
+            } else if site.questions().any(|other| {
+                other.span == ask.span
+                    && other.want == Want::StandardItem(whippy_evidence::StandardItem::ToOwned)
+            }) {
+                Answer::Type(Type::Adt {
+                    origin: Origin::Builtin,
+                    path: "vec::Vec".to_owned(),
+                    arguments: vec![Type::Integer("u8".to_owned())],
+                })
+            } else {
+                Answer::Type(Type::Adt {
+                    origin: Origin::Builtin,
+                    path: "result::Result".to_owned(),
+                    arguments: vec![Type::Other, Type::Other],
+                })
+            };
+            Fact {
+                ask,
+                answer,
+                provenance: Provenance::Source,
+            }
+        })
+        .collect()
+}

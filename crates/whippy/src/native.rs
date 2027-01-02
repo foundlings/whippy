@@ -1,6 +1,8 @@
 //! A served process pins one set of native rules and options. File rules
 //! observe only the relative path, edition-keyed source and derived facts.
 mod syntax;
+#[cfg(unix)]
+mod inventory;
 use std::{collections::HashMap, io::Write, path::Path, rc::Rc};
 use whippy_levels::{Level, Lint};
 use whippy_lint_api::Finding;
@@ -73,45 +75,64 @@ impl Native {
             .to_str()
             .ok_or(Error::Path)?;
         let snapshot = item.source.facts.snapshot.as_ref().ok_or(Error::Snapshot)?;
-        for (index, (rule, lint)) in self.rules.iter().enumerate() {
-            let key = (index, path.to_owned(), item.source.key);
-            let rows = if let Some(cached) = self.cache.get(&key) {
-                Rc::clone(cached)
-            } else {
-                self.callbacks = self.callbacks.saturating_add(1);
-                let rows: Rc<[Finding]> = if rule.needs_syntax() {
-                    syntax::with_tree(&snapshot.tree, |access| {
-                        rule.scan_with_syntax(path, &snapshot.source, &snapshot.facts, Some(access))
-                    })?
-                } else {
-                    rule.scan(path, &snapshot.source, &snapshot.facts)?
-                }
-                .into();
-                let size = rows.iter().fold(
-                    path.len()
-                        .saturating_add(std::mem::size_of_val(rows.as_ref())),
-                    |total, r| {
-                        total
-                            .saturating_add(r.message.capacity())
-                            .saturating_add(r.replacement.capacity())
-                    },
-                );
-                const LIMIT: usize = 32 * 1024 * 1024;
-                if size <= LIMIT {
-                    if self.cache.len() >= 32768 || self.bytes.saturating_add(size) > LIMIT {
-                        self.cache.clear();
-                        self.bytes = 0;
-                    }
-                    self.cache.insert(key, Rc::clone(&rows));
-                    self.bytes = self.bytes.saturating_add(size);
-                }
-                rows
+        for index in 0..self.rules.len() {
+            let Some((rule, lint)) = self.rules.get(index) else {
+                return Err(Error::Snapshot);
             };
+            if rule.inventory.is_some() {
+                continue;
+            }
+            let lint = *lint;
+            let rows = self.rows(index, path, item.source.key, snapshot)?;
             for row in rows.iter() {
                 emit(lint, row);
             }
         }
         Ok(())
+    }
+
+    fn rows(
+        &mut self,
+        index: usize,
+        path: &str,
+        source_key: SyntaxKey,
+        snapshot: &crate::facts::Snapshot,
+    ) -> Result<Rc<[Finding]>, Error> {
+        let (rule, _) = self.rules.get(index).ok_or(Error::Snapshot)?;
+        let key = (index, path.to_owned(), source_key);
+        let rows = if let Some(cached) = self.cache.get(&key) {
+            Rc::clone(cached)
+        } else {
+            self.callbacks = self.callbacks.saturating_add(1);
+            let rows: Rc<[Finding]> = if rule.needs_syntax() {
+                syntax::with_tree(&snapshot.tree, |access| {
+                    rule.scan_with_syntax(path, &snapshot.source, &snapshot.facts, Some(access))
+                })?
+            } else {
+                rule.scan(path, &snapshot.source, &snapshot.facts)?
+            }
+            .into();
+            let size = rows.iter().fold(
+                path.len()
+                    .saturating_add(std::mem::size_of_val(rows.as_ref())),
+                |total, r| {
+                    total
+                        .saturating_add(r.message.capacity())
+                        .saturating_add(r.replacement.capacity())
+                },
+            );
+            const LIMIT: usize = 32 * 1024 * 1024;
+            if size <= LIMIT {
+                if self.cache.len() >= 32768 || self.bytes.saturating_add(size) > LIMIT {
+                    self.cache.clear();
+                    self.bytes = 0;
+                }
+                self.cache.insert(key, Rc::clone(&rows));
+                self.bytes = self.bytes.saturating_add(size);
+            }
+            rows
+        };
+        Ok(rows)
     }
 
     pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {

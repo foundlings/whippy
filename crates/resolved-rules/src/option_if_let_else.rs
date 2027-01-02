@@ -421,7 +421,7 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
         return None;
     }
     let value = list.tail_expr()?;
-    closed_expression(&value, &[]).then_some(value)
+    (closed_expression(&value, &[]) || vec_new_call(&value).is_some()).then_some(value)
 }
 
 fn local_zero_arg_fallback(expression: &ast::IfExpr, fallback: &ast::Expr) -> Option<String> {
@@ -539,6 +539,30 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
     })
 }
 
+fn owned_byte_slice_call(value: &ast::Expr, binding: &str) -> Option<ast::MethodCallExpr> {
+    let ast::Expr::MethodCallExpr(call) = value else {
+        return None;
+    };
+    if call.name_ref()?.text() != "to_owned"
+        || call.arg_list()?.args().next().is_some()
+        || !matches!(call.receiver()?, ast::Expr::PathExpr(path)
+            if path.path()?.as_single_name_ref()?.text() == binding)
+    {
+        return None;
+    }
+    Some(call.clone())
+}
+
+fn vec_new_call(value: &ast::Expr) -> Option<ast::CallExpr> {
+    let ast::Expr::CallExpr(call) = value else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() || call.expr()?.syntax().text() != "Vec::new" {
+        return None;
+    }
+    Some(call.clone())
+}
+
 fn result_site(
     node: &SyntaxNode,
     scrutinee: ast::Expr,
@@ -547,24 +571,7 @@ fn result_site(
     fallback: ast::Expr,
     rejected: Option<&ast::Pat>,
 ) -> Option<Site> {
-    let ast::Expr::BinExpr(binary) = &value else {
-        return None;
-    };
-    let ast::Expr::PathExpr(left) = binary.lhs()? else {
-        return None;
-    };
-    let ast::Expr::Literal(right) = binary.rhs()? else {
-        return None;
-    };
-    let ast::Expr::Literal(default) = &fallback else {
-        return None;
-    };
-    if !matches!(scrutinee, ast::Expr::PathExpr(_))
-        || left.path()?.as_single_name_ref()?.text() != binding
-        || !matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
-        || !matches!(right.kind(), ast::LiteralKind::IntNumber(_))
-        || !matches!(default.kind(), ast::LiteralKind::IntNumber(_))
-    {
+    if !matches!(scrutinee, ast::Expr::PathExpr(_)) {
         return None;
     }
     let error = match rejected {
@@ -580,6 +587,59 @@ fn result_site(
         },
         _ => return None,
     };
+    if let Some(call) = owned_byte_slice_call(&value, &binding) {
+        let vec_new = vec_new_call(&fallback)?;
+        let proof = crate::option_transform::Site::new(
+            node,
+            &LINT,
+            "use Option::map_or_else instead of an if let/else",
+            [
+                Proof::variant(ok, StandardVariant::ResultOk),
+                Proof::unadjusted(&scrutinee, Container::Result),
+                Proof::same_option_types(&value, &fallback),
+                Proof::item(&call, whippy_evidence::StandardItem::ToOwned),
+                Proof::item(&vec_new, whippy_evidence::StandardItem::VecNew),
+                Proof::Holds(crate::ask(
+                    call.receiver()?.syntax().text_range(),
+                    Want::SharedSlice,
+                )),
+                Proof::ByteVector(crate::ask(call.syntax().text_range(), Want::Type)),
+            ]
+            .into_iter()
+            .chain(error),
+        );
+        let range = proof.range;
+        let replacement = format!(
+            "{}.map_or_else(|_| Vec::new(), |{}| {})",
+            scrutinee.syntax().text(),
+            binding,
+            value.syntax().text(),
+        );
+        return Some(Site {
+            range,
+            proof,
+            edit: Edit::Direct(SourceEdit { range, replacement }),
+        });
+    }
+    let ast::Expr::BinExpr(binary) = &value else {
+        return None;
+    };
+    let ast::Expr::PathExpr(left) = binary.lhs()? else {
+        return None;
+    };
+    let ast::Expr::Literal(right) = binary.rhs()? else {
+        return None;
+    };
+    let ast::Expr::Literal(default) = &fallback else {
+        return None;
+    };
+    if left.path()?.as_single_name_ref()?.text() != binding
+        || !matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
+        || !matches!(right.kind(), ast::LiteralKind::IntNumber(_))
+        || !matches!(default.kind(), ast::LiteralKind::IntNumber(_))
+    {
+        return None;
+    }
     let proof = crate::option_transform::Site::new(
         node,
         &LINT,

@@ -318,6 +318,16 @@ impl<F: Extract> Session<F> {
         self.0.parses()
     }
 
+    /// Inspect one immutable source without treating it as a module root.
+    pub fn snapshot(
+        &self,
+        edition: ra_ap_syntax::Edition,
+        text: String,
+    ) -> Result<(SyntaxKey, std::sync::Arc<F>), SourceError> {
+        let file = self.0.snapshot(edition, text)?;
+        Ok((file.key, std::sync::Arc::clone(&file.facts)))
+    }
+
     pub fn begin_metrics(&mut self) {
         self.0.begin_metrics();
     }

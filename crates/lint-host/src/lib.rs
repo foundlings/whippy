@@ -1,5 +1,7 @@
 //! Loads explicitly trusted native lint libraries through the checked v1 ABI.
 
+#[cfg(unix)]
+pub mod inventory;
 use libloading::Library;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -80,6 +82,7 @@ pub struct Rule {
     pub baseline: Baseline,
     pub schema: u32,
     pub inputs: Vec<String>,
+    pub inventory: Option<Inventory>,
     pub groups: Vec<String>,
     options: String,
     index: u32,
@@ -236,6 +239,29 @@ struct ManifestRule {
     level: String,
     #[serde(default)]
     options: String,
+    inventory: Option<Inventory>,
+}
+
+/// Explicit per-rule source selection, pinned when the trusted manifest loads.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Inventory {
+    pub roots: Vec<PathBuf>,
+    #[serde(default)]
+    pub exclude: Vec<PathBuf>,
+    pub edition: RustEdition,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+pub enum RustEdition {
+    #[serde(rename = "2015")]
+    E2015,
+    #[serde(rename = "2018")]
+    E2018,
+    #[serde(rename = "2021")]
+    E2021,
+    #[serde(rename = "2024")]
+    E2024,
 }
 
 #[expect(
@@ -464,7 +490,15 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 "forbid" => Level::Forbid,
                 _ => return Err(Error::Manifest("unknown lint level".into())),
             };
+            if selected_rule.inventory.as_ref().is_some_and(|selection| {
+                !cfg!(unix)
+                    || selection.roots.is_empty()
+                    || !metadata.4.iter().any(|input| input == "syntax")
+            }) {
+                return Err(Error::InconsistentContract);
+            }
             selected.push(Rule {
+                inventory: selected_rule.inventory,
                 id: selected_rule.id,
                 level,
                 scope: metadata.1,

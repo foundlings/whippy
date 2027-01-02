@@ -283,6 +283,13 @@ fn scan(
         *check,
         &mut diagnostics,
     )?;
+    #[cfg(unix)]
+    native.inventory(
+        &workspace.root,
+        session,
+        &mut policies.gaps,
+        &mut diagnostics,
+    );
     native
         .finish(session.parses())
         .map_err(SetupError::ScannerMetricsIo)?;
