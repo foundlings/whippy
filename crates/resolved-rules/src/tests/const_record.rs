@@ -71,7 +71,7 @@ fn lifetime_and_maybe_sized_bounds_do_not_raise_the_minimum() {
 }
 
 #[test]
-fn rejects_trait_impls_arguments_and_complex_bodies() {
+fn distinguishes_plain_moves_from_trait_impls_and_complex_bodies() {
     assert_eq!(
         minimum(
             "struct Point { x: i32 } trait Factory { fn build() -> Self; } impl Factory for Point { fn build() -> Self { Self { x: 1 } } }",
@@ -83,6 +83,13 @@ fn rejects_trait_impls_arguments_and_complex_bodies() {
         minimum(
             "struct Point { x: i32 } impl Point { fn with(x: i32) -> Self { Self { x } } fn computed() -> Self { Self { x: std::process::id() as i32 } } }",
             "with"
+        ),
+        Some((1, 46))
+    );
+    assert_eq!(
+        minimum(
+            "struct Point<T> { x: T } impl<T> Point<T> { fn generic(x: T) -> Self { Self { x } } }",
+            "generic"
         ),
         None
     );

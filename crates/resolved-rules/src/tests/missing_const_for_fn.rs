@@ -74,11 +74,15 @@ fn suggests_const_for_inherent_owned_record_moves_with_msrv_checks() {
     );
     assert_eq!(found.len(), 1);
     assert_eq!(
-        found[0].edit(None, Some((1, 45))).map(|edit| edit.replacement),
+        found[0]
+            .edit(None, Some((1, 45)))
+            .map(|edit| edit.replacement),
         None
     );
     assert_eq!(
-        found[0].edit(None, Some((1, 46))).map(|edit| edit.replacement),
+        found[0]
+            .edit(None, Some((1, 46)))
+            .map(|edit| edit.replacement),
         Some(" const".to_owned())
     );
 }
