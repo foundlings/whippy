@@ -64,6 +64,7 @@ pub struct File {
     pub std_reexport: Vec<whippy_resolved_rules::std_reexport::Site>,
     pub print_dbg: Vec<whippy_invocation_rules::dbg_macro::Printed>,
     pub boxed_clones: Vec<whippy_resolved_rules::assigning_clones::BoxedSite>,
+    pub format_clones: Vec<whippy_resolved_rules::assigning_clones::FormatSite>,
     pub implicit_hashers: Vec<whippy_resolved_rules::implicit_hasher::Site>,
     pub debug_fields: Vec<whippy_resolved_rules::missing_fields_in_debug::Site>,
     pub guard_lifetimes: Vec<whippy_resolved_rules::significant_drop_tightening::Site>,
@@ -457,6 +458,7 @@ impl Extract for File {
         let mut std_reexport = Vec::new();
         let mut print_dbg = Vec::new();
         let mut boxed_clones = Vec::new();
+        let mut format_clones = Vec::new();
         let mut implicit_hashers = Vec::new();
         let mut debug_fields = Vec::new();
         let mut guard_lifetimes = Vec::new();
@@ -1162,6 +1164,7 @@ impl Extract for File {
                     ref_option.extend(whippy_resolved_rules::ref_option::Site::lower(node));
                     std_reexport.extend(whippy_resolved_rules::std_reexport::Site::lower(node));
                     boxed_clones.extend(whippy_resolved_rules::assigning_clones::BoxedSite::lower(node));
+                    format_clones.extend(whippy_resolved_rules::assigning_clones::FormatSite::lower(node));
                     implicit_hashers.extend(whippy_resolved_rules::implicit_hasher::Site::lower(node));
                     debug_fields.extend(whippy_resolved_rules::missing_fields_in_debug::Site::lower(node));
                     guard_lifetimes.extend(whippy_resolved_rules::significant_drop_tightening::Site::lower(node));
@@ -2270,6 +2273,7 @@ impl Extract for File {
             std_reexport,
             print_dbg,
             boxed_clones,
+            format_clones,
             implicit_hashers,
             debug_fields,
             guard_lifetimes,

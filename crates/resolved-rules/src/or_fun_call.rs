@@ -91,6 +91,8 @@ impl Site {
         if (!matches!(fallback, ast::Expr::CallExpr(_))
             && indexed_base.is_none()
             && !matches!(method, Method::UnwrapOr | Method::MapOr))
+            || (matches!(fallback, ast::Expr::MethodCallExpr(_))
+                && !matches!(method, Method::UnwrapOr))
             || (!eligible_fallback(&fallback) && indexed_base.is_none())
             || fallback
                 .syntax()
@@ -175,6 +177,7 @@ impl Site {
 fn eligible_fallback(expression: &ast::Expr) -> bool {
     match expression {
         ast::Expr::CallExpr(_) => true,
+        ast::Expr::MethodCallExpr(_) => literal_string_to_string(expression),
         ast::Expr::BlockExpr(block) => {
             block.modifier().is_none()
                 && block.const_token().is_none()
@@ -198,6 +201,25 @@ fn eligible_fallback(expression: &ast::Expr) -> bool {
     }
 }
 
+fn literal_string_to_string(expression: &ast::Expr) -> bool {
+    let ast::Expr::MethodCallExpr(call) = expression else {
+        return false;
+    };
+    if !call
+        .name_ref()
+        .is_some_and(|name| name.text() == "to_string")
+        || !call
+            .arg_list()
+            .is_some_and(|args| args.args().next().is_none())
+    {
+        return false;
+    }
+    matches!(
+        call.receiver().and_then(|receiver| crate::extraction::ungroup(receiver)),
+        Some(ast::Expr::Literal(literal)) if matches!(literal.kind(), ast::LiteralKind::String(_))
+    )
+}
+
 #[cfg(test)]
 #[path = "tests/or_fun_call.rs"]
 mod tests;
@@ -208,7 +230,10 @@ pub fn nested_edit(call: &ast::MethodCallExpr) -> Option<String> {
     let first = args.next()?;
     if !matches!(
         first,
-        ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_) | ast::Expr::IndexExpr(_)
+        ast::Expr::BlockExpr(_)
+            | ast::Expr::BinExpr(_)
+            | ast::Expr::IndexExpr(_)
+            | ast::Expr::MethodCallExpr(_)
     ) {
         return None;
     }
