@@ -3511,7 +3511,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panic",
         status: Status::Partial {
-            gap: "Direct panic macros and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
+            gap: "Direct panic macros including callable const functions and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
         },
     },
     Lint {

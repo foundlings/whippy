@@ -182,6 +182,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::partialeq_to_none::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
                     || name == whippy_syntax_rules::ref_patterns::LINT.name
+                    || name == whippy_invocation_rules::panic::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name
                     || name == whippy_invocation_rules::unreachable::LINT.name
                     || name == whippy_invocation_rules::missing_assert_message::LINT.name
@@ -4867,7 +4868,7 @@ fn resolved_candidates(
         .filter(|range| item.explicit_write(*range))
         .filter_map(|range| whippy_invocation_rules::explicit_write::check(range, facts));
     let macros = file.invocations.iter().flat_map(|invocation| {
-        let context = if invocation.constant {
+        let context = if invocation.constant() {
             whippy_method_rules::Context::Constant
         } else {
             whippy_method_rules::Context::Runtime

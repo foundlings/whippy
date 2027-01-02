@@ -38,15 +38,17 @@ fn only_the_standard_macro_outside_exempt_contexts() {
         Target::Normal
     ));
     let mut runtime_const_fn = example(true);
-    runtime_const_fn.const_context = InvocationConstContext::RuntimeConstFn;
-    assert!(check(
-        &runtime_const_fn,
-        Origin::Builtin,
-        "std::panic_2021",
-        &settings,
-        Target::Normal
-    )
-    .is_some());
+    runtime_const_fn.const_context = InvocationConstContext::CallableInConst;
+    assert!(
+        check(
+            &runtime_const_fn,
+            Origin::Builtin,
+            "std::panic_2021",
+            &settings,
+            Target::Normal
+        )
+        .is_some()
+    );
     settings.allow_panic_in_tests = true;
     assert!(!found(
         false,
@@ -68,7 +70,7 @@ fn const_context_uses_the_nearest_runtime_boundary() {
     assert_eq!(
         contexts,
         [
-            InvocationConstContext::RuntimeConstFn,
+            InvocationConstContext::CallableInConst,
             InvocationConstContext::Always,
             InvocationConstContext::Always,
             InvocationConstContext::Always,
