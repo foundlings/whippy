@@ -29,6 +29,7 @@ pub(crate) fn append<'a>(
     items: impl Iterator<Item = &'a Active<'a>> + Clone,
     observations: &Observations,
     occurrences: Occurrences,
+    native: &mut crate::native::Native,
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -54,6 +55,35 @@ pub(crate) fn append<'a>(
                 }
             }
             continue;
+        }
+        if native.enabled()
+            && matches!(item.checked, Checked::Whole)
+            && let Err(error) = native.visit(root, item, |lint, row| {
+                let range = TextRange::new(row.start.into(), row.end.into());
+                if !item.includes(range) {
+                    return;
+                }
+                let candidate = whippy_candidate::Candidate {
+                    lint,
+                    range,
+                    message: "native lint",
+                };
+                let site = match row.fix {
+                    whippy_lint_api::Fix::None => Site::PrimaryMessage(&row.message),
+                    whippy_lint_api::Fix::MachineApplicable => {
+                        Site::SourceEdit(&row.message, &row.replacement)
+                    },
+                    whippy_lint_api::Fix::MaybeIncorrect => {
+                        Site::PrimaryReviewEdit(&row.message, &row.replacement)
+                    },
+                };
+                emit(root, item, &candidate, site, diagnostics, &mut emitted);
+            })
+        {
+            gaps.insert(Gap::NativeLint {
+                path: item.visit.path.clone(),
+                message: error.to_string(),
+            });
         }
         if matches!(item.source.origin, whippy_modules::Origin::Root) {
             for (candidate, cfg) in &file.special_module_names {

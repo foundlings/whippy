@@ -49,7 +49,10 @@ def main():
             reports = [json.loads(line) for line in output.splitlines()]
             assert len(reports) == (2 if serve else 1) and reports[0] == reports[-1], reports
             calls = log.read_text().splitlines() if log.exists() else []
-            assert all(int(pid) == child.pid for pid in calls) and not sentinel.exists()
+            assert all(int(line.split()[0]) == child.pid for line in calls) and not sentinel.exists()
+            paths = sorted(line.split()[1] for line in calls)
+            if calls:
+                assert paths == sorted(["main.rs", "build.rs"] * len(records)), paths
             return reports[0], len(calls)
 
         baseline, calls = scan([])
@@ -60,7 +63,8 @@ def main():
             expected = sorted(r["rules"][0]["id"] for r in records)
             for serve in (False, True):
                 report, count = scan(records, serve)
-                assert count == len(expected), (count, expected)
+                assert report["scope"]["parsed_visits"] == 2
+                assert count == 2 * len(expected), (count, expected)
                 rows = report["diagnostics"]
                 assert any(d["code"] == "clippy::dbg_macro" for d in rows), rows
                 selected = [d for d in rows if d["code"] in (FIRST, SECOND)]
@@ -78,7 +82,7 @@ def main():
                                ([first], root / "plugins.json"), ([record("good", FIRST, options="bad-span")], manifest)]:
             report, count = scan(records, trust=trust)
             assert report["outcome"] in ("failed", "incomplete"), report
-            assert count == (1 if records[0]["rules"][0]["options"] == "bad-span" else 0)
+            assert count == (2 if records[0]["rules"][0]["options"] == "bad-span" else 0)
         print("Native library selection, process, levels, fixes, trust and warm reuse verified")
 
 

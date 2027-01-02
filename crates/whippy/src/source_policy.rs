@@ -371,15 +371,19 @@ impl Active<'_> {
 }
 
 pub fn check(
-    root: &Path,
-    features: whippy_evidence::WorkspaceFeatures,
+    analysis: crate::Analysis<'_>,
     visits: &[Visit<'_, Unit<'_>, File>],
     selection: &crate::changes::Selection<'_>,
     policies: &mut policy::Policies<'_>,
     check: crate::Check,
-    semantic: Option<&mut crate::methods::Session>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Result<(crate::methods::Observations, crate::methods::Expansions), diagnostic::SetupError> {
+    let crate::Analysis {
+        root,
+        features,
+        semantic,
+        native,
+    } = analysis;
     let mode = check.mode;
     let grown = grown_types(visits, selection);
     let mut contexts = std::collections::BTreeMap::<usize, Active<'_>>::new();
@@ -471,6 +475,7 @@ pub fn check(
         contexts.values(),
         &observations,
         check.occurrences,
+        native,
         &mut policies.gaps,
         diagnostics,
     );

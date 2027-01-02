@@ -10,6 +10,7 @@ Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust worksp
 - Compare original positive and negative cases with the pinned driver. Name gaps per lint and regenerate docs/lint-status.md with target/release/whippy --lint-status.
 - Commit a failing control before its fix. Never weaken tests or squash changes. Use sh scripts/gate.sh for edits, --test or --clippy for focused checks and --full for combined verification. End commits with a model Co-Authored-By trailer when applicable.
 - Use jj. Push only reviewed main or reviewed PR branches. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
+- Keep Whippy project-independent. Public code, docs, Qew evidence, issues and PRs use synthetic examples only for private integrations. Keep downstream names, paths, links, IDs, fixtures and adoption work in the private repository and ledger.
 
 ## Qew
 

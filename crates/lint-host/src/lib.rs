@@ -29,7 +29,7 @@ type ReleaseEntry = extern "C" fn(u64) -> Status;
 
 #[derive(Debug, Error)]
 pub enum Error {
-    #[error("cannot read trusted manifest: {0}")]
+    #[error("native lint file operation failed: {0}")]
     ManifestIo(#[from] std::io::Error),
     #[error("trusted manifest is invalid: {0}")]
     Manifest(String),
@@ -66,12 +66,7 @@ pub struct Rule {
 }
 
 impl Rule {
-    pub fn scan(
-        &self,
-        path: &str,
-        source: &str,
-        facts: &str,
-    ) -> Result<Vec<Finding>, Error> {
+    pub fn scan(&self, path: &str, source: &str, facts: &str) -> Result<Vec<Finding>, Error> {
         if path.len() > MAX_INPUT_BYTES
             || source.len() > MAX_INPUT_BYTES
             || facts.len() > MAX_INPUT_BYTES
@@ -79,12 +74,16 @@ impl Rule {
         {
             return Err(Error::Limit);
         }
-        self.library.scan(self.index, path, source, &self.options, facts)
+        self.library
+            .scan(self.index, path, source, &self.options, facts)
     }
 }
 
 struct LoadedLibrary {
-    library: Library,
+    scan: ScanEntry,
+    read: ReadEntry,
+    release: ReleaseEntry,
+    _library: Library,
     _private_copy: NamedTempFile,
 }
 
@@ -98,15 +97,7 @@ impl LoadedLibrary {
         options: &str,
         facts: &str,
     ) -> Result<Vec<Finding>, Error> {
-        // SAFETY: Every export is Stabby-checked before invocation; the mapped
-        // library and input buffers remain alive for each synchronous call.
-        let (scan, read, release) = unsafe {
-            (
-                self.library.get_stabbied::<ScanEntry>(b"whippy_scan_v1").map_err(|_| Error::Abi)?,
-                self.library.get_stabbied::<ReadEntry>(b"whippy_read_v1").map_err(|_| Error::Abi)?,
-                self.library.get_stabbied::<ReleaseEntry>(b"whippy_release_v1").map_err(|_| Error::Abi)?,
-            )
-        };
+        let (scan, read, release) = (self.scan, self.read, self.release);
         // SAFETY: Input owns only borrowed pointer-length pairs. All buffers live
         // until the synchronous exported callback returns.
         let batch = unsafe { scan(Input::new(index, path, source, options, facts)) };
@@ -117,7 +108,7 @@ impl LoadedLibrary {
             // SAFETY: The caller supplies an exclusively borrowed output buffer.
             unsafe { read(handle, row_index, output, length) }
         };
-        let result = self.read_batch(batch, source, &read_row);
+        let result = self.read_batch(&batch, source, &read_row);
         let released = release(batch.handle);
         if released != Status::Ok {
             return Err(Error::Output);
@@ -127,29 +118,35 @@ impl LoadedLibrary {
 
     fn read_batch(
         &self,
-        batch: Batch,
+        batch: &Batch,
         source: &str,
         read: &impl Fn(u64, u32, *mut u8, usize) -> Row,
     ) -> Result<Vec<Finding>, Error> {
         if batch.count > MAX_FINDINGS {
             return Err(Error::Limit);
         }
-        let count = usize::try_from(batch.count).map_err(|_| Error::Limit)?;
+        let count = usize::try_from(batch.count).map_err(|_cause| Error::Limit)?;
         let mut findings = Vec::with_capacity(count);
         let mut total = 0_usize;
+        let mut bytes = vec![0_u8; if count == 0 { 0 } else { MAX_ROW_BYTES }];
         for row_index in 0..batch.count {
-            let mut bytes = vec![0_u8; MAX_ROW_BYTES];
             let row = read(batch.handle, row_index, bytes.as_mut_ptr(), bytes.len());
             if row.status != Status::Ok {
                 return Err(Error::Output);
             }
-            let start = usize::try_from(row.start).map_err(|_| Error::Output)?;
-            let end = usize::try_from(row.end).map_err(|_| Error::Output)?;
-            let message_len = usize::try_from(row.message_len).map_err(|_| Error::Output)?;
-            let replacement_len = usize::try_from(row.replacement_len).map_err(|_| Error::Output)?;
-            let split = message_len.checked_add(replacement_len).ok_or(Error::Output)?;
-            if start > end || end > source.len() || !source.is_char_boundary(start)
-                || !source.is_char_boundary(end) || split > bytes.len()
+            let start = usize::try_from(row.start).map_err(|_cause| Error::Output)?;
+            let end = usize::try_from(row.end).map_err(|_cause| Error::Output)?;
+            let message_len = usize::try_from(row.message_len).map_err(|_cause| Error::Output)?;
+            let replacement_len =
+                usize::try_from(row.replacement_len).map_err(|_cause| Error::Output)?;
+            let split = message_len
+                .checked_add(replacement_len)
+                .ok_or(Error::Output)?;
+            if start > end
+                || end > source.len()
+                || !source.is_char_boundary(start)
+                || !source.is_char_boundary(end)
+                || split > bytes.len()
                 || (row.fix == Fix::None && replacement_len != 0)
             {
                 return Err(Error::Output);
@@ -159,10 +156,19 @@ impl LoadedLibrary {
                 return Err(Error::Limit);
             }
             let message = std::str::from_utf8(bytes.get(..message_len).ok_or(Error::Output)?)
-                .map_err(|_| Error::Output)?.to_owned();
-            let replacement = std::str::from_utf8(bytes.get(message_len..split).ok_or(Error::Output)?)
-                .map_err(|_| Error::Output)?.to_owned();
-            findings.push(Finding { start: row.start, end: row.end, message, replacement, fix: row.fix });
+                .map_err(|_cause| Error::Output)?
+                .to_owned();
+            let replacement =
+                std::str::from_utf8(bytes.get(message_len..split).ok_or(Error::Output)?)
+                    .map_err(|_cause| Error::Output)?
+                    .to_owned();
+            findings.push(Finding {
+                start: row.start,
+                end: row.end,
+                message,
+                replacement,
+                fix: row.fix,
+            });
         }
         Ok(findings)
     }
@@ -191,14 +197,17 @@ struct ManifestRule {
     options: String,
 }
 
-#[expect(unsafe_code, reason = "Map only explicitly trusted digest-pinned libraries")]
+#[expect(
+    unsafe_code,
+    reason = "Map only explicitly trusted digest-pinned libraries"
+)]
 pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
     let root = root.canonicalize().map_err(Error::ManifestIo)?;
     let trusted_manifest = manifest.canonicalize().map_err(Error::ManifestIo)?;
     if !manifest.is_absolute() || trusted_manifest.starts_with(&root) {
         return Err(Error::LibraryPath(trusted_manifest));
     }
-    let manifest_bytes = fs::read(&trusted_manifest)?;
+    let manifest_bytes = read_bounded(&trusted_manifest, 1024 * 1024)?;
     let config: Manifest = serde_json::from_slice(&manifest_bytes)
         .map_err(|error| Error::Manifest(error.to_string()))?;
     if config.libraries.len() > MAX_LIBRARIES {
@@ -208,7 +217,10 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
     let mut library_paths = std::collections::HashSet::new();
     let mut selected = Vec::new();
     for item in config.libraries {
-        if item.rules.is_empty() || item.rules.len() > MAX_RULES_PER_LIBRARY as usize {
+        if item.rules.is_empty()
+            || u32::try_from(item.rules.len()).map_err(|_cause| Error::Limit)?
+                > MAX_RULES_PER_LIBRARY
+        {
             return Err(Error::Descriptor);
         }
         let canonical = item.path.canonicalize().map_err(Error::ManifestIo)?;
@@ -218,10 +230,17 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         if !library_paths.insert(canonical.clone()) {
             return Err(Error::Manifest("duplicate native library path".into()));
         }
-        if item.sha256.len() != 64 || !item.sha256.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()) {
-            return Err(Error::Manifest("sha256 must be 64 lowercase hexadecimal characters".into()));
+        if item.sha256.len() != 64
+            || !item
+                .sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+        {
+            return Err(Error::Manifest(
+                "sha256 must be 64 lowercase hexadecimal characters".into(),
+            ));
         }
-        let bytes = fs::read(&canonical)?;
+        let bytes = read_bounded(&canonical, 256 * 1024 * 1024)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         if digest != item.sha256 {
             return Err(Error::Digest(canonical));
@@ -231,11 +250,35 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         private_copy.flush().map_err(Error::ManifestIo)?;
         // SAFETY: The manifest explicitly trusts this digest-pinned library.
         // Native code runs with host privileges, as documented by the ABI.
-        let library = unsafe { Library::new(private_copy.path()) }.map_err(|_| Error::Abi)?;
-        let loaded = Arc::new(LoadedLibrary { library, _private_copy: private_copy });
+        let library = unsafe { Library::new(private_copy.path()) }.map_err(|_cause| Error::Abi)?;
+        // SAFETY: Validate the complete interface before admitting any rule.
+        // Keep the owning mapping alive for as long as its callbacks can run.
+        let (scan, read, release) = unsafe {
+            (
+                *library
+                    .get_stabbied::<ScanEntry>(b"whippy_scan_v1")
+                    .map_err(|_cause| Error::Abi)?,
+                *library
+                    .get_stabbied::<ReadEntry>(b"whippy_read_v1")
+                    .map_err(|_cause| Error::Abi)?,
+                *library
+                    .get_stabbied::<ReleaseEntry>(b"whippy_release_v1")
+                    .map_err(|_cause| Error::Abi)?,
+            )
+        };
+        let loaded = Arc::new(LoadedLibrary {
+            scan,
+            read,
+            release,
+            _library: library,
+            _private_copy: private_copy,
+        });
         // SAFETY: Stabby validates the descriptor export's ABI before it runs.
         let descriptor_entry = unsafe {
-            loaded.library.get_stabbied::<DescriptorEntry>(b"whippy_lints_v1").map_err(|_| Error::Abi)?
+            loaded
+                ._library
+                .get_stabbied::<DescriptorEntry>(b"whippy_lints_v1")
+                .map_err(|_cause| Error::Abi)?
         };
         let first = descriptor_entry(0);
         if first.major != 1 || first.rules == 0 || first.rules > MAX_RULES_PER_LIBRARY {
@@ -244,16 +287,20 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         if first.required & !HOST_CAPABILITIES != 0 {
             return Err(Error::Descriptor);
         }
-        if u32::try_from(item.rules.len()).map_err(|_| Error::Limit)? > first.rules {
+        if u32::try_from(item.rules.len()).map_err(|_cause| Error::Limit)? > first.rules {
             return Err(Error::Descriptor);
         }
-        let mut descriptors = Vec::with_capacity(usize::try_from(first.rules).map_err(|_| Error::Limit)?);
+        let mut descriptors =
+            Vec::with_capacity(usize::try_from(first.rules).map_err(|_cause| Error::Limit)?);
         let mut descriptor_ids = std::collections::HashSet::new();
         for index in 0..first.rules {
             let descriptor = descriptor_entry(index);
             let id = descriptor.rule.to_string();
             validate_id(&id)?;
-            if descriptor.major != 1 || descriptor.required & !HOST_CAPABILITIES != 0
+            if descriptor.major != 1
+                || descriptor.schema != 1
+                || descriptor.rules != first.rules
+                || descriptor.required & !HOST_CAPABILITIES != 0
                 || !descriptor_ids.insert(id.clone())
             {
                 return Err(Error::Descriptor);
@@ -265,7 +312,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             if !all_ids.insert(selected_rule.id.clone()) {
                 return Err(Error::Manifest("duplicate selected rule id".into()));
             }
-            let index = descriptors.iter()
+            let index = descriptors
+                .iter()
                 .find_map(|(index, id)| (id == &selected_rule.id).then_some(*index))
                 .ok_or(Error::Descriptor)?;
             let level = match selected_rule.level.as_str() {
@@ -275,22 +323,53 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 "forbid" => Level::Forbid,
                 _ => return Err(Error::Manifest("unknown lint level".into())),
             };
-            selected.push(Rule { id: selected_rule.id, level, options: selected_rule.options, index, library: Arc::clone(&loaded) });
+            selected.push(Rule {
+                id: selected_rule.id,
+                level,
+                options: selected_rule.options,
+                index,
+                library: Arc::clone(&loaded),
+            });
         }
     }
     Ok(selected)
 }
 
+fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
+    use std::io::Read;
+    let file = fs::File::open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(Error::LibraryPath(path.to_owned()));
+    }
+    let mut data = Vec::new();
+    file.take(limit.saturating_add(1)).read_to_end(&mut data)?;
+    if u64::try_from(data.len()).map_err(|_cause| Error::Limit)? > limit {
+        return Err(Error::Limit);
+    }
+    Ok(data)
+}
+
 fn validate_id(id: &str) -> Result<(), Error> {
+    if id.len() > 256 {
+        return Err(Error::Limit);
+    }
     let mut parts = id.split("::");
     let namespace = parts.next().ok_or(Error::Descriptor)?;
     let name = parts.next().ok_or(Error::Descriptor)?;
-    if parts.next().is_some() || namespace.is_empty() || name.is_empty()
-        || !namespace.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
-        || !name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+    if parts.next().is_some()
+        || namespace.is_empty()
+        || name.is_empty()
+        || !namespace
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        || !name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
         || matches!(namespace, "rust" | "clippy" | "whippy")
     {
-        return Err(Error::Manifest("rule id must use an unreserved namespace::name".into()));
+        return Err(Error::Manifest(
+            "rule id must use an unreserved namespace::name".into(),
+        ));
     }
     Ok(())
 }

@@ -25,6 +25,7 @@ pub enum Code {
     UnknownBase,
     BaseLaunch,
     BaseEncoding,
+    Native,
     Arguments,
     ManifestRead,
     ManifestPolicy,
@@ -74,6 +75,7 @@ impl From<Code> for &'static str {
             Code::ManifestPolicy => "manifest_policy",
             Code::ClippyConfigRead => "clippy_config_read",
             Code::ClippyConfigParse => "clippy_config_parse",
+            Code::Native => "native_lint",
             Code::Arguments => "arguments",
             Code::Metadata => "metadata",
             Code::MissingGraph => "missing_graph",
@@ -249,6 +251,8 @@ pub enum SetupError {
     },
     #[error(transparent)]
     ClippyConfig(Box<whippy_clippy_config::Error>),
+    #[error(transparent)]
+    Native(#[from] crate::native::Error),
     #[error("unexpected argument {0:?}")]
     Arguments(std::ffi::OsString),
     #[error(transparent)]
@@ -302,6 +306,7 @@ impl Diagnostic {
                 whippy_clippy_config::Error::Read { .. } => Code::ClippyConfigRead,
                 whippy_clippy_config::Error::Parse { .. } => Code::ClippyConfigParse,
             },
+            SetupError::Native(_) => Code::Native,
             SetupError::Arguments(_) => Code::Arguments,
             SetupError::Discovery(source) => match source {
                 DiscoveryError::Input { .. } => Code::ManifestRead,
