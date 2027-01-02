@@ -1,6 +1,6 @@
 use crate::{answer::node, definition, iterator_maps::Sema};
-use ra_ap_hir::{ModuleDef, Type};
-use ra_ap_syntax::{SourceFile, ast};
+use ra_ap_hir::{HasVisibility, ModuleDef, Type, Visibility};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 fn standard_collection(sema: &Sema<'_>, ty: &Type<'_>) -> bool {
@@ -19,6 +19,24 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
     if ty.is_unknown() || ty.contains_unknown() {
         return Err(Reason::UnknownType);
+    }
+    if let Some(implementation) = written.syntax().ancestors().find_map(ast::Impl::cast) {
+        let implementation = sema.to_def(&implementation).ok_or(Reason::Unresolved)?;
+        let Some(trait_) = implementation.trait_(sema.db) else {
+            return Ok(Answer::Holds(false));
+        };
+        let db = sema.db;
+        return Ok(Answer::Holds(
+            trait_.visibility(db) == Visibility::Public
+                && trait_
+                    .module(db)
+                    .path_to_root(db)
+                    .into_iter()
+                    .all(|module| {
+                        module.parent(db).is_none() || module.visibility(db) == Visibility::Public
+                    })
+                && standard_collection(sema, &ty),
+        ));
     }
     Ok(Answer::Holds(standard_collection(sema, &ty)))
 }

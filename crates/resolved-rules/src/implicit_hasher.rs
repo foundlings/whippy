@@ -21,11 +21,15 @@ pub struct Site {
     generic_text: String,
     constructors: Vec<SourceEdit>,
     map: bool,
+    implementation: bool,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Vec<Self> {
+        if let Some(implementation) = ast::Impl::cast(node.clone()) {
+            return Self::lower_impl(&implementation);
+        }
         let Some(function) = ast::Fn::cast(node.clone()) else {
             return Vec::new();
         };
@@ -141,6 +145,65 @@ impl Site {
                     generic_text: generic_text.clone(),
                     constructors,
                     map,
+                    implementation: false,
+                })
+            })
+            .collect()
+    }
+
+    fn lower_impl(implementation: &ast::Impl) -> Vec<Self> {
+        if implementation.trait_().is_none() {
+            return Vec::new();
+        }
+        let Some(self_type) = implementation.self_ty() else {
+            return Vec::new();
+        };
+        let Some(impl_token) = implementation.impl_token() else {
+            return Vec::new();
+        };
+        let generic_range = implementation
+            .generic_param_list()
+            .map(|params| params.syntax().text_range())
+            .unwrap_or_else(|| TextRange::empty(impl_token.text_range().end()));
+        let generic_text = implementation
+            .generic_param_list()
+            .map_or_else(String::new, |params| params.syntax().text().to_string());
+        let constructors = implementation
+            .syntax()
+            .descendants()
+            .filter_map(ast::CallExpr::cast)
+            .filter_map(constructor_edit)
+            .collect::<Vec<_>>();
+        self_type
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathType::cast)
+            .filter_map(|collection| {
+                let segment = collection.path()?.segment()?;
+                let name = segment.name_ref()?.text().to_string();
+                let map = name == "HashMap";
+                if !map && name != "HashSet" {
+                    return None;
+                }
+                let args = segment
+                    .generic_arg_list()?
+                    .generic_args()
+                    .collect::<Vec<_>>();
+                if args.len() != if map { 2 } else { 1 } {
+                    return None;
+                }
+                Some(Self {
+                    range: collection.syntax().text_range(),
+                    type_text: args
+                        .iter()
+                        .map(|arg| arg.syntax().text().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    generic_range,
+                    generic_text: generic_text.clone(),
+                    constructors: constructors.clone(),
+                    map,
+                    implementation: true,
                 })
             })
             .collect()
@@ -200,7 +263,11 @@ impl Site {
             Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: if self.map {
+                message: if self.implementation && self.map {
+                    "impl for `HashMap` should be generalized over different hashers"
+                } else if self.implementation {
+                    "impl for `HashSet` should be generalized over different hashers"
+                } else if self.map {
                     "parameter of type `HashMap` should be generalized over different hashers"
                 } else {
                     "parameter of type `HashSet` should be generalized over different hashers"
@@ -209,6 +276,34 @@ impl Site {
             edits,
         ))
     }
+}
+
+fn constructor_edit(call: ast::CallExpr) -> Option<SourceEdit> {
+    let path = match call.expr()? {
+        ast::Expr::PathExpr(path) => path.path()?,
+        _ => return None,
+    };
+    let call_text = path.syntax().text().to_string();
+    let with_capacity = call_text.ends_with("::with_capacity");
+    if !with_capacity && !call_text.ends_with("::new") {
+        return None;
+    }
+    let name = path.qualifier()?.segment()?.name_ref()?.text().to_string();
+    if name != "HashMap" && name != "HashSet" {
+        return None;
+    }
+    let replacement = if with_capacity {
+        format!(
+            "{name}::with_capacity_and_hasher({}, Default::default())",
+            call.arg_list()?.args().next()?.syntax().text()
+        )
+    } else {
+        format!("{name}::default()")
+    };
+    Some(SourceEdit {
+        range: call.syntax().text_range(),
+        replacement,
+    })
 }
 
 #[cfg(test)]
