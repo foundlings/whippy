@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Temporary lock guards
+
+PRs #1609 and #1610 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,104 matches, 387 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 804 partial lints, 28 untracked and zero exact.
+
+- `python3 scripts/check-guard-condition.py` checks copied and popped integers, including the absence of a loop fix.
+- `python3 scripts/check-guard-return.py` checks closure and asynchronous guard returns.
+
+Custom guards, let chains and additional control flow remain incomplete.
+
 ### Macro and indirect MSRV checks
 
 PRs #1605 and #1606 add four indexed matches.
