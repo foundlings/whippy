@@ -16,6 +16,18 @@ fn read() {
     bucket = vec![9];
     let _ = bucket.len();
 }
+fn moved() {
+    let mut source = vec![3];
+    source.push(4);
+    let mut target = vec![5];
+    target = source;
+    let _ = target.len();
+}
+fn captured() {
+    let mut bucket = vec![4];
+    bucket = vec![9];
+    let _ = vec![bucket.len()];
+}
 fn main() {}
 """
 
