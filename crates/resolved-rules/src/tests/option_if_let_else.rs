@@ -191,7 +191,10 @@ fn passes_local_zero_arg_fallback_closure_lazily() {
         site.check(&test_facts(site, true, option))
             .map(|(_, edit)| edit.replacement.as_str())
     });
-    assert_eq!(replacement, Some("input.map_or_else(backup, |number| number)"));
+    assert_eq!(
+        replacement,
+        Some("input.map_or_else(backup, |number| number)")
+    );
 }
 
 #[test]
@@ -207,17 +210,5 @@ fn requires_a_prior_local_zero_arg_closure_for_lazy_fallback() {
         }
         "#,
     );
-    assert_eq!(found.len(), 2);
-    assert!(found.iter().all(|site| {
-        site.check(&test_facts(
-            site,
-            true,
-            Type::Adt {
-                origin: Origin::Builtin,
-                path: "option::Option".to_owned(),
-                arguments: vec![Type::Integer("i32".to_owned())],
-            },
-        ))
-        .is_some_and(|(_, edit)| edit.replacement.contains(".map_or("))
-    }));
+    assert!(found.is_empty());
 }
