@@ -97,9 +97,28 @@ fn check(flag: bool) {
     }
 }
 
+"#,
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let edits: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .filter_map(|branch| super::simple_statement_edit(&branch))
+        .collect();
+    assert_eq!(edits.len(), 1);
+    let edit = &edits[0];
+    assert_eq!(edit.replacement, "    work();");
+    assert_eq!(
+        tree.syntax().text().slice(edit.range).to_string(),
+        " else { work(); }"
+    );
+}
+
 #[test]
-fn typed_redundant_else_requires_divergence_evidence_for_each_branch()
--> Result<(), &'static str> {
+fn typed_redundant_else_requires_divergence_evidence_for_each_branch() -> Result<(), &'static str> {
     let parsed = SourceFile::parse(
         r#"struct S;
 impl std::ops::Add for S { type Output = !; fn add(self, _: Self) -> ! { panic!() } }
@@ -190,23 +209,4 @@ fn work() {}
         .count();
     assert_eq!(lowered, 3);
     Ok(())
-}
-"#,
-        Edition::Edition2024,
-    );
-    assert!(parsed.errors().is_empty());
-    let tree = parsed.tree();
-    let edits: Vec<_> = tree
-        .syntax()
-        .descendants()
-        .filter_map(ast::IfExpr::cast)
-        .filter_map(|branch| super::simple_statement_edit(&branch))
-        .collect();
-    assert_eq!(edits.len(), 1);
-    let edit = &edits[0];
-    assert_eq!(edit.replacement, "    work();");
-    assert_eq!(
-        tree.syntax().text().slice(edit.range).to_string(),
-        " else { work(); }"
-    );
 }
