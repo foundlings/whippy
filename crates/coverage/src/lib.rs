@@ -841,7 +841,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collection_is_never_read",
         status: Status::Partial {
-            gap: "Simple mutable standard collection bindings used only for direct discarded insert, push, push_front or clear calls, plus direct Vec reassignment including self-assignment. Other methods, projected writes, captures and nested uses remain unchecked",
+            gap: "Simple mutable standard collection bindings used only for direct discarded insert, push, push_front or clear calls, including Option insert, plus Vec reassignment, reverse, unit-typed clear and discarded is_empty on immutable integer vector literals. Other methods, projected writes, captures and nested uses remain unchecked",
         },
     },
     Lint {

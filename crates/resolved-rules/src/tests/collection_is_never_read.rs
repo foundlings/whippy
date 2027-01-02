@@ -51,7 +51,7 @@ fn emits_only_with_positive_semantic_evidence() {
 #[test]
 fn lowers_immutable_literal_vector_query_sites() {
     let source = SourceFile::parse(
-        "fn run() { let values = vec![1, 2, 3]; values.is_empty(); let other = make(); other.is_empty(); }",
+        "fn run() { let values = vec![1, 2, 3]; values.is_empty(); let scalar = 42; let other = make(); other.is_empty(); }",
         Edition::Edition2024,
     );
     let sites = source
@@ -61,7 +61,10 @@ fn lowers_immutable_literal_vector_query_sites() {
         .filter_map(|node| ast::LetStmt::cast(node).and_then(|statement| Site::lower(&statement)))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
-    assert_eq!(sites[0].ask().want, Want::CollectionWriteOnly);
+    assert_eq!(
+        sites.first().map(|site| site.ask().want),
+        Some(Want::CollectionWriteOnly)
+    );
 }
 
 #[test]
@@ -77,5 +80,9 @@ fn keeps_mutable_option_insert_site_and_semantic_evidence_gate() {
         .filter_map(|node| ast::LetStmt::cast(node).and_then(|statement| Site::lower(&statement)))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
-    assert!(sites[0].check(&Facts::default()).is_none());
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.check(&Facts::default()).is_none())
+    );
 }

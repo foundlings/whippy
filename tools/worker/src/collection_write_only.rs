@@ -1,4 +1,4 @@
-use ra_ap_hir::{Local, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, Local, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::ast::HasName as _;
 use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast};
@@ -62,8 +62,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
 
-    let mut saw_mutation = false;
-    let mut saw_discarded_query = false;
+    let mut saw_operation = false;
     for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
         let Some(written) = path.path() else {
             continue;
@@ -92,7 +91,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 .as_ref()
                 .is_some_and(|left| same_local(sema, left, local))
             {
-                saw_mutation = true;
+                saw_operation = true;
                 continue;
             }
         }
@@ -103,10 +102,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             if !discarded_builtin_vec_query(sema, &call) {
                 return Ok(Answer::Holds(false));
             }
-            saw_discarded_query = true;
+            saw_operation = true;
             continue;
         }
-        if !standard_mutation(sema, local, &call) {
+        if !standard_mutation(sema, &collection, &call) {
             return Ok(Answer::Holds(false));
         }
         let discarded = call
@@ -114,13 +113,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             .parent()
             .and_then(ast::ExprStmt::cast)
             .is_some()
-            || explicit_unit_binding(&call);
+            || (collection == "vec::Vec"
+                && call.name_ref().is_some_and(|name| name.text() == "clear")
+                && explicit_unit_binding(&call));
         if !discarded {
             return Ok(Answer::Holds(false));
         }
-        saw_mutation = true;
+        saw_operation = true;
     }
-    Ok(Answer::Holds(saw_mutation || saw_discarded_query))
+    Ok(Answer::Holds(saw_operation))
 }
 
 fn direct_assignment(path: &ast::PathExpr) -> Option<ast::BinExpr> {
@@ -250,7 +251,10 @@ fn receiver_call(path: &ast::PathExpr) -> Option<ast::MethodCallExpr> {
 
 fn discarded_builtin_vec_query(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> bool {
     let Some(Definition::Method {
-        owner: Owner::Inherent { origin: Origin::Builtin, path },
+        owner: Owner::Inherent {
+            origin: Origin::Builtin,
+            path,
+        },
         name,
     }) = crate::definition::method(sema, call)
     else {
@@ -258,40 +262,46 @@ fn discarded_builtin_vec_query(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> b
     };
     path == "vec::Vec"
         && name == "is_empty"
-        && call.syntax().parent().and_then(ast::ExprStmt::cast).is_some()
+        && call
+            .syntax()
+            .parent()
+            .and_then(ast::ExprStmt::cast)
+            .is_some()
 }
 
 fn explicit_unit_binding(call: &ast::MethodCallExpr) -> bool {
     let Some(statement) = call.syntax().parent().and_then(ast::LetStmt::cast) else {
         return false;
     };
-    statement.ty().is_some_and(|ty| ty.syntax().text().to_string().trim() == "()")
+    matches!(statement.ty(), Some(ast::Type::TupleType(tuple)) if tuple.fields().next().is_none())
 }
 
-fn standard_mutation(sema: &Sema<'_>, local: Local<'_>, call: &ast::MethodCallExpr) -> bool {
-    let Some(Definition::Method { owner, name }) = crate::definition::method(sema, call)
+fn standard_mutation(sema: &Sema<'_>, type_path: &str, call: &ast::MethodCallExpr) -> bool {
+    let Some(method) = sema.resolve_method_call(call) else {
+        return false;
+    };
+    let db = sema.db;
+    if type_path == "vec::Vec" && method.name(db).as_str() == "reverse" {
+        return method.module(db).krate(db).is_builtin(db)
+            && method.as_assoc_item(db).is_some_and(|item| {
+                matches!(item.container(db), AssocItemContainer::Impl(owner)
+                    if owner.trait_(db).is_none() && owner.self_ty(db).is_slice())
+            });
+    }
+    let Definition::Method {
+        owner: Owner::Inherent {
+            origin: Origin::Builtin,
+            path,
+        },
+        name,
+    } = crate::definition::function_definition(db, method)
     else {
         return false;
     };
-    let Some(type_path) = local
-        .ty(sema.db)
-        .as_adt()
-        .and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
-    else {
-        return false;
-    };
-    let Owner::Inherent {
-        origin: Origin::Builtin,
-        path,
-    } = owner
-    else {
-        return false;
-    };
-    let builtin_reverse = name == "reverse";
-    if path != type_path && !builtin_reverse {
+    if path != type_path {
         return false;
     }
-    match type_path.as_str() {
+    match type_path {
         "collections::btree::map::BTreeMap"
         | "collections::btree::set::BTreeSet"
         | "collections::hash::map::HashMap"
@@ -301,7 +311,7 @@ fn standard_mutation(sema: &Sema<'_>, local: Local<'_>, call: &ast::MethodCallEx
         "collections::linked_list::LinkedList" => {
             matches!(name.as_str(), "push_front" | "clear")
         },
-        "vec::Vec" => matches!(name.as_str(), "push" | "clear" | "reverse"),
+        "vec::Vec" => matches!(name.as_str(), "push" | "clear"),
         "collections::vec_deque::VecDeque" => {
             matches!(name.as_str(), "push_front" | "clear")
         },
