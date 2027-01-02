@@ -244,10 +244,29 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
         let row = rows
             .get(usize::try_from(index).map_err(|_cause| Status::Invalid)?)
             .ok_or(Status::Invalid)?;
-        let (message, rest) = output
-            .split_at_mut_checked(row.message.len())
-            .ok_or(Status::Limit)?;
-        let replacement = rest.get_mut(..row.replacement.len()).ok_or(Status::Limit)?;
+        let message_len = u32::try_from(row.message.len()).map_err(|_cause| Status::Limit)?;
+        let replacement_len =
+            u32::try_from(row.replacement.len()).map_err(|_cause| Status::Limit)?;
+        let Some((message, rest)) = output.split_at_mut_checked(row.message.len()) else {
+            return Ok(Row {
+                status: Status::Limit,
+                start: row.start,
+                end: row.end,
+                fix: row.fix,
+                message_len,
+                replacement_len,
+            });
+        };
+        let Some(replacement) = rest.get_mut(..row.replacement.len()) else {
+            return Ok(Row {
+                status: Status::Limit,
+                start: row.start,
+                end: row.end,
+                fix: row.fix,
+                message_len,
+                replacement_len,
+            });
+        };
         message.copy_from_slice(row.message.as_bytes());
         replacement.copy_from_slice(row.replacement.as_bytes());
         Ok(Row {
@@ -255,8 +274,8 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
             start: row.start,
             end: row.end,
             fix: row.fix,
-            message_len: u32::try_from(message.len()).map_err(|_cause| Status::Limit)?,
-            replacement_len: u32::try_from(replacement.len()).map_err(|_cause| Status::Limit)?,
+            message_len,
+            replacement_len,
         })
     });
     match result {
@@ -270,6 +289,29 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
             fix: Fix::None,
         },
     }
+}
+
+/// Reconstitute the host output slice at the native ABI boundary.
+///
+/// # Safety
+/// A non-null pointer must be valid for exclusive access to `len` bytes.
+#[expect(unsafe_code, reason = "Validate pointer-length pairs at the native boundary")]
+pub unsafe fn read_pointer(handle: u64, index: u32, output: *mut u8, len: usize) -> Row {
+    if output.is_null() {
+        if len != 0 {
+            return Row {
+                status: Status::Invalid,
+                start: 0,
+                end: 0,
+                message_len: 0,
+                replacement_len: 0,
+                fix: Fix::None,
+            };
+        }
+        return read(handle, index, &mut []);
+    }
+    // SAFETY: The caller guarantees valid exclusive storage for non-null pointers.
+    read(handle, index, unsafe { std::slice::from_raw_parts_mut(output, len) })
 }
 
 #[macro_export]
@@ -290,9 +332,7 @@ macro_rules! export_lints {
             output: *mut u8,
             len: usize,
         ) -> $crate::Row {
-            $crate::read(handle, index, unsafe {
-                std::slice::from_raw_parts_mut(output, len)
-            })
+            unsafe { $crate::read_pointer(handle, index, output, len) }
         }
         #[stabby::export]
         pub extern "C" fn whippy_release_v1(handle: u64) -> $crate::Status {
