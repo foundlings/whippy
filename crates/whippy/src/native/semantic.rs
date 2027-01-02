@@ -55,3 +55,59 @@ impl Native {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use whippy_evidence::Span;
+
+    fn key(content: &[u8]) -> SyntaxKey {
+        SyntaxKey {
+            content: blake3::hash(content),
+            edition: ra_ap_syntax::Edition::Edition2024,
+        }
+    }
+
+    #[test]
+    fn plans_separate_rules_and_editions_and_recompute_after_eviction() -> Result<(), Error> {
+        let mut cache = PlanCache::default();
+        let source = key(b"fn f() {}");
+        let previous = SyntaxKey {
+            edition: ra_ap_syntax::Edition::Edition2021,
+            ..source
+        };
+        let query = Ask {
+            span: Span { start: 3, end: 4 },
+            want: Want::Type,
+        };
+        let request = || Ok(vec![query]);
+        let first = cache.get_or_plan(0, source, request)?;
+        let hit = cache.get_or_plan(0, source, || Err(Error::Snapshot))?;
+        assert!(Rc::ptr_eq(&first, &hit));
+        for (index, input) in [(1, source), (0, previous)] {
+            let different = cache.get_or_plan(index, input, || Ok(Vec::new()))?;
+            assert!(different.is_empty());
+        }
+        let mut bounded = PlanCache::default();
+        for n in 0..=MAX_PLANS {
+            bounded.get_or_plan(n, source, request)?;
+        }
+        assert!(bounded.entries.len() <= MAX_PLANS);
+        assert_eq!(&*bounded.get_or_plan(0, source, request)?, &[query]);
+        assert_eq!(bounded.callbacks, MAX_PLANS + 2);
+        Ok(())
+    }
+
+    #[test]
+    fn rejected_requests_never_populate_the_plan_cache() {
+        let mut cache = PlanCache::default();
+        for _ in 0..2 {
+            assert!(matches!(
+                cache.get_or_plan(0, key(b"bad"), || Err(Error::MissingEvidence)),
+                Err(Error::MissingEvidence)
+            ));
+        }
+        assert_eq!(cache.callbacks, 2);
+        assert!(cache.entries.is_empty());
+    }
+}
