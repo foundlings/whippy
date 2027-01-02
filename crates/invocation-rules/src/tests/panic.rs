@@ -1,5 +1,5 @@
 use super::check;
-use crate::{Target, example};
+use crate::{InvocationConstContext, Target, example, written_source};
 use whippy_clippy_config::settings::Settings;
 use whippy_evidence::Origin;
 
@@ -38,7 +38,7 @@ fn only_the_standard_macro_outside_exempt_contexts() {
         Target::Normal
     ));
     let mut runtime_const_fn = example(true);
-    runtime_const_fn.in_runtime_const_fn = true;
+    runtime_const_fn.const_context = InvocationConstContext::RuntimeConstFn;
     assert!(check(
         &runtime_const_fn,
         Origin::Builtin,
@@ -55,4 +55,24 @@ fn only_the_standard_macro_outside_exempt_contexts() {
         &settings,
         Target::Test
     ));
+}
+
+#[test]
+fn const_context_uses_the_nearest_runtime_boundary() {
+    let contexts = written_source(
+        "const fn runtime() { panic!(); const { panic!(); } } const ALWAYS: () = panic!(); static VALUE: () = panic!(); fn ordinary() { panic!(); }",
+    )
+    .into_iter()
+    .map(|invocation| invocation.const_context)
+    .collect::<Vec<_>>();
+    assert_eq!(
+        contexts,
+        [
+            InvocationConstContext::RuntimeConstFn,
+            InvocationConstContext::Always,
+            InvocationConstContext::Always,
+            InvocationConstContext::Always,
+            InvocationConstContext::Runtime,
+        ]
+    );
 }

@@ -51,6 +51,8 @@ pub struct Invocation {
     pub range: TextRange,
     /// Inside a `const` context, where Clippy ignores panics and unwraps.
     pub constant: bool,
+    /// The nearest const context relevant to runtime reachability.
+    pub const_context: InvocationConstContext,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
     /// The caller's tokens contain a map and a supported fallback name.
@@ -62,6 +64,13 @@ pub struct Invocation {
     trailing_comma: Option<TextRange>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InvocationConstContext {
+    Runtime,
+    RuntimeConstFn,
+    Always,
+}
+
 pub(crate) fn span(range: TextRange) -> Span {
     Span {
         start: range.start().into(),
@@ -69,20 +78,44 @@ pub(crate) fn span(range: TextRange) -> Span {
     }
 }
 
-pub(crate) fn constant(node: &SyntaxNode) -> bool {
-    node.ancestors().any(|parent| {
-        matches!(
+fn const_context(node: &SyntaxNode) -> (bool, InvocationConstContext) {
+    let mut constant = false;
+    let mut context = InvocationConstContext::Runtime;
+    let mut context_decided = false;
+    for parent in node.ancestors() {
+        let always_constant = matches!(
             parent.kind(),
             SyntaxKind::CONST
                 | SyntaxKind::STATIC
                 | SyntaxKind::CONST_ARG
                 | SyntaxKind::ARRAY_TYPE
                 | SyntaxKind::VARIANT
-        ) || matches!(parent.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
+        ) || parent.kind() == SyntaxKind::BLOCK_EXPR
             && parent
                 .children_with_tokens()
-                .any(|token| token.kind() == SyntaxKind::CONST_KW)
-    })
+                .any(|token| token.kind() == SyntaxKind::CONST_KW);
+        let function = parent.kind() == SyntaxKind::FN;
+        let const_function = function
+            && parent
+                .children_with_tokens()
+                .any(|token| token.kind() == SyntaxKind::CONST_KW);
+        constant |= always_constant || const_function;
+        if !context_decided && (always_constant || function) {
+            context = if always_constant {
+                InvocationConstContext::Always
+            } else if const_function {
+                InvocationConstContext::RuntimeConstFn
+            } else {
+                InvocationConstContext::Runtime
+            };
+            context_decided = true;
+        }
+    }
+    (constant, context)
+}
+
+pub(crate) fn constant(node: &SyntaxNode) -> bool {
+    const_context(node).0
 }
 
 impl Invocation {
@@ -157,6 +190,7 @@ impl Invocation {
         let debug = printer.is_some_and(|name| {
             matches!(&*name.text(), "print" | "println" | "eprint" | "eprintln")
         }) && tokens.iter().any(|token| token.text() == "dbg");
+        let (constant, const_context) = const_context(node);
         if (empty_string || debug)
             && let Some(parsed) = parse()
         {
@@ -167,7 +201,8 @@ impl Invocation {
         }
         Some(Self {
             range: node.text_range(),
-            constant: constant(node),
+            constant,
+            const_context,
             mentions_unwrap,
             mentions_map_fallback: tokens.iter().any(|token| token.text() == "map")
                 && tokens.iter().any(|token| {
@@ -416,6 +451,11 @@ pub(crate) fn example(constant: bool) -> Invocation {
     Invocation {
         range: TextRange::new(1.into(), 9.into()),
         constant,
+        const_context: if constant {
+            InvocationConstContext::Always
+        } else {
+            InvocationConstContext::Runtime
+        },
         mentions_unwrap: false,
         mentions_map_fallback: false,
         written_matches: false,
