@@ -1544,10 +1544,18 @@ impl Extract for File {
                         }
                     }
                     if let Some(operation) = whippy_syntax_rules::discarded_expression::Discard::lower(node, &discarded_constructors) {
-                        candidates.extend(whippy_syntax_rules::no_effect::check(&operation));
+                        if let Some(finding) = whippy_syntax_rules::no_effect::check(&operation) {
+                            let primary = TextRange::new(finding.range.start(), node.text_range().end());
+                            candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(vec![primary]));
+                            candidates.push(finding);
+                        }
                         candidates.extend(whippy_syntax_rules::unnecessary_operation::check(&operation));
                     }
-                    candidates.extend(whippy_syntax_rules::diverging_sub_expression::check(node));
+                    if let Some(finding) = whippy_syntax_rules::diverging_sub_expression::check(node) {
+                        let primary = finding.range;
+                        candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(vec![primary]));
+                        candidates.push(finding);
+                    }
                     candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
                     candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
                     candidates.extend(whippy_syntax_rules::main_recursion::check(node));

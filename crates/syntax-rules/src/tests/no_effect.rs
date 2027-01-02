@@ -18,11 +18,10 @@ fn reports_pure_value_and_quiets_calls() {
     assert_eq!(found.len(), 1);
 }
 
-
 #[test]
 fn reports_primitive_union_literals_and_quiets_effects_shadowing_and_drop() {
     let parsed = SourceFile::parse(
-        "union Bits { unsigned: u32, signed: i32, fraction: f64 } fn read() -> u32 { 3 } fn f() { Bits { unsigned: 42 }; Bits { signed: -1 }; Bits { fraction: 1.5 }; Bits { unsigned: read() }; let Bits = 1; Bits { unsigned: 5 }; } union HasDrop { value: u8, other: f64 } impl Drop for HasDrop { fn drop(&mut self) {} } fn g() { HasDrop { value: 1 }; }",
+        "union Bits { unsigned: u32, signed: i32, fraction: f64 } fn read() -> u32 { 3 } fn f() { Bits { unsigned: 42 }; Bits { signed: -1 }; Bits { fraction: 1.5 }; Bits { unsigned: read() }; { struct Bits { unsigned: u32 } Bits { unsigned: 5 }; } } union HasDrop { value: u8, other: f64 } impl Drop for HasDrop { fn drop(&mut self) {} } fn g() { HasDrop { value: 1 }; }",
         Edition::Edition2024,
     );
     assert!(parsed.errors().is_empty());

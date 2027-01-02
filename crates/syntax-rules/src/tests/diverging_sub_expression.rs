@@ -21,10 +21,10 @@ fn reports_visible_diverging_operands_only() {
 fn reports_single_break_in_labelled_break_values() {
     let parsed = SourceFile::parse(
         "fn f(value: bool) {\n\
-            'outer: loop { 'inner: { value || break 'inner 'value: { break 'outer; }; } }\n\
-            'local: { value || break 'local 'result: { break 'result; }; }\n\
-            'plain: loop { value || break 'plain; }\n\
-            value || break 'local 'many: { let _ = 1; break 'local; };\n\
+            'outer: loop { 'inner: { break 'inner 'value: { break 'outer; }; } }\n\
+            'local: { break 'local 'result: { break 'result; }; }\n\
+            'plain: loop { break 'plain; }\n\
+            'other: { break 'other 'many: { let _ = 1; break 'other; }; }\n\
         }",
         Edition::Edition2024,
     );
@@ -37,7 +37,14 @@ fn reports_single_break_in_labelled_break_values() {
         .collect();
     let texts = found
         .iter()
-        .map(|candidate| parsed.tree().syntax().text().slice(candidate.range).to_string())
+        .map(|candidate| {
+            parsed
+                .tree()
+                .syntax()
+                .text()
+                .slice(candidate.range)
+                .to_string()
+        })
         .collect::<Vec<_>>();
     assert_eq!(texts, ["break 'outer", "break 'result"]);
 }
