@@ -49,7 +49,10 @@ fn accepts_nested_diverging_fallbacks() {
         let source = format!(
             "fn sample(value: Option<u32>, b: bool, c: bool) {{ let out = if let Some(item) = value {{ item }} else {{ {fallback} }}; }}"
         );
-        assert!(checks(&source, Type::Never), "fallback was not accepted: {fallback}");
+        assert!(
+            checks(&source, Type::Never),
+            "fallback was not accepted: {fallback}"
+        );
     }
 }
 

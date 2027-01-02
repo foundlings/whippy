@@ -22,14 +22,9 @@ pub static QUESTION_MARK: Lint<'static> = Lint {
 
 pub struct Binding {
     pub range: TextRange,
-    failure: Failure,
+    never_spans: Vec<Span>,
     question_mark: bool,
     match_variants: Vec<Ask>,
-}
-
-enum Failure {
-    Diverges,
-    Types(Vec<Span>),
 }
 
 impl Binding {
@@ -93,14 +88,12 @@ impl Binding {
             return None;
         }
         let mut never_spans = Vec::new();
-        let failure = if diverges(&failure, &mut never_spans) {
-            Failure::Diverges
-        } else {
-            Failure::Types(never_spans)
-        };
+        if !diverges(&failure, &mut never_spans) {
+            return None;
+        }
         Some(Self {
             range: pattern_sites::local_range(&local)?,
-            failure,
+            never_spans,
             question_mark,
             match_variants,
         })
@@ -112,28 +105,22 @@ impl Binding {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.failure_questions()
-            .into_iter()
+        self.never_spans
+            .iter()
+            .copied()
+            .map(|span| Ask {
+                span,
+                want: Want::Type,
+            })
             .chain(self.match_variants.iter().copied())
-    }
-
-    fn failure_questions(&self) -> Vec<Ask> {
-        match &self.failure {
-            Failure::Diverges => Vec::new(),
-            Failure::Types(spans) => spans
-                .iter()
-                .copied()
-                .map(|span| Ask { span, want: Want::Type })
-                .collect(),
-        }
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if let Failure::Types(spans) = &self.failure
-            && !spans.iter().all(|span| {
-                matches!(facts.type_of(*span), Some(Type::Never))
-            })
+        if !self
+            .never_spans
+            .iter()
+            .all(|span| matches!(facts.type_of(*span), Some(Type::Never)))
         {
             return None;
         }
@@ -350,6 +337,9 @@ fn diverges(expr: &ast::Expr, never_spans: &mut Vec<Span>) -> bool {
             let Some(list) = block.stmt_list() else {
                 return false;
             };
+            if list.statements().any(|stmt| matches!(stmt, ast::Stmt::ExprStmt(ref stmt) if matches!(stmt.expr(),Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_))))) {
+                return true;
+            }
             if let Some(tail) = list.tail_expr() {
                 return diverges(&tail, never_spans);
             }
@@ -363,7 +353,9 @@ fn diverges(expr: &ast::Expr, never_spans: &mut Vec<Span>) -> bool {
             let Some(condition) = branch.condition() else {
                 return false;
             };
-            let Some(then_branch) = branch.then_branch() else { return false; };
+            let Some(then_branch) = branch.then_branch() else {
+                return false;
+            };
             let Some(other) = branch.else_branch() else {
                 never_spans.push(pattern_sites::span(condition.syntax().text_range()));
                 return true;
