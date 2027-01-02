@@ -440,6 +440,8 @@ nice -n 15 python3 scripts/check-used-underscore-binding.py
 nice -n 15 python3 scripts/check-fields-and-exits.py
 nice -n 15 python3 scripts/check-diverging-else.py
 nice -n 15 python3 scripts/check-or-fun-call.py
+nice -n 15 python3 scripts/check-cast-length.py
+nice -n 15 python3 scripts/check-pattern-shadow.py
 nice -n 15 python3 scripts/check-redundant-pub-crate.py
 nice -n 15 python3 scripts/check-unchecked-time-subtraction.py
 nice -n 15 python3 scripts/check-rc-buffer.py

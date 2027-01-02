@@ -1279,7 +1279,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::shadow_reuse",
         status: Status::Partial {
-            gap: "Written let initializers that use a prior binding. Complex patterns, closures and macro scopes remain incomplete",
+            gap: "Written let initializers and direct Some conditions that reuse a prior binding. Complex patterns, closures and macro scopes remain incomplete",
         },
     },
     Lint {
@@ -1291,7 +1291,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::shadow_unrelated",
         status: Status::Partial {
-            gap: "Written let bindings with unrelated initializers. General pattern and macro scopes remain incomplete",
+            gap: "Written let bindings with unrelated initializers, single Some bindings in match, if let and while let over literal values, and single array closure parameters in direct let initializers. General pattern and macro scopes remain incomplete",
         },
     },
     Lint {
@@ -3481,7 +3481,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::or_fun_call",
         status: Status::Partial {
-            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. Option unwrap_or supports a delayed to_string call on a literal and a single call with an argument in an unsafe block. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
+            gap: "Selected standard Option and Result fallback calls, with literal to_string().len() cast to i32 in map_or, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. Option unwrap_or supports a delayed to_string call on a literal and a single call with an argument in an unsafe block. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
         },
     },
     Lint {

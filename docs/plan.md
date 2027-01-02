@@ -1,5 +1,10 @@
 # Plan
 
+## Pattern scopes and lazy fallbacks
+
+- [x] #1675, Qew `047ay34d9`. Compare prior local visibility for direct Some patterns and array closure parameters.
+- [x] #1676, Qew `047ay3kh3`. Preserve receiver-specific lazy closure edits for string length casts in map_or.
+
 ## Direct Rust diagnostics and declared native inputs
 
 - [ ] #1672, Qew `047axqv5k`. Clear strict Clippy findings in resolved rules.

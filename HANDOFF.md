@@ -2,7 +2,23 @@
 
 ## Current checkpoint
 
-### Direct map keys, call results and unused functions
+### Pattern scopes and lazy string lengths
+
+`python3 scripts/scan_ui.py --check` records 10,139 matches and 352 misses.
+There were no lost matches, extras, severity differences or failed scans.
+The 24 untracked sites, 1,329 other diagnostics and 561 gaps are unchanged.
+
+- #1675. `python3 scripts/check-pattern-shadow.py` verifies direct Some
+  patterns and single array closure parameters. The replay gained shadow.rs
+  lines 74, 81, 83, 85, 91 and 135. The prior local must be in scope in
+  the same statement list. General pattern and macro scopes remain open.
+- #1676. `python3 scripts/check-cast-length.py` verifies eager string length
+  casts in map_or at or_fun_call.rs lines 298 and 443. The placeholder
+  edit takes no argument for Option and ignores one error for Result.
+  Both comparisons include clean and served edits and reversals in both
+  profiles. Arbitrary nested expressions remain open.
+
+### Earlier direct map keys, call results and unused functions
 
 - #1666. `python3 scripts/check-map-key.py` compares messages, levels and
   full ranges in both profiles through an import change and reversal.

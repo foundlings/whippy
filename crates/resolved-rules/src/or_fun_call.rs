@@ -11,14 +11,19 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-#[derive(Clone, Copy)]
 pub struct Site {
     pub range: TextRange,
     call: TextRange,
     fallback: TextRange,
     indexed_base: Option<TextRange>,
     method: Method,
-    nested: bool,
+    form: Form,
+}
+
+enum Form {
+    Direct,
+    NestedOption,
+    CastLength { arguments: Box<str> },
 }
 
 #[derive(Clone, Copy)]
@@ -72,13 +77,16 @@ impl Site {
         let method = Method::from_name(name.text())?;
         let mut arguments = call.arg_list()?.args();
         let fallback = arguments.next()?;
-        if matches!(method, Method::MapOr) {
-            arguments.next()?;
-        }
+        let map_value = if matches!(method, Method::MapOr) {
+            Some(arguments.next()?)
+        } else {
+            None
+        };
         if arguments.next().is_some() {
             return None;
         }
         let fallback = crate::extraction::ungroup(fallback)?;
+        let cast_length = matches!(method, Method::MapOr) && literal_string_length_cast(&fallback);
         let indexed_base = match &fallback {
             ast::Expr::IndexExpr(index)
                 if matches!(method, Method::UnwrapOr)
@@ -95,7 +103,7 @@ impl Site {
                 && !matches!(method, Method::UnwrapOr))
             || (matches!(&fallback, ast::Expr::BlockExpr(block) if block.unsafe_token().is_some())
                 && !matches!(method, Method::UnwrapOr))
-            || (!eligible_fallback(&fallback) && indexed_base.is_none())
+            || (!eligible_fallback(&fallback) && indexed_base.is_none() && !cast_length)
             || fallback
                 .syntax()
                 .descendants()
@@ -112,7 +120,16 @@ impl Site {
             fallback: fallback.syntax().text_range(),
             indexed_base,
             method,
-            nested: !matches!(fallback, ast::Expr::CallExpr(_)),
+            form: if cast_length {
+                Form::CastLength {
+                    arguments: format!("{}, {}", fallback.syntax(), map_value?.syntax())
+                        .into_boxed_str(),
+                }
+            } else if matches!(fallback, ast::Expr::CallExpr(_)) {
+                Form::Direct
+            } else {
+                Form::NestedOption
+            },
         })
     }
 
@@ -160,7 +177,7 @@ impl Site {
         };
         (name == self.method.name()
             && self.method.supports(path)
-            && (!self.nested || path == "option::Option"))
+            && (!matches!(self.form, Form::NestedOption) || path == "option::Option"))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
@@ -173,6 +190,36 @@ impl Site {
                     Method::GetOrInsert => "function call inside of `get_or_insert`",
                 },
             })
+    }
+
+    /// Build a lazy map_or edit for the narrowly recognized string length cast.
+    #[must_use]
+    pub fn cast_edit(&self, facts: &Facts) -> Option<String> {
+        let Form::CastLength { arguments } = &self.form else {
+            return None;
+        };
+        self.check(facts)?;
+        let [definition, ..] = self.questions();
+        let Some(Answer::Definition(Definition::Method {
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
+            name,
+        })) = facts.answer(definition.span, definition.want)
+        else {
+            return None;
+        };
+        if name != "map_or" {
+            return None;
+        }
+        let closure = match path.as_str() {
+            "option::Option" => "||",
+            "result::Result" => "|_|",
+            _ => return None,
+        };
+        Some(format!("map_or_else({closure} {arguments})"))
     }
 }
 
@@ -244,6 +291,31 @@ fn literal_string_to_string(expression: &ast::Expr) -> bool {
         call.receiver().and_then(|receiver| crate::extraction::ungroup(receiver)),
         Some(ast::Expr::Literal(literal)) if matches!(literal.kind(), ast::LiteralKind::String(_))
     )
+}
+
+fn literal_string_length_cast(expression: &ast::Expr) -> bool {
+    let ast::Expr::CastExpr(cast) = expression else {
+        return false;
+    };
+    if !cast.ty().is_some_and(|ty| ty.syntax().text() == "i32") {
+        return false;
+    }
+    let Some(ast::Expr::MethodCallExpr(length)) = cast.expr().and_then(crate::extraction::ungroup)
+    else {
+        return false;
+    };
+    if !length.name_ref().is_some_and(|name| name.text() == "len")
+        || !length
+            .arg_list()
+            .is_some_and(|args| args.args().next().is_none())
+    {
+        return false;
+    }
+    length
+        .receiver()
+        .and_then(crate::extraction::ungroup)
+        .as_ref()
+        .is_some_and(literal_string_to_string)
 }
 
 #[cfg(test)]
