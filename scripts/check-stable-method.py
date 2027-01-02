@@ -19,3 +19,6 @@ fn main() {}
 
 if __name__ == "__main__":
     reversal("clippy::incompatible_msrv", SOURCE, (5, 7), SOURCE.replace("deny(", "allow("))
+    for version in ("1.70.1", "1.70"):
+        source = SOURCE.replace("1.70.0", version)
+        reversal("clippy::incompatible_msrv", source, (5, 7), source.replace("deny(", "allow("))
