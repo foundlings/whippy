@@ -31,6 +31,34 @@ fn finds_returned_method_call_shapes_and_excludes_non_tail_calls() {
 }
 
 #[test]
+fn follows_break_values_only_when_their_target_is_returned() {
+    let found = sites(
+        "fn nearest(x: Option<u8>) -> Option<u8> { loop { break x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); } }\
+         fn outer(x: Option<u8>) -> Option<u8> { 'outer: loop { loop { break 'outer x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); } } }\
+         fn block(x: Option<u8>) -> Option<u8> { 'value: { break 'value x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); } }\
+         fn match_arm(x: Option<u8>, b: bool) -> Option<u8> { match b { true => 'value: { break 'value x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); }, false => None } }\
+         fn discarded(x: Option<u8>) -> Option<u8> { loop { let _ = loop { break x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); }; break None; } }\
+         fn assigned(x: Option<u8>) -> Option<u8> { let y = 'value: { break 'value x.and_then(|n| if n > 0 { Some(n + 1) } else { None }); }; y }",
+    );
+    assert_eq!(found.len(), 4);
+}
+
+#[test]
+fn break_replacement_uses_clippy_blockification_and_indentation() -> Result<(), &'static str> {
+    let site = sites(
+        "fn f(x: Option<u8>) -> Option<u8> {\n    loop {\n        break x.and_then(|n| if n > 0 { Some(n + 1) } else { None });\n    }\n}",
+    )
+    .into_iter()
+    .next()
+    .ok_or("missing break site")?;
+    assert_eq!(
+        site.break_replacement().as_deref(),
+        Some("({\n            let n = x?;\n            if n > 0 { Some(n + 1) } else { None }\n        })")
+    );
+    Ok(())
+}
+
+#[test]
 fn reports_only_builtin_option_or_result_receiver_types() -> Result<(), &'static str> {
     let site = sites("fn tail(x: Option<u8>) -> Option<u8> { x.and_then(|n| Some(n)) }")
         .into_iter()
