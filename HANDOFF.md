@@ -2,7 +2,26 @@
 
 ## Current checkpoint
 
-### Pattern scopes and lazy string lengths
+### Last-use moves and clone assignments
+
+`python3 scripts/scan_ui.py --check` records 10,146 matches and 345 misses.
+The replay added only the seven sites below. No matches were lost and
+there were no indexed extras, severity mismatches or failed scans.
+The 24 untracked sites, 1,329 other diagnostics and 561 gaps are unchanged.
+
+- #1679. `python3 scripts/check-clone-move.py` compares exact clone deletions
+  for push and assignment through a later read and its reversal. The replay
+  gained redundant_clone.rs lines 322, 356, 361 and 374. This requires an
+  adjacent immutable local. General data flow and field moves remain open.
+- #1680. `python3 scripts/check-deref-clone.py` compares method and qualified
+  replacements through removal and restoration of the payload's clone_from.
+  The replay gained assigning_clones.rs lines 200, 205 and 220. The worker
+  requires a mutable owned wrapper implementing DerefMut and a separate
+  parameter matching its dereferenced type.
+- Next reviewed scope is #1681, Qew `047azcxh2`, covering loop conditions
+  and single-use collection queries.
+
+### Earlier pattern scopes and lazy string lengths
 
 `python3 scripts/scan_ui.py --check` records 10,139 matches and 352 misses.
 There were no lost matches, extras, severity differences or failed scans.

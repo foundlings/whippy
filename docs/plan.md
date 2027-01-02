@@ -1,5 +1,11 @@
 # Plan
 
+## Moves, clone assignments and collection queries
+
+- [ ] #1681, Qew `047azcxh2`. Distinguish loop headers and single-use membership queries from repeated consumers.
+- [x] #1680, Qew `047ayzebe`. Check the dereferenced payload for explicit clone_from on mutable wrapper assignments.
+- [x] #1679, Qew `047ayvw38`. Identify adjacent last-use owned clones in direct push and assignment statements.
+
 ## Pattern scopes and lazy fallbacks
 
 - [x] #1675, Qew `047ay34d9`. Compare prior local visibility for direct Some patterns and array closure parameters.
