@@ -176,6 +176,7 @@ nice -n 15 python3 scripts/check-unwrap-fallbacks.py
 nice -n 15 python3 scripts/check-memory_init.py
 nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-number_types.py
+nice -n 15 python3 scripts/check-bits-alias.py
 nice -n 15 python3 scripts/check-legacy-numeric.py
 nice -n 15 python3 scripts/check-range_math.py
 nice -n 15 python3 scripts/check-raw_api.py
@@ -209,6 +210,7 @@ nice -n 15 python3 scripts/check-debug-output.py
 nice -n 15 python3 scripts/check-iterator_maps.py
 nice -n 15 python3 scripts/check-needless-for-each.py
 nice -n 15 python3 scripts/check-needless-collect.py
+nice -n 15 python3 scripts/check-collect-loop.py
 nice -n 15 python3 scripts/check-collect-option-edits.py
 nice -n 15 python3 scripts/check-option-matches.py
 nice -n 15 python3 scripts/check-reference-matches.py

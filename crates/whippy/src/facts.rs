@@ -1248,7 +1248,12 @@ impl File {
                         candidates.extend(
                             whippy_syntax_rules::decimal_bitwise_operands::check(node),
                         );
-                        manual_bits.extend(whippy_syntax_rules::manual_bits::Site::lower(node));
+                        if let Some(site) = whippy_syntax_rules::manual_bits::Site::lower(node) {
+                            if let Some(edit) = site.replacement() {
+                                expression_edits.insert((whippy_syntax_rules::manual_bits::LINT.name, site.range), edit);
+                            }
+                            manual_bits.push(site);
+                        }
                         candidates.extend(whippy_syntax_rules::precedence::check(node));
                         candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
                         candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));

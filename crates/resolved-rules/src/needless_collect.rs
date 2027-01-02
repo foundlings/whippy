@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
-    ast::{HasArgList, HasGenericArgs, HasName},
+    ast::{HasArgList, HasGenericArgs, HasName, RangeItem},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, NeedlessCollect, Want};
@@ -25,6 +25,130 @@ enum Edits {
     None,
     Direct(crate::SourceEdit),
     Indirect([crate::SourceEdit; 2]),
+}
+
+fn statement_expression(node: ra_ap_syntax::SyntaxNode) -> Option<ast::Expr> {
+    if let Some(stmt) = ast::ExprStmt::cast(node.clone()) {
+        stmt.expr()
+    } else {
+        ast::Expr::cast(node)
+    }
+}
+
+fn shared_iter(expr: ast::Expr) -> Option<ast::NameRef> {
+    let ast::Expr::MethodCallExpr(iter) = expr else {
+        return None;
+    };
+    if iter.name_ref()?.text() != "iter" || iter.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let ast::Expr::PathExpr(path) = iter.receiver()? else {
+        return None;
+    };
+    path.path()?.as_single_name_ref()
+}
+
+fn macro_uses(node: &ra_ap_syntax::SyntaxNode, name: &str) -> bool {
+    node.descendants()
+        .filter_map(ast::MacroCall::cast)
+        .any(|call| {
+            call.syntax()
+                .descendants_with_tokens()
+                .filter_map(|e| e.into_token())
+                .any(|token| {
+                    token.text().trim_start_matches("r#") == name.trim_start_matches("r#")
+                        || (token.text().contains('{')
+                            && token.text().contains(name.trim_start_matches("r#")))
+                })
+        })
+}
+
+fn header_length(header: ast::Expr) -> Option<ast::MethodCallExpr> {
+    let length = match header {
+        ast::Expr::ForExpr(loop_) => {
+            let ast::Expr::RangeExpr(range) = loop_.iterable()? else {
+                return None;
+            };
+            if !matches!(range.start(), None | Some(ast::Expr::Literal(_))) {
+                return None;
+            }
+            range.end()?
+        },
+        ast::Expr::WhileExpr(loop_) => match loop_.condition()? {
+            ast::Expr::BinExpr(binary) if matches!(binary.op_kind()?, ast::BinaryOp::CmpOp(_)) => {
+                match (binary.lhs()?, binary.rhs()?) {
+                    (ast::Expr::Literal(_), other) | (other, ast::Expr::Literal(_)) => other,
+                    _ => return None,
+                }
+            },
+            ast::Expr::LetExpr(condition) => {
+                let ast::Expr::CallExpr(call) = condition.expr()? else {
+                    return None;
+                };
+                if call.expr()?.syntax().text() != "Some" {
+                    return None;
+                }
+                let mut args = call.arg_list()?.args();
+                let first = args.next()?;
+                if args.next().is_some() {
+                    return None;
+                }
+                first
+            },
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let ast::Expr::MethodCallExpr(method) = length else {
+        return None;
+    };
+    (method.name_ref()?.text() == "len" && method.arg_list()?.args().next().is_none())
+        .then_some(method)
+}
+
+fn sibling_membership(
+    call: &ast::MethodCallExpr,
+    other: &ast::LetStmt,
+) -> Option<ast::MethodCallExpr> {
+    let ast::Expr::MethodCallExpr(map) = call.receiver()? else {
+        return None;
+    };
+    if map.name_ref()?.text() != "map" {
+        return None;
+    }
+    let source = shared_iter(map.receiver()?)?;
+    let ast::Pat::IdentPat(binding) = other.pat()? else {
+        return None;
+    };
+    if binding.name()?.text() == source.text() || binding.pat().is_some() {
+        return None;
+    }
+    let ast::Expr::MethodCallExpr(second) = other.initializer()? else {
+        return None;
+    };
+    if second.name_ref()?.text() != "collect"
+        || second.receiver()?.syntax().text() != map.syntax().text()
+    {
+        return None;
+    }
+    let mut expression = statement_expression(other.syntax().next_sibling()?)?;
+    if let ast::Expr::IfExpr(branch) = expression {
+        let ast::Expr::BinExpr(condition) = branch.condition()? else {
+            return None;
+        };
+        if !matches!(condition.op_kind()?, ast::BinaryOp::CmpOp(_))
+            || !matches!(condition.lhs()?, ast::Expr::PathExpr(_))
+            || !matches!(condition.rhs()?, ast::Expr::Literal(_))
+        {
+            return None;
+        }
+        let first = branch.then_branch()?.stmt_list()?.statements().next()?;
+        expression = statement_expression(first.syntax().clone())?;
+    }
+    let ast::Expr::MethodCallExpr(method) = expression else {
+        return None;
+    };
+    (method.name_ref()?.text() == "contains").then_some(method)
 }
 
 impl Site {
@@ -120,30 +244,55 @@ impl Site {
         let ast::Pat::IdentPat(binding) = statement.pat()? else {
             return None;
         };
-        if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some()
-        {
+        if binding.ref_token().is_some() || binding.pat().is_some() {
             return None;
         }
         let name = binding.name()?;
         let next = statement.syntax().next_sibling()?;
-        let mut expression = if let Some(stmt) = ast::ExprStmt::cast(next.clone()) {
-            stmt.expr()?
-        } else {
-            ast::Expr::cast(next)?
-        };
-        // Walk only the receiver chain of the adjacent statement or block tail.
-        let consumer = loop {
-            let ast::Expr::MethodCallExpr(method) = expression else {
+        let consumer = if let Some(header) = ast::Expr::cast(next.clone())
+            && matches!(header, ast::Expr::ForExpr(_) | ast::Expr::WhileExpr(_))
+        {
+            // Only a block tail is visited as a conditional loop by Clippy.
+            // Restrict re-evaluation to a direct shared iterator on a local.
+            shared_iter(call.receiver()?)?;
+            let method = header_length(header)?;
+            if macro_uses(&next, name.text()) {
                 return None;
-            };
-            expression = method.receiver()?;
-            if let ast::Expr::PathExpr(path) = &expression {
-                if path.path()?.as_single_name_ref()?.text() != name.text() {
+            }
+            method
+        } else {
+            if binding.mut_token().is_some() {
+                return None;
+            }
+            if let Some(other) = ast::LetStmt::cast(next.clone()) {
+                let method = sibling_membership(call, &other)?;
+                if other
+                    .syntax()
+                    .siblings(ra_ap_syntax::Direction::Next)
+                    .any(|node| macro_uses(&node, name.text()))
+                {
                     return None;
                 }
-                break method;
+                method
+            } else {
+                let mut expression = statement_expression(next)?;
+                loop {
+                    let ast::Expr::MethodCallExpr(method) = expression else {
+                        return None;
+                    };
+                    expression = method.receiver()?;
+                    if matches!(expression, ast::Expr::PathExpr(_)) {
+                        break method;
+                    }
+                }
             }
         };
+        let ast::Expr::PathExpr(path) = consumer.receiver()? else {
+            return None;
+        };
+        if path.path()?.as_single_name_ref()?.text() != name.text() {
+            return None;
+        }
         let method_name = consumer.name_ref()?;
         let method = method_name.text();
         let iterator = call.receiver()?;
