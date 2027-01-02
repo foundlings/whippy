@@ -66,6 +66,7 @@ pub struct File {
     pub macro_decimals: Vec<whippy_resolved_rules::macro_precision::Site>,
     pub str_clone_into: Vec<whippy_resolved_rules::str_clone_into::Site>,
     pub async_debug_mut: Vec<whippy_resolved_rules::async_debug_mut::Site>,
+    pub(crate) forwarded: Vec<crate::forwarded::Input>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -448,6 +449,7 @@ impl Extract for File {
         let mut macro_decimals = Vec::new();
         let mut str_clone_into = Vec::new();
         let mut async_debug_mut = Vec::new();
+        let mut forwarded = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1099,6 +1101,7 @@ impl Extract for File {
                     macro_decimals.extend(whippy_resolved_rules::macro_precision::Site::lower(node,&mut float_errors));
                     str_clone_into.extend(whippy_resolved_rules::str_clone_into::Site::lower(node));
                     async_debug_mut.extend(whippy_resolved_rules::async_debug_mut::Site::lower(node));
+                    if let Some(call)=ast::MacroCall::cast(node.clone()) {crate::forwarded::collect(&call,&mut forwarded);}
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2186,6 +2189,7 @@ impl Extract for File {
             macro_decimals,
             str_clone_into,
             async_debug_mut,
+            forwarded,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

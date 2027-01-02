@@ -343,6 +343,10 @@ pub enum Want {
     StrCloneInto,
     /// Private async parameter with at most a standard debug print use.
     AsyncDebugMut,
+    /// Check every expanded use of a forwarded format invocation.
+    ForwardFormat,
+    /// Check every expanded use of a forwarded vec invocation.
+    ForwardVec,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

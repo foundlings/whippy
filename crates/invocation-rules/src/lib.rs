@@ -40,6 +40,7 @@ pub mod unnecessary_trailing_comma;
 pub mod useless_borrows_in_formatting;
 pub mod unused_format_specs;
 pub mod useless_concat;
+pub mod forward_format;
 pub mod useless_format;
 pub mod write_literal;
 pub mod write_with_newline;

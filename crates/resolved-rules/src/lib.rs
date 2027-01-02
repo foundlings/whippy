@@ -299,6 +299,7 @@ pub mod replace_box;
 pub mod manual_take;
 pub mod repeat_vec_with_capacity;
 pub mod rc_clone_in_vec_init;
+pub mod forward_vec;
 pub mod useless_vec;
 pub mod extend_with_drain;
 pub mod drain_collect;

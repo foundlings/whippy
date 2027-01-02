@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Forwarded format and vector inputs
+
+PRs #1488 and #1489 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,917 matches, 521 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-forward-format.py` checks format calls in expression and block tails.
+- `python3 scripts/check-forward-vec.py` checks array edits across repeated uses.
+
+Arbitrary wrappers and procedural macro expansion remain outside the verified coverage.
+
 ### Field products and integer cast initializers
 
 PRs #1484 and #1485 add fifteen indexed matches.

@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,910 | 0 | 528 | 0 | 0 |
+| 9,917 | 0 | 521 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -813,11 +813,11 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::useless_borrows_in_formatting` | yes | 44 | 0 | 0 | 0 | 0 |
 | `clippy::useless_concat` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::useless_conversion` | yes | 60 | 0 | 0 | 0 | 0 |
-| `clippy::useless_format` | yes | 26 | 0 | 4 | 0 | 0 |
+| `clippy::useless_format` | yes | 30 | 0 | 0 | 0 | 0 |
 | `clippy::useless_let_if_seq` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::useless_nonzero_new_unchecked` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::useless_transmute` | yes | 9 | 0 | 1 | 0 | 0 |
-| `clippy::useless_vec` | yes | 18 | 0 | 3 | 0 | 0 |
+| `clippy::useless_vec` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::vec_box` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::vec_init_then_push` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::vec_resize_to_zero` | yes | 1 | 0 | 0 | 0 | 0 |
