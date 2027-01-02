@@ -49,6 +49,7 @@ pub struct Imports {
     references: Vec<Reference>,
     sites: Vec<Site>,
     ancestors: Vec<Ancestor>,
+    local_sites: Vec<Ancestor>,
 }
 
 fn public_export(item: ast::Item) -> Option<String> {
@@ -90,6 +91,44 @@ impl Imports {
         let Some(tree) = import.use_tree() else {
             return;
         };
+        if let Some(scope) = import.syntax().parent().and_then(ast::StmtList::cast) {
+            if let Some(list) = tree.use_tree_list() {
+                if !tree.path().is_some_and(|p| p.syntax().text() == "self") {
+                    return;
+                }
+                let Some(owner) = scope.syntax().ancestors().find_map(ast::ItemList::cast) else {
+                    return;
+                };
+                let leaves = list
+                    .use_trees()
+                    .filter_map(|child| local_leaf(&child, scope.syntax(), owner.syntax(), true))
+                    .collect::<Vec<_>>();
+                for leaf in &leaves {
+                    if leaf.calls.iter().any(|call| {
+                        leaves.iter().any(|other| {
+                            other.range != leaf.range
+                                && other.calls.iter().any(|sibling| sibling.span == call.span)
+                        })
+                    }) {
+                        return;
+                    }
+                }
+                self.local_sites.extend(leaves);
+                return;
+            }
+            if tree.star_token().is_some()
+                && tree
+                    .path()
+                    .is_some_and(|p| p.syntax().text().to_string().contains(char::is_whitespace))
+            {
+                if let Some(root) = scope.syntax().ancestors().last()
+                    && let Some(site) = local_leaf(&tree, scope.syntax(), &root, false)
+                {
+                    self.local_sites.push(site);
+                }
+                return;
+            }
+        }
         if tree.star_token().is_none() || tree.use_tree_list().is_some() {
             return;
         }
@@ -192,6 +231,7 @@ impl Imports {
             .chain(
                 self.ancestors
                     .iter()
+                    .chain(&self.local_sites)
                     .flat_map(|site| site.calls.iter().map(|ask| (site.range, *ask))),
             )
     }
@@ -215,6 +255,14 @@ impl Imports {
     }
 
     #[must_use]
+    pub fn local_edit(&self, range: TextRange) -> Option<&str> {
+        self.local_sites
+            .iter()
+            .find(|site| site.range == range)
+            .map(|site| site.replacement.as_str())
+    }
+
+    #[must_use]
     pub fn check(&self, facts: &Facts, include: impl Fn(Spelling) -> bool) -> Vec<Candidate> {
         self.sites
             .iter()
@@ -225,8 +273,108 @@ impl Imports {
                 range: site.range,
                 message: "usage of wildcard import",
             })
+            .chain(
+                self.local_sites
+                    .iter()
+                    .filter(|site| {
+                        include(Spelling::CrateQualified)
+                            && site.calls.iter().any(|ask| facts.holds(ask.span, ask.want))
+                    })
+                    .map(|site| Candidate {
+                        lint: &LINT,
+                        range: site.range,
+                        message: "usage of wildcard import",
+                    }),
+            )
             .collect()
     }
+}
+
+/// Restrict import edits to direct functions. Replacing a glob must not
+/// silently drop a trait method, a macro or a second referenced member.
+fn local_leaf(
+    tree: &ast::UseTree,
+    scope: &SyntaxNode,
+    owner: &SyntaxNode,
+    nested: bool,
+) -> Option<Ancestor> {
+    tree.star_token()?;
+    let path = tree.path()?;
+    let name = path.segment()?.name_ref()?;
+    // The replacement uses the module path. Trivia between the final
+    // separator and the star belongs to the replaced range.
+    if name.text().contains("prelude") {
+        return None;
+    }
+    if nested {
+        if path.qualifier().is_some() {
+            return None;
+        }
+    } else if path.qualifier()?.syntax().text() != "crate" {
+        return None;
+    }
+    let mut targets = owner
+        .children()
+        .filter_map(ast::Module::cast)
+        .filter(|m| m.name().is_some_and(|n| n.text() == name.text()));
+    let module = targets.next()?.item_list()?;
+    if targets.next().is_some() {
+        return None;
+    }
+    let mut exports = std::collections::BTreeSet::new();
+    for item in module.items() {
+        let ast::Item::Fn(function) = item else {
+            return None;
+        };
+        if function.visibility().is_some() {
+            exports.insert(function.name()?.text().to_string());
+        }
+    }
+    let mut used = None;
+    let mut calls = Vec::new();
+    let range = tree.syntax().text_range();
+    for node in scope.descendants() {
+        if ast::MacroCall::can_cast(node.kind()) {
+            return None;
+        }
+        let Some(reference) = ast::Path::cast(node) else {
+            continue;
+        };
+        if let Some(import) = reference.syntax().ancestors().find_map(ast::UseTree::cast) {
+            if import.star_token().is_none() && import.use_tree_list().is_none() {
+                return None;
+            }
+            continue;
+        }
+        let Some(member) = reference.as_single_name_ref() else {
+            continue;
+        };
+        if !exports.contains(member.text()) {
+            continue;
+        }
+        let callee = ast::PathExpr::cast(reference.syntax().parent()?)?;
+        let call = ast::CallExpr::cast(callee.syntax().parent()?)?;
+        if call.expr()?.syntax() != callee.syntax() {
+            return None;
+        }
+        if used
+            .as_ref()
+            .is_some_and(|old: &String| old != member.text())
+        {
+            return None;
+        }
+        used = Some(member.text().to_string());
+        calls.push(Ask {
+            span: span(reference.syntax().text_range()),
+            want: Want::GlobMember(span(range)),
+        });
+    }
+    let member = used?;
+    Some(Ancestor {
+        range,
+        calls,
+        replacement: format!("{}::{member}", path.syntax().text()),
+    })
 }
 
 struct Ancestor {

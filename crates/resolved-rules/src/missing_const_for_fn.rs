@@ -16,6 +16,7 @@ pub struct Site {
     pub insertion: TextRange,
     written: crate::written_msrv::Msrv,
     minimum: (u32, u32),
+    update: Option<TextRange>,
     replacement: &'static str,
 }
 
@@ -27,7 +28,10 @@ impl Site {
             .ancestors()
             .any(|item| ast::Impl::can_cast(item.kind()));
         let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
-        let minimum = if array_identity {
+        let integer_mut_update = !in_impl && integer_mut_update(&function);
+        let minimum = if integer_mut_update {
+            (1, 83)
+        } else if array_identity {
             (1, 51)
         } else if in_impl {
             crate::const_record::minimum(&function)?
@@ -70,6 +74,7 @@ impl Site {
         {
             return None;
         }
+        let mut update = None;
         match (statements.statements().next(), tail) {
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
@@ -104,6 +109,43 @@ impl Site {
                     return None;
                 }
                 if parameter.is_some() {
+                    return None;
+                }
+            },
+            (Some(ast::Stmt::ExprStmt(statement)), None)
+                if integer_mut_update && parameter.is_some() =>
+            {
+                if statements.statements().nth(1).is_some() {
+                    return None;
+                }
+                let ast::Expr::BinExpr(assignment) = statement.expr()? else {
+                    return None;
+                };
+                let ast::BinaryOp::Assignment {
+                    op: Some(ast::ArithOp::Add | ast::ArithOp::Sub),
+                } = assignment.op_kind()?
+                else {
+                    return None;
+                };
+                let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
+                    return None;
+                };
+                update = Some(dereference.syntax().text_range());
+                if dereference.op_kind()? != ast::UnaryOp::Deref {
+                    return None;
+                }
+                let ast::Expr::PathExpr(path) = dereference.expr()? else {
+                    return None;
+                };
+                let target = path.path()?.as_single_name_ref()?;
+                let parameter_name = parameter?
+                    .pat()
+                    .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
+                    .name()?;
+                if target.text() != parameter_name.text()
+                    || !matches!(assignment.rhs()?, ast::Expr::Literal(literal)
+                        if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)))
+                {
                     return None;
                 }
             },
@@ -142,6 +184,24 @@ impl Site {
             replacement,
             written: crate::written_msrv::inherited(node)?,
             minimum,
+            update,
+        })
+    }
+
+    #[must_use]
+    pub fn update_question(&self) -> Option<whippy_evidence::Ask> {
+        self.update
+            .map(|range| crate::ask(range, whippy_evidence::Want::Type))
+    }
+
+    /// Integer spellings can denote local types with overloaded assignment.
+    #[must_use]
+    pub fn supported_update(&self, facts: Option<&whippy_evidence::Facts>) -> bool {
+        self.update_question().is_none_or(|q| {
+            matches!(
+                facts.and_then(|f| f.type_of(q.span)),
+                Some(whippy_evidence::Type::Integer(_))
+            )
         })
     }
 
@@ -176,6 +236,44 @@ impl Site {
             message: "this could be a `const fn`",
         }
     }
+}
+
+fn integer_mut_update(function: &ast::Fn) -> bool {
+    let Some(parameter) = function.param_list().and_then(|inputs| {
+        let mut parameters = inputs.params();
+        let parameter = parameters.next()?;
+        parameters.next().is_none().then_some(parameter)
+    }) else {
+        return false;
+    };
+    let Some(ast::Type::RefType(reference)) = parameter.ty() else {
+        return false;
+    };
+    if reference.mut_token().is_none() {
+        return false;
+    }
+    let Some(ast::Type::PathType(path_type)) = reference.ty() else {
+        return false;
+    };
+    let Some(path) = path_type.path() else {
+        return false;
+    };
+    path.as_single_name_ref().is_some_and(|name| {
+        matches!(
+            name.text(),
+            "i8" | "i16"
+                | "i32"
+                | "i64"
+                | "i128"
+                | "isize"
+                | "u8"
+                | "u16"
+                | "u32"
+                | "u64"
+                | "u128"
+                | "usize"
+        )
+    })
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {

@@ -105,6 +105,11 @@ pub(crate) fn append<'a>(
             }
         }
         let source_site = |candidate: &whippy_candidate::Candidate| {
+            if candidate.lint.name == whippy_syntax_rules::wildcard_imports::LINT.name
+                && let Some(text) = file.wildcard_imports.local_edit(candidate.range)
+            {
+                return Site::SourceEdit(candidate.message, text);
+            }
             if candidate.lint.name == whippy_syntax_rules::suspicious_operation_groupings::LINT.name
                 && let Some(edit) = file
                     .expression_edits
@@ -564,6 +569,13 @@ pub(crate) fn append<'a>(
                 && item.enabled(
                     site.range,
                     &whippy_resolved_rules::missing_const_for_fn::LINT,
+                )
+                && site.supported_update(
+                    item.source
+                        .physical
+                        .strip_prefix(root)
+                        .ok()
+                        .and_then(|path| observations.get(path, item.unit())),
                 )
                 && let Some(edit) = site.edit(item.package.settings.msrv.as_deref(), manifest_msrv)
             {

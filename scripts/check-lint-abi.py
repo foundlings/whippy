@@ -28,6 +28,13 @@ def main():
         if result.stdout != expected or [sha256(path.read_bytes()).digest() for path in plugins] != digests:
             raise AssertionError((expected, result))
         print(result.stdout, end="")
+        if minor == 1:
+            empty = subprocess.run([binary, "--empty-buffer", *plugins], check=True,
+                                   capture_output=True, text=True)
+            expected_empty = expected + "empty buffer rejected safely\n"
+            if empty.stdout != expected_empty:
+                raise AssertionError((expected_empty, empty))
+            print("empty buffer rejected safely")
 
 
 if __name__ == "__main__":

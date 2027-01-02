@@ -1,5 +1,14 @@
 # Plan
 
+## Local imports, constant functions and plugin contracts
+
+- [x] #1629, Qew `047ao3803`. Check resolved function-local glob leaves and their replacements.
+- [x] #1628, Qew `047ao3861`. Check literal integer updates through mutable references.
+- [x] #1620, Qew `047anyjc4`. Negotiate per-rule contracts and retain legacy admission.
+- [x] #1630, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
+- [ ] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
+- [ ] #1619 and #1621 through #1627. Track auxiliary inputs, syntax, inventories, wider scopes, joins, reports, policy and semantic queries separately.
+
 ## Annotations, collections and equality
 
 - [x] #1226, PR #1233, Qew `0478i8ke3`. Detect selected redundant concrete local annotations.

@@ -123,3 +123,40 @@ fn never_drop_another_imported_item_from_a_single_name_edit() {
     let imports = imports(source);
     assert!(imports.ancestor_edits(&resolved(&imports)).is_empty());
 }
+
+#[test]
+fn reports_only_used_function_local_glob_leaves() {
+    let source = concat!(
+        "mod space { ",
+        "mod alpha { pub fn first() {} } ",
+        "mod beta { pub fn second() {} } ",
+        "mod spare { pub fn third() {} } ",
+        "fn both() { use self::{alpha::*, beta::*, spare::*}; first(); second(); } ",
+        "}"
+    );
+    let imports = imports(source);
+    let candidates = imports.check(&resolved(&imports), |_| true);
+    assert_eq!(candidates.len(), 2);
+}
+
+#[test]
+fn reports_spaced_crate_qualified_local_glob_leaf() {
+    let source = concat!(
+        "mod units { pub fn work() {} } ",
+        "fn main() { use crate:: units:: *; work(); }"
+    );
+    let imports = imports(source);
+    assert_eq!(imports.check(&resolved(&imports), |_| true).len(), 1);
+}
+
+#[test]
+fn leaves_ambiguous_function_local_glob_members_unreported() {
+    let source = concat!(
+        "mod space { ",
+        "mod alpha { pub fn same() {} } ",
+        "mod beta { pub fn same() {} } ",
+        "fn run() { use self::{alpha::*, beta::*}; same(); } }"
+    );
+    let imports = imports(source);
+    assert!(imports.check(&resolved(&imports), |_| true).is_empty());
+}

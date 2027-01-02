@@ -2755,7 +2755,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
-            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, inherent Self record constructors using integers, None or a directly moved parameter, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
+            gap: "Selected literal and identity free functions, single literal additions and subtractions through mutable integer references since Rust 1.83, empty C and system ABI functions including unwind variants, inherent Self record constructors using integers, None or a directly moved parameter, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
         },
     },
     Lint {
@@ -5023,7 +5023,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::wildcard_imports",
         status: Status::Partial {
-            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Includes single-name replacements for private ancestor functions in inline modules. General nested and external modules, reexports, competing imports, enum globs, expansions, broader suggestions and configuration remain unchecked",
+            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Includes single-name replacements for private ancestor functions and selected function-local nested and whitespace-split glob imports of direct functions. General nested and external modules, reexports, competing imports, enum globs, expansions, broader suggestions and configuration remain unchecked",
         },
     },
     Lint {

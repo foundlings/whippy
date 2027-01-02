@@ -24,6 +24,10 @@ exports. Changing an existing type requires another major.
 3. `whippy_read_v1` copies the message followed by replacement bytes into the
    caller’s exclusive buffer. Both lengths are in bytes. Validate ranges as
    half-open UTF-8 offsets in the same source. A fix replaces that range.
+   The current SDK reports both required byte counts on a short buffer.
+   It accepts null with length zero and rejects null with a nonzero length.
+   For compatibility with older libraries always supply a non-null pointer,
+   even for an empty slice, and check status before reading any bytes.
 4. `whippy_release_v1` destroys the plugin-owned batch, including empty batches.
    Read and release on the scanning thread. One active batch per thread per
    library is supported. Release on every exit path. Discard partial output
@@ -34,6 +38,23 @@ two cdylibs separately, checks their digests across two host builds, compares a
 multibyte span and replacement, and checks rejection, panic containment, busy
 state, release and expiry. Panic containment requires unwinding. An abort or a
 native memory error can terminate the host.
+
+## Per-rule contracts
+
+Set bit 1 (value 2) in a rule's descriptor to require the separately checked
+`whippy_contract_v1(index: u32) -> Contract` export. Older hosts reject the
+required bit. The original four signatures remain unchanged. A legacy rule
+uses file scope, schema 1, path and source inputs and no groups.
+
+The loader checks every pack member before selection. The contract must agree
+with the descriptor on rule ID and schema. It declares scope, required bits,
+comma-separated input names and group IDs, and baseline eligibility.
+File rules use schema 1. Crate, manifest and workspace declarations use
+schema 2 and are available for inspection only. The file callback refuses
+these scopes. Groups and baseline eligibility are metadata for future policy.
+
+Run `python3 scripts/check-native-contract.py` for selection, negotiation and
+incompatible library controls.
 
 ## Running a trusted file rule
 

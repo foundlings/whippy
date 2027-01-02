@@ -1430,6 +1430,18 @@ impl<'a> Active<'a> {
             ),
         );
         questions.extend(
+            file.const_functions
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::missing_const_for_fn::LINT,
+                        )
+                })
+                .filter_map(whippy_resolved_rules::missing_const_for_fn::Site::update_question),
+        );
+        questions.extend(
             imports
                 .chain(wildcard_imports)
                 .chain(

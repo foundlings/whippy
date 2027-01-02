@@ -153,3 +153,39 @@ fn applies_written_and_configured_msrv_gates_to_extern_abis() {
             .is_none()
     );
 }
+
+#[test]
+fn suggests_const_for_single_primitive_mutable_integer_updates_at_msrv_183() {
+    let found = sites(
+        "fn add(value: &mut i32) { *value += 2; }\nfn subtract(value: &mut u64) { *value -= 1u64; }\n#[clippy::msrv = \"1.82\"] fn old(value: &mut i32) { *value += 1; }\n#[clippy::msrv = \"1.83\"] fn current(value: &mut i32) { *value -= 1; }",
+    );
+    assert_eq!(found.len(), 3);
+    let [add, subtract, current] = found.as_slice() else {
+        return;
+    };
+    assert!(add.edit(None, Some((1, 82))).is_none());
+    assert_eq!(
+        add.edit(None, Some((1, 83))).map(|edit| edit.replacement),
+        Some("const ".to_owned())
+    );
+    assert_eq!(
+        subtract
+            .edit(None, Some((1, 83)))
+            .map(|edit| edit.replacement),
+        Some("const ".to_owned())
+    );
+    assert_eq!(
+        current
+            .edit(None, Some((1, 82)))
+            .map(|edit| edit.replacement),
+        Some("const ".to_owned())
+    );
+}
+
+#[test]
+fn rejects_nearby_mutable_integer_update_shapes() {
+    let found = sites(
+        "fn call(value: &mut i32) { *value += update(); }\nfn extra(value: &mut i32) { let _ = 1; *value += 1; }\nfn other(value: &mut Counter) { *value += 1; }\nfn not_deref(value: &mut i32) { value += 1; }\nfn local(value: &mut i32) { *value += amount!(); }\nfn qualified(value: &mut crate::i32) { *value += 1; }\nfn multiple(value: &mut i32, other: i32) { *value += 1; }",
+    );
+    assert!(found.is_empty());
+}
