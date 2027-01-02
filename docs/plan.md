@@ -1,5 +1,8 @@
 # Plan
 
+- [x] #1722, Qew `047b8sz0b`. Compare bracketed const trait pairs.
+- [ ] #1723, Qew `047b8yg02`. Compare associated constant equalities.
+
 - [x] #1717, Qew `047b7ozg1`. Resolve duplicate trait paths on borrowed dyn objects.
 - [x] #1718, Qew `047b7wecs`. Compare projected Item constraints in where clauses.
 
