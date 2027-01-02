@@ -2725,7 +2725,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
-            gap: "Selected literal and identity bodies in written free functions only. Calls, trait and inherent methods, complex bounds and macro expansions remain unchecked",
+            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, and inherent Self record constructors using integers or None. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
         },
     },
     Lint {

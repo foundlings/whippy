@@ -139,6 +139,8 @@
 - [x] #1491, PR #1493, Qew `0479v8907`. Check owned conversions on borrowed temporaries.
 - [x] #1494, PR #1496, Qew `0479w5909`. Check discarded union literals.
 - [x] #1495, PR #1497, Qew `0479w5i84`. Check nested breaks in labelled values.
+- [x] #1498, PR #1500, Qew `0479xce7t`. Check const eligibility for extern functions.
+- [x] #1499, PR #1501, Qew `0479xcn2z`. Check const eligibility for inherent constructors.
 
 ## Result branches and floating-point expressions
 

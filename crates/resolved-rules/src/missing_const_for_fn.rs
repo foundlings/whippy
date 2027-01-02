@@ -15,6 +15,7 @@ pub struct Site {
     pub range: TextRange,
     pub insertion: TextRange,
     written: crate::written_msrv::Msrv,
+    minimum: (u32, u32),
     replacement: &'static str,
 }
 
@@ -22,10 +23,19 @@ impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let function = ast::Fn::cast(node.clone())?;
-        if !crate::written_msrv::supports_at(node, (1, 46))
+        let in_impl = node
+            .ancestors()
+            .any(|item| ast::Impl::can_cast(item.kind()));
+        let minimum = if in_impl {
+            crate::const_record::minimum(&function)?
+        } else {
+            function
+                .abi()
+                .map_or(Some((1, 46)), |abi| supported_abi_minimum(&abi))?
+        };
+        if !crate::written_msrv::supports_at(node, minimum)
             || function.name()?.text() == "main"
             || function.const_token().is_some()
-            || function.abi().is_some()
             || function.async_token().is_some()
             || function.body().is_none()
             || has_excluded_ancestor(node)
@@ -36,6 +46,9 @@ impl Site {
             return None;
         }
         let inputs = function.param_list()?;
+        if function.abi().is_some() && inputs.params().next().is_some() {
+            return None;
+        }
         if inputs.syntax().descendants().any(|node| {
             ast::ImplTraitType::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind())
         }) {
@@ -49,7 +62,12 @@ impl Site {
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
+        if function.abi().is_some() && (statements.statements().next().is_some() || tail.is_some())
+        {
+            return None;
+        }
         match (statements.statements().next(), tail) {
+            (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
                 if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
@@ -101,6 +119,7 @@ impl Site {
         };
         let start = function
             .unsafe_token()
+            .or_else(|| function.abi().and_then(|abi| abi.extern_token()))
             .or_else(|| function.fn_token())?
             .text_range()
             .start();
@@ -117,6 +136,7 @@ impl Site {
             insertion: TextRange::empty(insertion),
             replacement,
             written: crate::written_msrv::inherited(node)?,
+            minimum,
         })
     }
 
@@ -128,8 +148,10 @@ impl Site {
     ) -> Option<crate::SourceEdit> {
         if self.written == crate::written_msrv::Msrv::Unspecified {
             let supported = match configured {
-                Some(text) => crate::written_msrv::parse(text)? >= (1, 46),
-                None => manifest.is_none_or(|version| version >= (1, 46)),
+                Some(text) => crate::written_msrv::parse(text)? >= self.minimum,
+                None => manifest.is_none_or(|version| {
+                    version >= (u64::from(self.minimum.0), u64::from(self.minimum.1))
+                }),
             };
             if !supported {
                 return None;
@@ -148,6 +170,15 @@ impl Site {
             range: self.range,
             message: "this could be a `const fn`",
         }
+    }
+}
+
+fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
+    let token = abi.string_token();
+    match token.as_ref().map(|token| token.text()) {
+        None | Some("\"C\"") => Some((1, 62)),
+        Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => Some((1, 83)),
+        _ => None,
     }
 }
 
@@ -180,7 +211,6 @@ fn has_procedural_macro_attribute(function: &ast::Fn) -> bool {
 fn has_excluded_ancestor(node: &ra_ap_syntax::SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
         ast::Trait::can_cast(ancestor.kind())
-            || ast::Impl::can_cast(ancestor.kind())
             || ast::MacroRules::can_cast(ancestor.kind())
             || ast::MacroCall::can_cast(ancestor.kind())
             || ast::AnyHasAttrs::cast(ancestor.clone()).is_some_and(|owner| {

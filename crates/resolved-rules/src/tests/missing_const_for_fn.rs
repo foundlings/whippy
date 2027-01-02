@@ -69,3 +69,47 @@ fn skips_opaque_inputs_and_macro_generated_types() {
         sites("fn opaque(x: impl Copy) -> impl Copy { x }\nfn indirect(x: ty!()) -> ty!() { x }");
     assert!(found.is_empty());
 }
+
+#[test]
+fn suggests_const_for_empty_supported_extern_abis_with_exact_versions() {
+    let found = sites(
+        "unsafe extern \"C\" fn explicit() {}\n#[allow(missing_abi)] extern fn implicit() {}\nextern \"C-unwind\" fn unwind() {}\npub extern \"system\" fn platform() {}\nextern \"system-unwind\" fn system_unwind() {}\nextern \"Rust\" fn rust_abi() {}\nextern \"stdcall\" fn unknown() {}\nextern \"C\" fn takes(value: u32) {}\nextern \"C\" fn runtime() { println!(\"work\"); }\nunsafe extern \"C\" { fn imported(); }\n",
+    );
+    assert_eq!(found.len(), 5);
+    for (site, (minimum, replacement)) in found.iter().zip([
+        (62, "const "),
+        (62, "const "),
+        (83, "const "),
+        (83, " const"),
+        (83, "const "),
+    ]) {
+        assert!(site.edit(None, Some((1, minimum - 1))).is_none());
+        assert_eq!(
+            site.edit(None, Some((1, minimum)))
+                .map(|e| e.replacement)
+                .as_deref(),
+            Some(replacement)
+        );
+    }
+}
+
+#[test]
+fn applies_written_and_configured_msrv_gates_to_extern_abis() {
+    let found = sites(
+        "#[clippy::msrv = \"1.61\"] extern \"C\" fn old_c() {}\n#[clippy::msrv = \"1.62\"] extern \"C\" fn current_c() {}\n#[clippy::msrv = \"1.82\"] extern \"system\" fn old_system() {}\n#[clippy::msrv = \"1.83\"] extern \"system\" fn current_system() {}\nextern \"C\" fn configured() {}\n",
+    );
+    assert_eq!(found.len(), 3);
+    let [current_c, current_system, configured] = found.as_slice() else {
+        return;
+    };
+    assert!(current_c.edit(None, Some((1, 61))).is_some());
+    assert!(current_system.edit(None, Some((1, 82))).is_some());
+    assert!(configured.edit(None, Some((1, 61))).is_none());
+    assert!(configured.edit(Some("1.61"), Some((1, 99))).is_none());
+    assert!(configured.edit(Some("1.62"), Some((1, 1))).is_some());
+    assert!(
+        configured
+            .edit(Some("not-a-version"), Some((1, 99)))
+            .is_none()
+    );
+}
