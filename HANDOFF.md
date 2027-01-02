@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Guard assignments and implicit hashers
+
+PRs #1540 and #1541 add eleven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,013 matches, 425 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-guard-assignment.py` compares both operands of plain and compound assignments.
+- `python3 scripts/check-impl-hasher.py` compares standard map, tuple and set implementations.
+
+Other control flow, custom guards, generated implementations and general constructor inference remain incomplete.
+
 ### Panic arguments and length APIs
 
 PRs #1536 and #1537 add four indexed matches.
