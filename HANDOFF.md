@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### String assignments and async parameters
+
+PRs #1480 and #1481 add sixteen indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,895 matches, 543 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-str-clone-into.py` checks str assignments and clone_into edits.
+- `python3 scripts/check-async-debug-mut.py` checks debug-only parameters and mut removal.
+
+General alias analysis and arbitrary async bodies remain outside the verified coverage.
+
 ### Generic error sizes and decimal macro arguments
 
 PRs #1476 and #1477 add seven indexed matches.
