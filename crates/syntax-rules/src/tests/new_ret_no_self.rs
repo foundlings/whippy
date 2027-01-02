@@ -44,3 +44,37 @@ fn checks_written_syntax() {
         .count();
     assert_eq!(findings, 1);
 }
+
+#[test]
+fn local_opaque_bounds_keep_implementors_and_aliases_quiet() {
+    let source = r#"
+        trait Output { type Item; }
+        trait Pair<T, U> {}
+        struct Builder;
+        type Alias = Builder;
+        impl Builder {
+            fn new() -> impl Output<Item = u32> { todo!() }
+            fn new() -> impl Pair<(), i32> { todo!() }
+            fn new() -> impl Output<Item = Self> { todo!() }
+            fn new() -> impl Pair<(), Builder> { todo!() }
+            fn new() -> impl Output<Item = Alias> { todo!() }
+        }
+    "#;
+    let file = SourceFile::parse(source, Edition::Edition2024);
+    assert!(file.errors().is_empty());
+    let tree = file.tree();
+    let mut types = crate::method_types::WrittenTypes::default();
+    for node in tree.syntax().descendants() {
+        types.observe(&node);
+    }
+    let found: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .filter_map(|function| {
+            let owner = function.syntax().ancestors().find_map(ast::Impl::cast)?;
+            Some(check(&function, owner.syntax(), Some("Builder"), &types).is_some())
+        })
+        .collect();
+    assert_eq!(found, [true, true, false, false, false]);
+}

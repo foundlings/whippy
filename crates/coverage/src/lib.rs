@@ -2845,7 +2845,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::must_use_unit",
         status: Status::Partial {
-            gap: "Written must-use attributes on functions with omitted, unit or never return types. Generated attributes and suggestions remain unchecked",
+            gap: "Direct must-use attributes and bare must_use inside cfg_attr(all(), ...) on functions with omitted, unit or never returns. Other cfg predicates, generated attributes and suggestions remain incomplete",
         },
     },
     Lint {
@@ -3283,7 +3283,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::new_ret_no_self",
         status: Status::Partial {
-            gap: "Written new methods on directly named local implementors and traits. Qualified types, return aliases and opaque type predicates requiring resolution remain unchecked",
+            gap: "Written new methods including local opaque trait bounds with primitive arguments or associated type equalities. Qualified types, return aliases and general opaque type resolution remain incomplete",
         },
     },
     Lint {
