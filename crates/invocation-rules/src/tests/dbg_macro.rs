@@ -129,8 +129,8 @@ fn written_print_arguments_preserve_ranges_and_require_evidence() {
 }
 
 #[test]
-fn forwarded_empty_print_arguments_resolve_only_one_or_two_wrappers() {
-    use ra_ap_syntax::{Edition, SourceFile, ast};
+fn forwarded_empty_arguments_resolve_only_one_or_two_wrappers() {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
     let input = r#"macro_rules! forward { ($value:expr) => { $value; }; }
 macro_rules! pass { ($value:expr) => { $value; }; }

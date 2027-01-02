@@ -36,36 +36,62 @@ pub struct Printed {
 }
 
 impl Printed {
-    /// Find an empty standard dbg invocation forwarded through macro syntax.
+    /// The entire argument must be an empty debug call or one more wrapper.
     #[must_use]
     pub fn forwarded(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         use ra_ap_syntax::{AstNode, SyntaxKind, ast};
-
         let call = ast::MacroCall::cast(node.clone())?;
-        let path = call.path()?;
-        if path.qualifier().is_some() || path.syntax().text().to_string().contains("::") {
-            return None;
-        }
+        call.path()?.as_single_name_ref()?;
         let tree = call.token_tree()?;
-        let tokens: Vec<_> = tree
+        // Inspect a bounded prefix without collecting the entire token tree.
+        let mut tokens = tree
             .syntax()
             .descendants_with_tokens()
             .filter_map(|part| part.into_token())
-            .filter(|token| !token.kind().is_trivia())
-            .collect();
-        if tokens.first()?.kind() != SyntaxKind::L_PAREN
-            || tokens.last()?.kind() != SyntaxKind::R_PAREN
-        {
+            .filter(|token| !token.kind().is_trivia());
+        if tokens.next()?.kind() != SyntaxKind::L_PAREN {
             return None;
         }
-        let (range, end) = forwarded_dbg(&tokens, 1, 0)?;
-        if end + 1 != tokens.len() - 1 {
-            return None;
+        for depth in 0..=1 {
+            let first = tokens.next()?;
+            if first.kind() != SyntaxKind::IDENT {
+                return None;
+            }
+            let mut next = tokens.next()?;
+            let debug = match first.text() {
+                "dbg" => true,
+                "std" if next.text() == ":" || next.text() == "::" => {
+                    if next.text() == ":" && tokens.next()?.text() != ":" {
+                        return None;
+                    }
+                    if tokens.next()?.text() != "dbg" {
+                        return None;
+                    }
+                    next = tokens.next()?;
+                    true
+                },
+                _ => false,
+            };
+            if next.text() != "!" || tokens.next()?.kind() != SyntaxKind::L_PAREN {
+                return None;
+            }
+            if debug {
+                let close = tokens.next()?;
+                if close.kind() != SyntaxKind::R_PAREN {
+                    return None;
+                }
+                for _ in 0..=depth {
+                    if tokens.next()?.kind() != SyntaxKind::R_PAREN {
+                        return None;
+                    }
+                }
+                return tokens.next().is_none().then(|| Self {
+                    range: first.text_range().cover(close.text_range()),
+                    replacement: "()".to_owned(),
+                });
+            }
         }
-        Some(Self {
-            range,
-            replacement: "()".to_owned(),
-        })
+        None
     }
 
     #[must_use]
@@ -122,67 +148,6 @@ impl Printed {
             message: "the `dbg!` macro is intended as a debugging tool",
         })
     }
-}
-
-fn forwarded_dbg(
-    tokens: &[ra_ap_syntax::SyntaxToken],
-    start: usize,
-    wrappers: u8,
-) -> Option<(ra_ap_syntax::TextRange, usize)> {
-    use ra_ap_syntax::SyntaxKind;
-
-    let first = tokens.get(start)?;
-    if first.kind() != SyntaxKind::IDENT {
-        return None;
-    }
-    let terminal = if first.text() == "dbg"
-        && tokens
-            .get(start + 1)
-            .is_some_and(|token| token.kind() == SyntaxKind::BANG)
-    {
-        true
-    } else if first.text() == "std"
-        && tokens
-            .get(start + 1)
-            .is_some_and(|token| token.kind() == SyntaxKind::COLON2)
-        && tokens.get(start + 2).is_some_and(|token| token.text() == "dbg")
-        && tokens
-            .get(start + 3)
-            .is_some_and(|token| token.kind() == SyntaxKind::BANG)
-    {
-        true
-    } else {
-        if wrappers >= 1
-            || tokens
-                .get(start + 1)
-                .is_none_or(|token| token.kind() != SyntaxKind::BANG)
-        {
-            return None;
-        }
-        let open = tokens.get(start + 2)?;
-        if open.kind() != SyntaxKind::L_PAREN {
-            return None;
-        }
-        let (range, end) = forwarded_dbg(tokens, start + 3, wrappers + 1)?;
-        let close_index = end + 1;
-        if tokens.get(close_index)?.kind() != SyntaxKind::R_PAREN {
-            return None;
-        }
-        return Some((range, close_index));
-    };
-    let bang = if first.text() == "std" { start + 3 } else { start + 1 };
-    if !terminal || tokens.get(bang + 1)?.kind() != SyntaxKind::L_PAREN {
-        return None;
-    }
-    let close_index = bang + 2;
-    let close = tokens.get(close_index)?;
-    if close.kind() != SyntaxKind::R_PAREN {
-        return None;
-    }
-    Some((
-        ra_ap_syntax::TextRange::new(first.text_range().start(), close.text_range().end()),
-        close_index,
-    ))
 }
 
 #[cfg(test)]

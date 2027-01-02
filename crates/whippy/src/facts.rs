@@ -1361,6 +1361,7 @@ impl File {
                         },
                     ) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
+                        print_dbg.extend(whippy_invocation_rules::dbg_macro::Printed::forwarded(node));
                         if invocation.mentions_map_fallback {
                             macro_map_fallbacks.push(whippy_resolved_rules::map_unwrap_or::MacroFallback::lower(node));
                         }

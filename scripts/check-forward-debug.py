@@ -22,13 +22,15 @@ fn second() {
 fn shadow() {
     macro_rules! dbg { () => { () }; }
     forward!(dbg!());
+    pass!(forward!(dbg!()));
 }
+fn discarded() { pass!(ignore!(dbg!())); }
 #[allow(clippy::dbg_macro)]
 fn quiet() { forward!(dbg!()); }
 fn main() {}
 """
 EDITED = SOURCE.replace("forward!(dbg!());", "forward!(());", 1)
-REPAIRED = EDITED.replace("pass!(forward!(dbg!()));", "pass!(forward!(()));")
+REPAIRED = EDITED.replace("pass!(forward!(dbg!()));", "pass!(forward!(()));", 1)
 REPAIRED = REPAIRED.replace("pass!(std::dbg!());", "pass!(());")
 
 
