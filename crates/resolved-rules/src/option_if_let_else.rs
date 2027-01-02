@@ -146,10 +146,17 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let then_value = lower_then(&then_branch, &binding.name)?;
     let list = else_branch.stmt_list()?;
     let fallback = list.tail_expr()?;
-    let lazy_fallback = if let Some(block) = arithmetic_fallback_block(&else_branch) {
-        Some(format!("|| {}", block.syntax().text()))
-    } else if list.statements().next().is_some() {
-        return None;
+    let lazy_fallback = if list.statements().next().is_some() {
+        if !matches!(scrutinee, ast::Expr::PathExpr(_))
+            || !matches!(binding.mode, BindingMode::Value)
+            || !matches!(borrow, OptionBorrow::None)
+            || then_branch.stmt_list()?.statements().next().is_some()
+            || !closed_expression(&then_value.value, std::slice::from_ref(&binding.name))
+        {
+            return None;
+        }
+        arithmetic_fallback_block(&list, &fallback)?;
+        Some(format!("|| {}", else_branch.syntax().text()))
     } else if closed_expression(&fallback, &[]) {
         None
     } else {
@@ -463,8 +470,7 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
     (closed_expression(&value, &[]) || vec_new_call(&value).is_some()).then_some(value)
 }
 
-fn arithmetic_fallback_block(block: &ast::BlockExpr) -> Option<ast::Expr> {
-    let list = block.stmt_list()?;
+fn arithmetic_fallback_block(list: &ast::StmtList, tail: &ast::Expr) -> Option<()> {
     let mut statements = list.statements();
     let ast::Stmt::LetStmt(local) = statements.next()? else {
         return None;
@@ -475,19 +481,18 @@ fn arithmetic_fallback_block(block: &ast::BlockExpr) -> Option<ast::Expr> {
     let ast::Pat::IdentPat(pattern) = local.pat()? else {
         return None;
     };
-    if pattern.mut_token().is_none()
-        || pattern.ref_token().is_some()
-        || pattern.pat().is_some()
-    {
+    if pattern.mut_token().is_none() || pattern.ref_token().is_some() || pattern.pat().is_some() {
         return None;
     }
     let name = pattern.name()?.text().to_string();
     let initial = local.initializer()?;
-    if !matches!(&initial, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_))) {
+    if !matches!(&initial, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)))
+    {
         return None;
     }
-    let locals = [name.clone()];
-    let mut assignment_count = 0;
+    let locals = std::slice::from_ref(&name);
+    let mut statements = statements.peekable();
+    statements.peek()?;
     for statement in statements {
         let ast::Stmt::ExprStmt(expression_statement) = statement else {
             return None;
@@ -497,23 +502,18 @@ fn arithmetic_fallback_block(block: &ast::BlockExpr) -> Option<ast::Expr> {
             return None;
         };
         if !matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
-            || !binary
-                .lhs()
-                .is_some_and(|left| local_place(&left, &locals) && left.syntax().text() == name)
+            || !binary.lhs().is_some_and(|left| {
+                local_place(&left, locals) && left.syntax().text() == name.as_str()
+            })
             || !binary
                 .rhs()
-                .is_some_and(|right| closed_expression(&right, &locals))
+                .is_some_and(|right| closed_expression(&right, locals))
         {
             return None;
         }
-        assignment_count += 1;
     }
-    if assignment_count == 0 {
-        return None;
-    }
-    let tail = list.tail_expr()?;
-    (matches!(&tail, ast::Expr::PathExpr(path) if path.syntax().text() == name))
-        .then_some(tail)
+    (matches!(tail, ast::Expr::PathExpr(path) if path.syntax().text() == name.as_str()))
+        .then_some(())
 }
 
 fn local_zero_arg_fallback(expression: &ast::IfExpr, fallback: &ast::Expr) -> Option<String> {

@@ -407,7 +407,9 @@ fn lowers_closed_arithmetic_fallback_blocks_lazily() {
     });
     assert_eq!(
         replacement,
-        Some("input.map_or_else(|| {\n                let mut backup = 2;\n                backup = (backup + 8 / backup) / 2;\n                backup = backup + 1;\n                backup\n            }, |number| number * number)")
+        Some(
+            "input.map_or_else(|| {\n                let mut backup = 2;\n                backup = (backup + 8 / backup) / 2;\n                backup = backup + 1;\n                backup\n            }, |number| number * number)"
+        )
     );
 }
 
