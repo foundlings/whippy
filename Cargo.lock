@@ -2351,6 +2351,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "whippy-fixture-syntax"
+version = "0.1.0"
+dependencies = [
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
 name = "whippy-invocation-rules"
 version = "0.1.0"
 dependencies = [
