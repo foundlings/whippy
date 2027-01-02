@@ -30,11 +30,30 @@ fn binding(stmt: &ast::LetStmt) -> Option<String> {
     Some(pat.name()?.text().to_string())
 }
 
-fn last_use(stmt: &SyntaxNode, path: &ast::PathExpr) -> Option<()> {
+fn last_use(stmt: &SyntaxNode, source: &ast::Expr) -> Option<()> {
     let previous = ast::LetStmt::cast(stmt.prev_sibling()?)?;
     let name = binding(&previous)?;
-    if !path.syntax().text().eq(name.as_str()) {
+    let (source_name, tuple_field) = match source {
+        ast::Expr::PathExpr(path) => (path.syntax().text().to_string(), None),
+        ast::Expr::FieldExpr(field) => {
+            let ast::Expr::PathExpr(path) = field.expr()? else {
+                return None;
+            };
+            let index = field.name_ref()?.text().parse::<usize>().ok()?;
+            (path.syntax().text().to_string(), Some(index))
+        },
+        _ => return None,
+    };
+    if source_name != name {
         return None;
+    }
+    if let Some(index) = tuple_field {
+        let ast::Expr::TupleExpr(tuple) = previous.initializer()? else {
+            return None;
+        };
+        if tuple.exprs().nth(index).is_none() {
+            return None;
+        }
     }
     // Include macro token trees and implicit format captures. A fresh binding
     // shadows the old one only after its initializer has been evaluated.
@@ -118,18 +137,38 @@ impl Site {
                 return None;
             }
             match call.receiver()? {
-                ast::Expr::PathExpr(path) => last_use(stmt.syntax(), &path)?,
+                ast::Expr::PathExpr(_) => last_use(stmt.syntax(), &call.receiver()?)?,
+                ast::Expr::FieldExpr(_) if call.name_ref()?.text() == "clone" => {
+                    last_use(stmt.syntax(), &call.receiver()?)?
+                },
+                ast::Expr::FieldExpr(_) => return None,
                 ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
                 _ => return None,
+            }
+        } else if let Some(join) = ast::MethodCallExpr::cast(parent.clone()) {
+            if call.name_ref()?.text() != "clone"
+                || join.name_ref()?.text() != "join"
+                || join.receiver()?.syntax() != node
+                || join.arg_list()?.args().count() != 1
+                || !matches!(join.arg_list()?.args().next()?, ast::Expr::Literal(literal)
+                    if matches!(literal.kind(), ast::LiteralKind::String(_)))
+                || !matches!(call.receiver()?, ast::Expr::PathExpr(_))
+            {
+                return None;
+            }
+            let stmt = ast::LetStmt::cast(join.syntax().parent()?)?;
+            if stmt.initializer()?.syntax() != join.syntax() {
+                return None;
             }
         } else {
             if call.name_ref()?.text() != "clone" {
                 return None;
             }
-            let ast::Expr::PathExpr(source) = call.receiver()? else {
+            let source = call.receiver()?;
+            let ast::Expr::PathExpr(path) = source else {
                 return None;
             };
-            last_use(&expression_statement(node, &source)?, &source)?;
+            last_use(&expression_statement(node, &path)?, &ast::Expr::PathExpr(path))?;
         }
         Some(Self {
             range: node.text_range(),
