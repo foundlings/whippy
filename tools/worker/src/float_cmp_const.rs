@@ -16,17 +16,11 @@ pub(crate) fn classify(
     sema: &Semantics<'_, RootDatabase>,
     expression: ast::Expr,
 ) -> Result<FloatConstValue, Reason> {
-    if !matches!(expression, ast::Expr::PathExpr(_)) {
-        return match value_of_expression(sema, expression.clone())? {
-            Answer::FloatConstValue(FloatConstValue::NonzeroFinite) => {
-                Ok(FloatConstValue::NotConstant)
-            },
-            Answer::FloatConstValue(value) => Ok(value),
-            _ => Ok(FloatConstValue::Other),
-        };
-    }
     let ast::Expr::PathExpr(path_expr) = expression else {
-        return Ok(FloatConstValue::Other);
+        return Ok(match scalar_value(sema, expression)? {
+            FloatConstValue::NonzeroFinite => FloatConstValue::NotConstant,
+            value => value,
+        });
     };
     let Some(path) = path_expr.path() else {
         return Err(Reason::NoNode);
@@ -35,7 +29,7 @@ pub(crate) fn classify(
         return Err(Reason::Unresolved);
     };
     let PathResolution::Def(ModuleDef::Const(constant)) = resolution else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::NotConstant));
+        return Ok(FloatConstValue::NotConstant);
     };
     let name = constant.name(sema.db).ok_or(Reason::Unresolved)?;
     if matches!(name.as_str(), "INFINITY" | "NEG_INFINITY")
@@ -70,27 +64,27 @@ fn classify_initializer(
     let Some(semantic_type) = sema.type_of_expr(&expression) else {
         return Err(Reason::UnknownType);
     };
-    let Some((element_type, _length)) = semantic_type.original.as_array(sema.db) else {
+    let Some((element_type, length)) = semantic_type.original.as_array(sema.db) else {
         return Ok(FloatConstValue::Other);
     };
-    if !matches!(crate::types::convert(sema.db, &element_type, 1), Type::Float(width) if matches!(width.as_str(), "f32" | "f64")) {
+    let state = match crate::types::convert(sema.db, &element_type, 1) {
+        Type::Float(width) if width == "f32" => FloatConstValue::NonzeroF32Array(length),
+        Type::Float(width) if width == "f64" => FloatConstValue::NonzeroF64Array(length),
+        _ => return Ok(FloatConstValue::Other),
+    };
+    let ast::ArrayExprKind::ElementList(elements) = array.kind() else {
         return Ok(FloatConstValue::Other);
-    }
-    if array.semicolon_token().is_some() {
-        return Ok(FloatConstValue::Other);
-    }
-    let elements: Vec<_> = array.exprs().collect();
+    };
     let mut has_nonzero_finite = false;
     for element in elements {
-        match classify(sema, element)? {
-            FloatConstValue::Zero => {},
+        match scalar_value(sema, element)? {
             FloatConstValue::NonzeroFinite => has_nonzero_finite = true,
-            FloatConstValue::Infinite => {},
+            FloatConstValue::Zero | FloatConstValue::Infinite => {},
             _ => return Ok(FloatConstValue::Other),
         }
     }
     if has_nonzero_finite {
-        Ok(FloatConstValue::NonzeroArray)
+        Ok(state)
     } else {
         Ok(FloatConstValue::Other)
     }
@@ -100,6 +94,16 @@ fn scalar_value(
     sema: &Semantics<'_, RootDatabase>,
     expression: ast::Expr,
 ) -> Result<FloatConstValue, Reason> {
+    if let ast::Expr::PathExpr(path) = &expression
+        && let Some(PathResolution::Def(ModuleDef::Const(item))) =
+            sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+        && item
+            .name(sema.db)
+            .is_some_and(|name| matches!(name.as_str(), "INFINITY" | "NEG_INFINITY"))
+        && crate::epsilon::float_owner(sema, item).is_some()
+    {
+        return Ok(FloatConstValue::Infinite);
+    }
     let Some(value) = literal_value(expression) else {
         return Ok(FloatConstValue::NotConstant);
     };
