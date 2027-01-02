@@ -1,5 +1,5 @@
 use super::Site;
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
 fn site(source: &str) -> Option<Site> {
@@ -47,6 +47,9 @@ fn suggests_parameter_and_return_type_edits() -> Result<(), &'static str> {
 fn rejects_unsupported_shapes_and_missing_evidence() {
     for source in [
         "fn mutable(value: &mut Option<u8>) {}",
+        "fn nested_mut(value: &Option<&mut u8>) {}",
+        "fn local() { let _: &Option<u8> = &None; }",
+        "impl Foo { fn f(value: &Option<u8>) {} }",
         "fn nested(value: &Option<&u8>) {}",
         "pub fn exported(value: &Option<u8>) {}",
         "fn multiple(value: &Option<u8>) -> &Option<u16> { todo!() }",
