@@ -16,6 +16,10 @@ pub struct Site {
     suffix: TextRange,
 }
 
+#[cfg(test)]
+#[path = "tests/redundant_clone.rs"]
+mod tests;
+
 fn binding(stmt: &ast::LetStmt) -> Option<String> {
     let ast::Pat::IdentPat(pat) = stmt.pat()? else {
         return None;
