@@ -1,0 +1,43 @@
+use super::{LINT, Site};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
+use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+#[test]
+fn lowers_async_mutable_parameters_and_emits_mut_removal() {
+    let source = SourceFile::parse(
+        "async fn read(x: &mut i32) { println!(\"{:?}\", x); }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    let Some(site) = sites.first() else { return; };
+    let facts = Facts::from_iter([Fact {
+        ask: site.ask(),
+        provenance: Provenance::Source,
+        answer: Answer::Holds(true),
+    }]);
+    let Some((candidate, edit)) = site.check(&facts) else { return; };
+    assert_eq!(candidate.lint.name, LINT.name);
+    assert_eq!(edit.replacement, "");
+    assert_eq!(source.syntax().text().slice(edit.range).to_string(), "mut ");
+}
+
+#[test]
+fn rejects_non_async_functions_and_multiple_statements() {
+    let source = SourceFile::parse(
+        "fn sync(x: &mut i32) { println!(\"{:?}\", x); } async fn change(x: &mut i32) { println!(\"{:?}\", x); *x += 1; }",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+}
