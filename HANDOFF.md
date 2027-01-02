@@ -2,6 +2,28 @@
 
 ## Current checkpoint
 
+### Borrowed matches and workspace callbacks
+
+`python3 scripts/scan_ui.py --check` records 10,131 matches, 360 misses,
+zero extras, level differences or failed inputs. The indexed replay gained
+only option_if_let_else.rs lines 294 and 302. The 24 untracked sites,
+1,327 other diagnostics and 561 gaps remain.
+
+- #1660. `python3 scripts/check-reference-matches.py` compares shared and
+  mutable matches, replacements and applicability in both profiles.
+  The owned and captured argument examples remain Clippy-only.
+- #1624. `python3 scripts/check-native-join.py` checks full and incremental
+  workspace rules. Cold, warm, add, edit, delete, rename and reversal used
+  9, 0, 5, 5, 3, 5 and 0 callbacks. See docs/lint-abi.md for fallback.
+  Facts live in one session. Workspace edits and semantic queries remain open.
+- #1662. `python3 -m unittest discover -s scripts` checks disk graph counts
+  and rejects an equal-total redistribution. The previous positive control
+  still used the old query counts.
+- #1661 remains open. `cargo clippy --locked --no-deps -p whippy --all-targets -- -D warnings`
+  reported 117 errors. The host and join fixture passed the same check.
+
+## Previous checkpoint
+
 ### Typed exits and native units
 
 `python3 scripts/scan_ui.py --check` records 10,129 matches, 362 misses,

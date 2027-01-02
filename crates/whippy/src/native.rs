@@ -6,6 +6,10 @@ pub(crate) mod units;
 mod output;
 #[cfg(unix)]
 mod inventory;
+#[cfg(unix)]
+mod join_cache;
+#[cfg(unix)]
+mod workspace;
 use std::{collections::HashMap, io::Write, path::Path, rc::Rc};
 use whippy_levels::{Level, Lint};
 use whippy_lint_api::Finding;
@@ -17,6 +21,8 @@ use crate::source_policy::Active;
 enum CacheKey {
     File(usize, String, SyntaxKey, Option<auxiliary::Key>),
     Unit(usize, blake3::Hash),
+    #[cfg(unix)]
+    Workspace(usize, blake3::Hash),
 }
 
 #[derive(Default)]
@@ -24,6 +30,8 @@ pub(crate) struct Native {
     rules: Vec<(Rule, &'static Lint<'static>)>,
     tables: auxiliary::Tables,
     graph: whippy_discovery::cache::GraphCache,
+    #[cfg(unix)]
+    joins: join_cache::JoinCache,
     cache: HashMap<CacheKey, Rc<[Finding]>>,
     bytes: usize,
     callbacks: usize,
@@ -179,10 +187,17 @@ impl Native {
                 .open(path)?;
             let mut counts =
                 serde_json::json!({"callbacks": callbacks, "syntax_parses": syntax_parses});
-            if self.rules.iter().any(|(rule, _)| rule.auxiliary.is_some()) {
-                if let Some(fields) = counts.as_object_mut() {
-                    fields.insert("auxiliary_tables".into(), tables.into());
-                }
+            if self.rules.iter().any(|(rule, _)| rule.auxiliary.is_some())
+                && let Some(fields) = counts.as_object_mut()
+            {
+                fields.insert("auxiliary_tables".into(), tables.into());
+            }
+            #[cfg(unix)]
+            if self.rules.iter().any(|(r, _)| r.workspace().is_some())
+                && let Some(fields) = counts.as_object_mut()
+            {
+                fields.insert("fact_entries".into(), self.joins.len().into());
+                fields.insert("fact_bytes".into(), self.joins.bytes().into());
             }
             writeln!(file, "{counts}")?;
         }

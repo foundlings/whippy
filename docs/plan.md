@@ -2,6 +2,9 @@
 
 ## Direct Rust diagnostics and declared native inputs
 
+- [x] #1662, Qew `047aweid0`. Verify separate disk graphs and reject equal totals with the wrong distribution.
+- [ ] #1661, Qew `047awczd9`. Clear strict CLI Clippy diagnostics without relaxing workspace policy.
+- [x] #1660, Qew `047avnd5b`. Match direct borrowed Option function calls and their edits.
 - [x] #1655, Qew `047av3scx`. Audit per-file query multisets and disk reuse counts.
 - [x] #1652, Qew `047au120v`. Prove redundant else after chains of never-returning operators and calls.
 - [x] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
@@ -28,7 +31,8 @@
 - [x] #1630, PR #1635, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
 - [x] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
 - [x] #1623, Qew `047anyjs7`. Schedule crate and manifest rules on immutable snapshots.
-- [ ] #1624 through #1627. Track wider scopes, joins, reports, policy and semantic queries separately.
+- [x] #1624, Qew `047anyjwi`. Join versioned facts over complete source inventories with a full fallback.
+- [ ] #1625 through #1627. Track reports, policy and semantic queries separately.
 
 ## Annotations, collections and equality
 

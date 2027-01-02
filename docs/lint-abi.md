@@ -50,11 +50,41 @@ The loader checks every pack member before selection. The contract must agree
 with the descriptor on rule ID and schema. It declares scope, required bits,
 comma-separated input names and group IDs, and baseline eligibility.
 File rules use schema 1. Crate, manifest and workspace declarations use
-schema 2. Workspace declarations and unit declarations without bit 16
+schema 2. Workspace declarations without bit 32 and unit declarations without bit 16
 are inspectable only. File callbacks refuse all three scopes. Groups and baseline eligibility are metadata for future policy.
 
 Run `python3 scripts/check-native-contract.py` for selection, negotiation and
 incompatible library controls.
+
+### Workspace callbacks
+
+On Unix, select an explicit source inventory and declare schema 2,
+scope `Workspace` and required bits 2 and 32 (34) in both exports.
+The host sends JSON in `Request.facts`. Use `sources` for full scans or
+`sources,facts.v1` for a join. Replace 1 with a positive decimal u32
+when the fact format changes.
+
+- `{"action":"full","sources":{"src/a.rs":"..."}}` supplies the sorted inventory.
+- `{"action":"extract","version":1}` supplies one path and source in
+  the ordinary request fields. Return one message containing
+  `{"status":"ready","version":1,"data":[97]}` or `{"status":"cancelled"}`.
+- `{"action":"join","version":1,"facts":{"src/a.rs":[97]}}` supplies
+  all current paths and byte arrays. Full and join requests have empty
+  path and source fields. Each diagnostic message contains JSON such as
+  `{"path":"src/a.rs","start":0,"end":2,"message":"missing definition"}`.
+
+All outer rows use zero offsets, no fix and an empty replacement.
+Inner ranges are half-open UTF-8 byte ranges in an inventory file.
+Whippy validates the entire batch before reporting any row. Missing or
+incompatible facts and declined joins trigger a full scan. Cancellation,
+invalid diagnostics or failed fallback leave explicit incomplete coverage.
+
+The session caches facts by rule, version, relative path and content digest
+up to 32,768 entries and 32 MiB of accounted data. A complete inventory
+digest identifies the final result per rule. Callback limits are 16 MiB
+of input, 1 MiB per output row and 16 MiB total output.
+Build `whippy-fixture-join` in debug mode and run
+`python3 scripts/check-native-join.py` with the release CLI.
 
 ### Crate and manifest callbacks
 
@@ -123,7 +153,7 @@ provides JSON syntax facts. Each entry in `attributes` contains a simple
 `path` (null for complex paths), token-tree `identifiers`, and half-open
 `start` and `end` byte offsets. These describe written attributes before
 conditional selection. File callbacks must be deterministic functions of their
-inputs. External reads, semantic queries and workspace-wide rules remain
+inputs. Undeclared external reads and semantic queries remain
 unsupported. Whippy reuses raw findings by rule, path, content and edition
 within one session and applies source policy on each scan.
 

@@ -30,6 +30,19 @@ pub fn answer(
         (PointerCheck::PointerEquality, ast::Expr::BinExpr(binary)) => {
             pointer_equality(sema, &binary)?
         },
+        (PointerCheck::FunctionItemOperand, ast::Expr::PathExpr(callee)) => {
+            let path = callee.path().ok_or(Reason::NoNode)?;
+            matches!(
+                sema.resolve_path(&path).ok_or(Reason::Unresolved)?,
+                PathResolution::Def(ModuleDef::Function(_))
+            )
+        },
+        (PointerCheck::MutableReferenceOperand, expression) => {
+            let (_, kind) = ty(sema, &expression)?
+                .as_reference()
+                .ok_or(Reason::UnknownType)?;
+            kind == Mutability::Mut
+        },
         (PointerCheck::RawPointerOperand, expression) => ty(sema, &expression)?.is_raw_ptr(),
         (PointerCheck::AnyPointerOperand, expression) => {
             let ty = sema
@@ -842,6 +855,8 @@ fn transmute(
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
         | PointerCheck::RawPointerOperand
+        | PointerCheck::MutableReferenceOperand
+        | PointerCheck::FunctionItemOperand
         | PointerCheck::WrittenReferenceCast
         | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
