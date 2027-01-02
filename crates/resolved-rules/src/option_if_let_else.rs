@@ -106,7 +106,23 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     };
     let then_value = lower_then(&then_branch, &binding.name)?;
-    let fallback = lower_fallback(&else_branch)?;
+    let list = else_branch.stmt_list()?;
+    if list.statements().next().is_some() {
+        return None;
+    }
+    let fallback = list.tail_expr()?;
+    let lazy_fallback = if closed_expression(&fallback, &[]) {
+        None
+    } else {
+        if !matches!(scrutinee, ast::Expr::PathExpr(_))
+            || !matches!(binding.mode, BindingMode::Value)
+            || !matches!(borrow, OptionBorrow::None)
+            || then_value.closure_body != binding.name
+        {
+            return None;
+        }
+        Some(local_zero_arg_fallback(&expression, &fallback)?)
+    };
     let adjustment = match binding.mode {
         BindingMode::Value => borrow,
         BindingMode::Ref => OptionBorrow::Shared,
@@ -136,9 +152,13 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     };
     let edit_body = then_value.closure_body;
     let replace = |receiver: String| {
+        let (method, fallback_text) = match &lazy_fallback {
+            Some(name) => ("map_or_else", name.clone()),
+            None => ("map_or", fallback.syntax().text().to_string()),
+        };
         format!(
-            "{receiver}{suffix}.map_or({}, |{}{}| {})",
-            fallback.syntax().text(),
+            "{receiver}{suffix}.{method}({}, |{}{}| {})",
+            fallback_text,
             if binding.mode == BindingMode::Mut {
                 "mut "
             } else {
@@ -156,7 +176,11 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let proof = crate::option_transform::Site::new(
         expression.syntax(),
         &LINT,
-        "use Option::map_or instead of an if let/else",
+        if lazy_fallback.is_some() {
+            "use Option::map_or_else instead of an if let/else"
+        } else {
+            "use Option::map_or instead of an if let/else"
+        },
         [
             Proof::variant(some, StandardVariant::OptionSome),
             Proof::option_type(option_type),
@@ -398,6 +422,43 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
     }
     let value = list.tail_expr()?;
     closed_expression(&value, &[]).then_some(value)
+}
+
+fn local_zero_arg_fallback(expression: &ast::IfExpr, fallback: &ast::Expr) -> Option<String> {
+    let ast::Expr::CallExpr(call) = fallback else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    let name = callee.path()?.as_single_name_ref()?.text().to_string();
+    let start = expression.syntax().text_range().start();
+    let list = expression
+        .syntax()
+        .ancestors()
+        .find_map(ast::StmtList::cast)?;
+    let local = list
+        .statements()
+        .filter_map(|statement| {
+            let ast::Stmt::LetStmt(local) = statement else {
+                return None;
+            };
+            (local.syntax().text_range().end() <= start && simple_binding(local.pat()?)? == name)
+                .then_some(local)
+        })
+        .last()?;
+    let ast::Expr::ClosureExpr(closure) = local.initializer()? else {
+        return None;
+    };
+    closure
+        .param_list()?
+        .params()
+        .next()
+        .is_none()
+        .then_some(name)
 }
 
 fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {

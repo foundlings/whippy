@@ -2725,7 +2725,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
-            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, and inherent Self record constructors using integers or None. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
+            gap: "Selected literal and identity free functions, empty C and system ABI functions including unwind variants, inherent Self record constructors using integers or None, and selected shared methods returning borrowed const-length arrays. Other ABIs, general calls, complex bounds, macro expansions and full const evaluation remain unchecked",
         },
     },
     Lint {
@@ -3421,7 +3421,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Simple Option branches including borrowed and mutable bindings, plus selected Result branches with Ok arithmetic and ignored errors. General captures, nonliteral Result fallbacks and expansions remain incomplete",
+            gap: "Simple Option branches including borrowed and mutable bindings and selected lazy local closure fallbacks, plus selected Result branches with Ok arithmetic and ignored errors. General captures, nonliteral Result fallbacks and expansions remain incomplete",
         },
     },
     Lint {
