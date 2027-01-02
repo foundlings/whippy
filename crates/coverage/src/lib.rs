@@ -1015,7 +1015,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::diverging_sub_expression",
         status: Status::Partial {
-            gap: "Written short-circuit right operands beginning with return or continue, containing panic, or consisting directly of a call or method call proven to return never by worker type evidence. Also checks a single break statement inside a labelled block used as a break value. Block-wrapped calls, call arguments, other expressions, expansions and fixes remain unchecked",
+            gap: "Written short-circuit right operands beginning with return or continue, containing panic, or consisting directly of a call or method call proven to return never by worker type evidence. Also checks a single break statement inside a labelled block used as a break value. Direct unqualified panic arguments require never-type evidence. Other argument forms, expanded calls and fixes remain incomplete",
         },
     },
     Lint {
@@ -2101,7 +2101,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::len_without_is_empty",
         status: Status::Partial {
-            gap: "Written public length methods on same-scope local types and traits without supertraits. Cross-file methods, re-exports, explicit receivers and some conditional methods remain unchecked",
+            gap: "Public length methods including simple same-scope trait inheritance and direct public type aliases. Cross-file methods, generic aliases, re-exports and conditional methods remain incomplete",
         },
     },
     Lint {

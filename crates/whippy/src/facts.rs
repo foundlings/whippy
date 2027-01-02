@@ -760,10 +760,12 @@ impl Extract for File {
                             await_holding_refcell_ref.push(site);
                         }
                     }
+                    if (ast::BinExpr::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind()))
+                        && let Some(site) = whippy_syntax_rules::diverging_sub_expression::Site::lower(node)
+                    {
+                        diverging_sub_expressions.push(site);
+                    }
                     if ast::BinExpr::can_cast(node.kind()) {
-                        if let Some(site) = whippy_syntax_rules::diverging_sub_expression::Site::lower(node) {
-                            diverging_sub_expressions.push(site);
-                        }
                         if let Some(site) =
                             whippy_resolved_rules::assigning_clones::Site::lower(node)
                         {

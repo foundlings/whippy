@@ -14,7 +14,8 @@ pub struct WrittenTypes {
     implementations: HashMap<(TextSize, String), Vec<ast::Impl>>,
     shadows: HashSet<(TextSize, String)>,
     standard_imports: HashSet<(TextSize, String, String)>,
-    local_traits: HashSet<(TextSize, String)>,
+    traits: HashMap<(TextSize, String), ast::Trait>,
+    aliases: HashMap<(TextSize, String), (String, bool)>,
     uncertain_preludes: HashSet<TextSize>,
     no_implicit_prelude: bool,
 }
@@ -84,11 +85,23 @@ impl WrittenTypes {
                         .push(implementation);
                 }
             },
-            Item::TypeAlias(alias) => self.shadow(owner, alias.name()),
+            Item::TypeAlias(alias) => {
+                self.shadow(owner, alias.name());
+                if let (Some(name), Some(ty)) = (alias.name(), alias.ty())
+                    && let Some(target) = bare_name(&ty)
+                    && alias.generic_param_list().is_none()
+                {
+                    self.aliases.insert(
+                        (owner, name.text().to_string()),
+                        (target, exportable(&alias)),
+                    );
+                }
+            },
             Item::Trait(trait_item) => {
                 self.shadow(owner, trait_item.name());
                 if let Some(name) = trait_item.name() {
-                    self.local_traits.insert((owner, name.text().to_string()));
+                    self.traits
+                        .insert((owner, name.text().to_string()), trait_item);
                 }
             },
             Item::Module(module) => self.shadow(owner, module.name()),
@@ -206,7 +219,7 @@ impl WrittenTypes {
 
     #[must_use]
     pub fn local_trait(&self, origin: &SyntaxNode, name: &str) -> bool {
-        scope(origin).is_some_and(|owner| self.local_traits.contains(&(owner, name.to_owned())))
+        scope(origin).is_some_and(|owner| self.traits.contains_key(&(owner, name.to_owned())))
     }
 
     #[must_use]
@@ -239,6 +252,17 @@ impl WrittenTypes {
                 || crate::spelling(parent.syntax(), &[library, "::", module])
                     && !self.shadows(origin, library)
         })
+    }
+
+    #[must_use]
+    pub fn trait_item(&self, origin: &SyntaxNode, name: &str) -> Option<&ast::Trait> {
+        self.traits.get(&(scope(origin)?, name.to_owned()))
+    }
+
+    #[must_use]
+    pub fn alias_target(&self, origin: &SyntaxNode, name: &str) -> Option<&str> {
+        let (target, exported) = self.aliases.get(&(scope(origin)?, name.to_owned()))?;
+        (*exported).then_some(target.as_str())
     }
 }
 

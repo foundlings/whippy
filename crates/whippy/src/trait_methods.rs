@@ -17,6 +17,7 @@ use whippy_syntax_rules::{
 #[derive(Default)]
 pub(crate) struct Sites {
     pub by_value: Vec<wrong_self_convention::ByValue>,
+    pub length_traits: Vec<(Candidate, String)>,
     pub lengths: Vec<LengthMethod>,
     pub constructors: Vec<new_without_default::Constructor>,
 }
@@ -54,11 +55,13 @@ impl Checks {
 
     pub(crate) fn finish(&self, candidates: &mut Vec<Candidate>) -> Sites {
         let mut sites = Sites::default();
-        candidates.extend(
-            self.traits
-                .iter()
-                .filter_map(len_without_is_empty::check_trait),
-        );
+        for definition in &self.traits {
+            if let Some(candidate) = len_without_is_empty::check_trait(definition, &self.types)
+                && let Some(name) = definition.name()
+            {
+                sites.length_traits.push((candidate, format!("trait `{}` has a `len` method but no (possibly inherited) `is_empty` method",name.text())));
+            }
+        }
         for function in &self.functions {
             candidates.extend(must_use_unit::check(function));
             let owner = parent(function.syntax());
@@ -159,6 +162,12 @@ impl Checks {
         sites
             .by_value
             .extend(wrong_self_convention::ByValue::lower(function, context));
+        sites.lengths.extend(len_without_is_empty::check(
+            function,
+            implementation,
+            name,
+            &self.types,
+        ));
         if declaration.is_some() {
             candidates.extend(new_ret_no_self::check(
                 function,
@@ -168,12 +177,6 @@ impl Checks {
             ));
             candidates.extend(self_named_constructors::check(function, name));
             sites.constructors.extend(new_without_default::lower(
-                function,
-                implementation,
-                name,
-                &self.types,
-            ));
-            sites.lengths.extend(len_without_is_empty::check(
                 function,
                 implementation,
                 name,
