@@ -59,8 +59,9 @@ nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-u
 rust_checks --test --workspace
 nice -n 15 python3 scripts/check-lint-abi.py
 nice -n 15 python3 scripts/check-native-contract.py
-nice -n 15 cargo build --locked --offline -p whippy-fixture-other
+nice -n 15 cargo build --locked --offline -p whippy-fixture-other -p whippy-fixture-syntax
 nice -n 15 python3 scripts/check-native-lints.py
+nice -n 15 python3 scripts/check-native-syntax.py
 status_file=$(mktemp scratch/gate-status.XXXXXXXX)
 trap 'rm -f "$status_file"' EXIT
 target/release/whippy --lint-status >"$status_file"
@@ -306,6 +307,7 @@ nice -n 15 python3 scripts/check-macro-map-fallback.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-empty-const.py
+nice -n 15 python3 scripts/check-const-empty.py
 nice -n 15 python3 scripts/check-empty-enums.py
 nice -n 15 python3 scripts/check-closure-err.py
 nice -n 15 python3 scripts/check-result-aliases.py

@@ -1439,7 +1439,7 @@ impl<'a> Active<'a> {
                             &whippy_resolved_rules::missing_const_for_fn::LINT,
                         )
                 })
-                .filter_map(whippy_resolved_rules::missing_const_for_fn::Site::update_question),
+                .flat_map(whippy_resolved_rules::missing_const_for_fn::Site::questions),
         );
         questions.extend(
             imports

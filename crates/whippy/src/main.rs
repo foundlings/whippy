@@ -283,7 +283,9 @@ fn scan(
         *check,
         &mut diagnostics,
     )?;
-    native.finish().map_err(SetupError::ScannerMetricsIo)?;
+    native
+        .finish(session.parses())
+        .map_err(SetupError::ScannerMetricsIo)?;
     let evidence = match check.mode {
         methods::Mode::Automatic => None,
         methods::Mode::Observe => Some(observations.into_path_report()),
