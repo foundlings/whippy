@@ -112,7 +112,14 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, at: Span) -> Result<Answer, Reas
     Ok(Answer::Spans(duplicates))
 }
 
-/// Compare both resolutions, including the type on each side of an Item equality.
+#[derive(PartialEq)]
+enum Constraint<'db> {
+    Plain,
+    Item(Type<'db>),
+    Constant(ra_ap_hir::Const, String),
+}
+
+/// Compare resolved traits and their written constraints.
 pub fn repeated(
     sema: &Sema<'_>,
     source: &SourceFile,
@@ -123,7 +130,7 @@ pub fn repeated(
         sema: &Sema<'db>,
         source: &SourceFile,
         at: Span,
-    ) -> Result<Option<(Trait, Option<Type<'db>>)>, Reason> {
+    ) -> Result<Option<(Trait, Constraint<'db>)>, Reason> {
         let bound = node::<ast::TypeBound>(source, at).ok_or(Reason::NoNode)?;
         let Some(ast::Type::PathType(ty)) = bound.ty() else {
             return Ok(None);
@@ -132,16 +139,39 @@ pub fn repeated(
         let item = sema.resolve_trait(&path).ok_or(Reason::Unresolved)?;
         let segment = path.segment().ok_or(Reason::NoNode)?;
         let Some(list) = segment.generic_arg_list() else {
-            return Ok(Some((item, None)));
+            return Ok(Some((item, Constraint::Plain)));
         };
         let mut args = list.generic_args();
         let Some(ast::GenericArg::AssocTypeArg(binding)) = args.next() else {
             return Ok(None);
         };
-        if args.next().is_some()
-            || binding.eq_token().is_none()
-            || binding.name_ref().is_none_or(|name| name.text() != "Item")
-        {
+        if args.next().is_some() || binding.eq_token().is_none() {
+            return Ok(None);
+        }
+        let name = binding.name_ref().ok_or(Reason::NoNode)?;
+        if let Some(arg) = binding.const_arg() {
+            let Some(ast::Expr::Literal(value)) = arg.expr() else {
+                return Ok(None);
+            };
+            let digits = value.syntax().text().to_string();
+            if !digits.bytes().all(|b| b.is_ascii_digit()) {
+                return Ok(None);
+            }
+            let constant = item
+                .items(sema.db)
+                .into_iter()
+                .find_map(|member| {
+                    let ra_ap_hir::AssocItem::Const(c) = member else {
+                        return None;
+                    };
+                    c.name(sema.db)
+                        .is_some_and(|n| n.as_str() == name.text())
+                        .then_some(c)
+                })
+                .ok_or(Reason::Unresolved)?;
+            return Ok(Some((item, Constraint::Constant(constant, digits))));
+        }
+        if name.text() != "Item" {
             return Ok(None);
         }
         let ty = sema
@@ -150,7 +180,7 @@ pub fn repeated(
         if ty.contains_unknown() {
             return Err(Reason::UnknownType);
         }
-        Ok(Some((item, Some(ty))))
+        Ok(Some((item, Constraint::Item(ty))))
     }
     let Some(first) = resolve(sema, source, at)? else {
         return Ok(Answer::Holds(false));
