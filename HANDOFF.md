@@ -2,13 +2,22 @@
 
 ## Current checkpoint
 
+### Associated constant equalities
+
+#1723, Qew `047b8yg02`. Run `python3 scripts/check-assoc-const-pair.py`
+for directly declared decimal equalities, aliases and missing evidence.
+`python3 scripts/scan_ui.py --check` records 10,190 matches, 301 misses,
+zero indexed extras, wrong levels or failed inputs. The only gain was
+trait_duplication_in_bounds_assoc_const_eq.rs at 11:8. Inherited constants
+and general constant evaluation remain outside this comparison.
+
 ### Bracketed const bounds
 
 #1722, Qew `047b8sz0b`. Run `python3 scripts/check-const-trait-pair.py`
 for duplicate and renamed traits. The replay gained only 172:36 in
 trait_duplication_in_bounds.rs. `python3 scripts/scan_ui.py --check`
 records 10,189 matches, 302 misses and zero indexed extras, wrong levels
-or failed inputs. Associated constant equalities remain open.
+or failed inputs.
 
 ### Native planning cache
 
