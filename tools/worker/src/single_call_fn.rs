@@ -21,13 +21,26 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let function = sema.to_def(&written).ok_or(Reason::Unresolved)?;
-    if function.visibility(sema.db) == Visibility::Public {
-        return Ok(Answer::Holds(false));
-    }
-    if let Some(associated) = function.as_assoc_item(sema.db) {
-        if matches!(associated.container(sema.db), AssocItemContainer::Impl(implementation) if implementation.trait_(sema.db).is_some()) {
-            return Ok(Answer::Holds(false));
+    let private_trait_default = if let Some(associated) = function.as_assoc_item(sema.db) {
+        match associated.container(sema.db) {
+            AssocItemContainer::Trait(trait_definition) => {
+                if trait_definition.visibility(sema.db) == Visibility::Public {
+                    return Ok(Answer::Holds(false));
+                }
+                true
+            },
+            AssocItemContainer::Impl(implementation)
+                if implementation.trait_(sema.db).is_some() =>
+            {
+                return Ok(Answer::Holds(false));
+            },
+            AssocItemContainer::Impl(_) => false,
         }
+    } else {
+        false
+    };
+    if function.visibility(sema.db) == Visibility::Public && !private_trait_default {
+        return Ok(Answer::Holds(false));
     }
     let definition = Definition::Function(function);
     let mut count = 0_u8;
