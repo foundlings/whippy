@@ -3539,6 +3539,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::equatable_if_let",
+        status: Status::Partial {
+            gap: "Written single-value let patterns with resolved equality, nested reference adjustments and const contexts. Macro expansions, ambiguous names and unavailable type evidence remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::pattern_type_mismatch",
         status: Status::Partial {
             gap: "The first implicit shared or mutable reference adjustment in written match arms, if or while let, initialized let, and function or closure parameter patterns, including nested constructors and alternatives. For-loop desugaring, macro patterns, unavailable type evidence, explicit dereferences without another adjustment and fixes are unchecked",
@@ -3944,6 +3950,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::tests_outside_test_module",
+        status: Status::Partial {
+            gap: "Direct test functions outside written cfg(test) scopes in test targets. Generated tests, indirect cfg and cross-file ancestry remain incomplete",
         },
     },
     Lint {

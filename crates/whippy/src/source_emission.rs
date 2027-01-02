@@ -132,6 +132,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
+                    || name == whippy_syntax_rules::tests_outside_test_module::LINT.name
                     || name == whippy_syntax_rules::partial_pub_fields::LINT.name
                     || name == whippy_syntax_rules::inline_modules::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
@@ -3194,6 +3195,27 @@ pub(crate) fn append<'a>(
                     &mut emitted,
                 );
             }
+            for site in &file.equatable_lets {
+                if item.enabled(site.range(), &whippy_resolved_rules::equatable_if_let::LINT)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: &[whippy_resolved_rules::SourceEdit {
+                                range: candidate.range,
+                                replacement,
+                            }],
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
@@ -3554,7 +3576,8 @@ pub(crate) fn append<'a>(
             {
                 continue;
             }
-            if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
+            if (candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::tests_outside_test_module::LINT.name)
                 && item.visit.target.mode != whippy_targets::Mode::Test
             {
                 continue;

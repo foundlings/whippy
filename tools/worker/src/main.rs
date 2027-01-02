@@ -57,6 +57,7 @@ mod primitive_nan;
 mod consumption;
 mod needless_pass_by_ref_mut;
 mod parameter;
+mod equatable_if_let;
 mod pattern_type_mismatch;
 mod used_underscore_items;
 mod no_effect_underscore_binding;

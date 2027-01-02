@@ -267,6 +267,7 @@ pub struct File {
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
+    pub equatable_lets: Vec<whippy_resolved_rules::equatable_if_let::Site>,
     pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
     pub underscore_items: Vec<whippy_resolved_rules::used_underscore_items::Site>,
     pub inert_bindings: Vec<whippy_resolved_rules::no_effect_underscore_binding::Site>,
@@ -606,6 +607,7 @@ impl Extract for File {
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
+        let mut equatable_lets = Vec::new();
         let mut pattern_type_mismatches = Vec::new();
         let mut underscore_items = Vec::new();
         let mut inert_bindings = Vec::new();
@@ -1448,6 +1450,9 @@ impl Extract for File {
                     needless_mutable_vec_references.extend(
                         whippy_resolved_rules::NeedlessMutableVecReference::lower(node),
                     );
+                    if let Some(site) = whippy_resolved_rules::equatable_if_let::Site::lower(node) {
+                        equatable_lets.push(site);
+                    }
                     if let Some(site) = whippy_resolved_rules::pattern_type_mismatch::Site::lower(node) {
                         pattern_type_mismatches.push(site);
                     }
@@ -1986,6 +1991,7 @@ impl Extract for File {
                             candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(finding.primary_spans));
                             candidates.push(finding.candidate);
                         }
+                        candidates.extend(whippy_syntax_rules::tests_outside_test_module::check(&function));
                         if let Some(candidate) = whippy_syntax_rules::redundant_test_prefix::check(&function) {
                             if let Some(rename) = whippy_syntax_rules::redundant_test_prefix::replacement(&function) {
                                 candidate_details.insert(candidates.len(), CandidateDetail::TestRename(rename));
@@ -2407,6 +2413,7 @@ impl Extract for File {
             exits,
             by_value,
             needless_mutable_vec_references,
+            equatable_lets,
             pattern_type_mismatches,
             underscore_items,
             inert_bindings,

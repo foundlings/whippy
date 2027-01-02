@@ -916,6 +916,13 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| whippy_resolved_rules::needless_pass_by_ref_mut::question(*site));
+        let equatable_lets = file
+            .equatable_lets
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range(), &whippy_resolved_rules::equatable_if_let::LINT)
+            })
+            .flat_map(whippy_resolved_rules::equatable_if_let::Site::asks);
         let pattern_type_mismatches = file
             .pattern_type_mismatches
             .iter()
@@ -1281,6 +1288,7 @@ impl<'a> Active<'a> {
         questions.extend(
             by_value
             .chain(needless_mutable_vec_references)
+            .chain(equatable_lets)
             .chain(pattern_type_mismatches)
             .chain(underscore_binding_uses)
             .chain(references)
