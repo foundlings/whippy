@@ -222,6 +222,8 @@ pub struct File {
     pub assertions_on_result_states_sites:
         Vec<whippy_resolved_rules::assertions_on_result_states::Site>,
     pub try_err_sites: Vec<whippy_resolved_rules::try_err::Site>,
+    pub single_call_sites: Vec<whippy_resolved_rules::single_call_fn::Site>,
+    pub semicolon_sites: Vec<whippy_resolved_rules::unnecessary_semicolon::Site>,
     pub unused_peekable_sites: Vec<whippy_resolved_rules::unused_peekable::Site>,
     pub same_name_method_sites: Vec<whippy_resolved_rules::same_name_method::Site>,
     pub iter_on_single_items_sites: Vec<whippy_resolved_rules::iter_on_single_items::Site>,
@@ -539,6 +541,24 @@ impl Extract for File {
         let mut unwrap_in_result_sites = Vec::new();
         let mut assertions_on_result_states_sites = Vec::new();
         let mut try_err_sites = Vec::new();
+        let mut single_call_sites = Vec::new();
+        let mut semicolon_sites = Vec::new();
+        let stmt_expr_attributes = parsed
+            .file
+            .syntax()
+            .children()
+            .filter_map(ast::Attr::cast)
+            .any(|attr| {
+                attr.simple_name().as_deref() == Some("feature")
+                    && attr
+                        .syntax()
+                        .descendants_with_tokens()
+                        .filter_map(|it| it.into_token())
+                        .any(|token| {
+                            token.kind() == ra_ap_syntax::SyntaxKind::IDENT
+                                && token.text() == "stmt_expr_attributes"
+                        })
+            });
         let mut unused_peekable_sites = Vec::new();
         let mut same_name_method_sites = Vec::new();
         let mut iter_on_single_items_sites = Vec::new();
@@ -932,6 +952,12 @@ impl Extract for File {
                     }
                     if ast::TryExpr::can_cast(node.kind()) {
                         try_err_sites.extend(whippy_resolved_rules::try_err::Site::lower(node));
+                    }
+                    if ast::Fn::can_cast(node.kind()) {
+                        single_call_sites.extend(whippy_resolved_rules::single_call_fn::Site::lower(node));
+                    }
+                    if ast::ExprStmt::can_cast(node.kind()) {
+                        semicolon_sites.extend(whippy_resolved_rules::unnecessary_semicolon::Site::lower(node,chains,stmt_expr_attributes));
                     }
                     if ast::LetStmt::can_cast(node.kind()) {
                         unused_peekable_sites.extend(whippy_resolved_rules::unused_peekable::Site::lower(node));
@@ -2297,6 +2323,8 @@ impl Extract for File {
             unwrap_in_result_sites,
             assertions_on_result_states_sites,
             try_err_sites,
+            single_call_sites,
+            semicolon_sites,
             unused_peekable_sites,
             same_name_method_sites,
             iter_on_single_items_sites,

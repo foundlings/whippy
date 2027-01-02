@@ -991,6 +991,47 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.single_call_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::single_call_fn::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimarySpans(std::slice::from_ref(&candidate.range)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.semicolon_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unnecessary_semicolon::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    let edit = whippy_resolved_rules::SourceEdit {
+                        range: candidate.range,
+                        replacement: String::new(),
+                    };
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.unused_peekable_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unused_peekable::LINT)

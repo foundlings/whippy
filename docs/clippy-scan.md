@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 741 names are registered in this build
-and 8 are untracked. Untracked names account for 33
+749 distinct Clippy names. 743 names are registered in this build
+and 6 are untracked. Untracked names account for 26
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,978 | 0 | 460 | 0 | 0 |
+| 9,985 | 0 | 453 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 250 |
 | `unchecked_expectation` | 160 |
 | `unexpanded` | 72 |
-| `untracked` | 43 |
+| `untracked` | 41 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -665,7 +665,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::significant_drop_in_scrutinee` | yes | 13 | 0 | 18 | 0 | 0 |
 | `clippy::significant_drop_tightening` | yes | 4 | 0 | 3 | 0 | 0 |
 | `clippy::similar_names` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::single_call_fn` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::single_call_fn` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::single_char_add_str` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::single_char_lifetime_names` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_char_pattern` | yes | 35 | 0 | 0 | 0 | 0 |
@@ -773,7 +773,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unnecessary_safety_comment` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_safety_doc` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_self_imports` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::unnecessary_semicolon` | no | 0 | 0 | 1 | 0 | 0 |
+| `clippy::unnecessary_semicolon` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_sort_by` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_struct_initialization` | yes | 7 | 0 | 4 | 0 | 0 |
 | `clippy::unnecessary_to_owned` | yes | 92 | 0 | 0 | 0 | 0 |

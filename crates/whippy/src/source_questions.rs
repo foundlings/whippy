@@ -2039,6 +2039,24 @@ impl<'a> Active<'a> {
                 .map(|s| s.question()),
         );
         questions.extend(
+            file.single_call_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::single_call_fn::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.semicolon_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self
+                            .enabled(s.range, &whippy_resolved_rules::unnecessary_semicolon::LINT)
+                })
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
             file.unused_peekable_sites
                 .iter()
                 .filter(|s| {

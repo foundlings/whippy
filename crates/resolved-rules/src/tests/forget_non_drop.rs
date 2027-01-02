@@ -57,6 +57,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MissingTraitMethods
                 | Want::ComparisonChain
                 | Want::FullDrain
+                | Want::SingleCallFn
                 | Want::UnusedPeekable
                 | Want::SameNameMethod
                 | Want::SingleIterator

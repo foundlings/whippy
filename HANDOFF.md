@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Single-use functions and redundant semicolons
+
+PRs #1520 and #1521 add seven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,985 matches, 453 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 794 partial lints, 38 untracked and zero exact.
+
+- `python3 scripts/check-single-call-fn.py` checks resolved function path uses.
+- `python3 scripts/check-unnecessary-semicolon.py` checks unit statements and attribute guards.
+
+General method dispatch, use-site notes and pre-2024 temporary lifetime analysis remain outside the verified coverage.
+
 ### Ancestor imports and extended remainders
 
 PRs #1516 and #1517 add twelve indexed matches.
