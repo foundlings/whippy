@@ -30,30 +30,11 @@ fn binding(stmt: &ast::LetStmt) -> Option<String> {
     Some(pat.name()?.text().to_string())
 }
 
-fn last_use(stmt: &SyntaxNode, source: &ast::Expr) -> Option<()> {
+fn last_use(stmt: &SyntaxNode, path: &ast::PathExpr) -> Option<()> {
     let previous = ast::LetStmt::cast(stmt.prev_sibling()?)?;
     let name = binding(&previous)?;
-    let (source_name, tuple_field) = match source {
-        ast::Expr::PathExpr(path) => (path.syntax().text().to_string(), None),
-        ast::Expr::FieldExpr(field) => {
-            let ast::Expr::PathExpr(path) = field.expr()? else {
-                return None;
-            };
-            let index = field.name_ref()?.text().parse::<usize>().ok()?;
-            (path.syntax().text().to_string(), Some(index))
-        },
-        _ => return None,
-    };
-    if source_name != name {
+    if !path.syntax().text().eq(name.as_str()) {
         return None;
-    }
-    if let Some(index) = tuple_field {
-        let ast::Expr::TupleExpr(tuple) = previous.initializer()? else {
-            return None;
-        };
-        if tuple.exprs().nth(index).is_none() {
-            return None;
-        }
     }
     // Include macro token trees and implicit format captures. A fresh binding
     // shadows the old one only after its initializer has been evaluated.
@@ -132,20 +113,28 @@ impl Site {
             return None;
         }
         let parent = node.parent()?;
-        if let Some(stmt) = ast::LetStmt::cast(parent) {
+        if let Some(stmt) = ast::LetStmt::cast(parent.clone()) {
             if stmt.initializer()?.syntax() != node {
                 return None;
             }
             match call.receiver()? {
-                ast::Expr::PathExpr(_) => last_use(stmt.syntax(), &call.receiver()?)?,
-                ast::Expr::FieldExpr(_) if call.name_ref()?.text() == "clone" => {
-                    last_use(stmt.syntax(), &call.receiver()?)?
+                ast::Expr::PathExpr(path) => last_use(stmt.syntax(), &path)?,
+                ast::Expr::FieldExpr(field) if call.name_ref()?.text() == "clone" => {
+                    let ast::Expr::PathExpr(path) = field.expr()? else {
+                        return None;
+                    };
+                    let previous = ast::LetStmt::cast(stmt.syntax().prev_sibling()?)?;
+                    if !matches!(previous.initializer()?, ast::Expr::TupleExpr(_))
+                        || !field.name_ref()?.text().bytes().all(|b| b.is_ascii_digit())
+                    {
+                        return None;
+                    }
+                    last_use(stmt.syntax(), &path)?;
                 },
-                ast::Expr::FieldExpr(_) => return None,
                 ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
                 _ => return None,
             }
-        } else if let Some(join) = ast::MethodCallExpr::cast(parent.clone()) {
+        } else if let Some(join) = ast::MethodCallExpr::cast(parent) {
             if call.name_ref()?.text() != "clone"
                 || join.name_ref()?.text() != "join"
                 || join.receiver()?.syntax() != node
@@ -164,11 +153,10 @@ impl Site {
             if call.name_ref()?.text() != "clone" {
                 return None;
             }
-            let source = call.receiver()?;
-            let ast::Expr::PathExpr(path) = source else {
+            let ast::Expr::PathExpr(source) = call.receiver()? else {
                 return None;
             };
-            last_use(&expression_statement(node, &path)?, &ast::Expr::PathExpr(path))?;
+            last_use(&expression_statement(node, &source)?, &source)?;
         }
         Some(Self {
             range: node.text_range(),

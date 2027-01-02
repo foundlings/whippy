@@ -117,5 +117,5 @@ fn lowers_clone_before_standard_path_join_and_rejects_tuple_use_errors() {
     "#;
     let results = lowered(source);
     assert_eq!(results.len(), 1);
-    assert_eq!(results[0], "base.clone()");
+    assert_eq!(results, ["base.clone()"]);
 }
