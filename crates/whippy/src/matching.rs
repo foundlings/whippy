@@ -87,7 +87,9 @@ impl Sites {
                 self.variant_tests
                     .extend(redundant_pattern_matching::Test::lower(node));
             },
-            SyntaxKind::LET_STMT => self.bindings.extend(manual_let_else::Binding::lower(node)),
+            SyntaxKind::LET_STMT | SyntaxKind::EXPR_STMT => {
+                self.bindings.extend(manual_let_else::Binding::lower(node));
+            },
             SyntaxKind::MATCH_ARM => self
                 .wildcard_arms
                 .extend(wildcard_in_or_patterns::WildcardArm::lower(node)),

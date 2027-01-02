@@ -1,5 +1,6 @@
 //! Loads explicitly trusted native lint libraries through the checked v1 ABI.
 
+pub mod inventory;
 use libloading::Library;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
