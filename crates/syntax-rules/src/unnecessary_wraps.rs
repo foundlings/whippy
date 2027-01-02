@@ -49,11 +49,7 @@ pub fn check(function: &ast::Fn, shadowed: impl Fn(&str) -> bool) -> Option<Cand
         return None;
     }
     let statements = body.stmt_list()?;
-    if body.syntax().descendants().any(|node| {
-        ast::TryExpr::can_cast(node.kind())
-            || ast::MacroCall::can_cast(node.kind())
-            || ast::ReturnExpr::can_cast(node.kind())
-    }) {
+    if !safe_exits(&body, constructor, shadowed) {
         return None;
     }
     if !wrapped(statements.tail_expr()?, constructor, shadowed(constructor)) {
@@ -66,6 +62,28 @@ pub fn check(function: &ast::Fn, shadowed: impl Fn(&str) -> bool) -> Option<Cand
         range: crate::item_span(function.syntax())?,
         message: if unit { UNIT_MESSAGE } else { message },
     })
+}
+
+fn safe_exits(body: &ast::BlockExpr, constructor: &str, shadowed: bool) -> bool {
+    let mut walk = body.syntax().preorder();
+    while let Some(event) = walk.next() {
+        let WalkEvent::Enter(node) = event else {
+            continue;
+        };
+        let kind = node.kind();
+        if ast::ClosureExpr::can_cast(kind) || ast::Fn::can_cast(kind) {
+            walk.skip_subtree();
+        } else if ast::TryExpr::can_cast(kind) || ast::MacroCall::can_cast(kind) {
+            return false;
+        } else if let Some(expression) = ast::ReturnExpr::cast(node)
+            && !expression
+                .expr()
+                .is_some_and(|value| wrapped(value, constructor, shadowed))
+        {
+            return false;
+        }
+    }
+    true
 }
 
 #[expect(
@@ -81,6 +99,9 @@ fn wrapped(expression: ast::Expr, constructor: &str, shadowed: bool) -> bool {
             .stmt_list()
             .as_ref()
             .and_then(ast::StmtList::tail_expr)
+            .is_some_and(|value| wrapped(value, constructor, shadowed)),
+        ast::Expr::ReturnExpr(expression) => expression
+            .expr()
             .is_some_and(|value| wrapped(value, constructor, shadowed)),
         ast::Expr::IfExpr(branch) => {
             branch
