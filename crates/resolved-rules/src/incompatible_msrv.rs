@@ -49,3 +49,75 @@ pub fn check(reference: &Reference, facts: &Facts, configured: Option<&str>) -> 
 #[cfg(test)]
 #[path = "tests/incompatible_msrv.rs"]
 mod tests;
+
+/// A written use with a local MSRV. Avoid querying every path in unconfigured files.
+pub struct Site {
+    pub range: TextRange,
+    ask: whippy_evidence::Ask,
+    current: (u32, u32),
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        use ra_ap_syntax::{AstNode, ast};
+        let range = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            let name = call.name_ref()?;
+            // The configured Option check already owns this method.
+            if name.text() == "is_none_or" {
+                return None;
+            }
+            TextRange::new(name.syntax().text_range().start(), node.text_range().end())
+        } else {
+            let path = ast::Path::cast(node.clone())?;
+            let parent = node.parent()?;
+            if !ast::PathExpr::can_cast(parent.kind()) && !ast::PathType::can_cast(parent.kind()) {
+                return None;
+            }
+            path.syntax().text_range()
+        };
+        let Msrv::Explicit(major, minor) = crate::written_msrv::inherited(node)? else {
+            return None;
+        };
+        Some(Self {
+            range,
+            ask: crate::ask(node.text_range(), whippy_evidence::Want::Stability),
+            current: (major, minor),
+        })
+    }
+
+    #[must_use]
+    pub const fn ask(&self) -> whippy_evidence::Ask {
+        self.ask
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, String)> {
+        let whippy_evidence::Answer::StableSince(Some(version)) =
+            facts.answer(self.ask.span, self.ask.want)?
+        else {
+            return None;
+        };
+        let (major, minor) = self.current;
+        if (major, minor, 0) >= (version.major, version.minor, version.patch) {
+            return None;
+        }
+        let context = if version.const_call {
+            " in a `const` context"
+        } else {
+            ""
+        };
+        let message = format!(
+            "current MSRV (Minimum Supported Rust Version) is `{major}.{minor}.0` but this item is stable{context} since `{}.{}.{}`",
+            version.major, version.minor, version.patch
+        );
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "this item requires a newer Rust version",
+            },
+            message,
+        ))
+    }
+}

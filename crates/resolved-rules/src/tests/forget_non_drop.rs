@@ -228,6 +228,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::IteratorCheck(_)
                 | Want::Parameter
                 | Want::ByValue
+                | Want::Stability
                 | Want::PatternEquality
                 | Want::PatternAdjustment
                 | Want::UnderscoreItemUse

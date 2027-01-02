@@ -145,6 +145,7 @@ pub fn option_as_ref_clone(
         | Answer::UnsignedOperands(_)
         | Answer::Indexing(_)
         | Answer::Expansion(_)
+        | Answer::StableSince(_)
         | Answer::UndefinedLayout(_)
         | Answer::AnyBorrow(_)
         | Answer::Listed(_)

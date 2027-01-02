@@ -522,6 +522,8 @@ pub enum Want {
     UnderscoreBindingUse,
     /// Whether a single-value let pattern supports direct equality in this context.
     PatternEquality,
+    /// Stabilization of a resolved standard item at this use.
+    Stability,
     /// Whether the first adjustment for a written pattern is a reference.
     PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
@@ -1193,8 +1195,17 @@ pub enum UndefinedLayout {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct StableSince {
+    pub major: u32,
+    pub minor: u32,
+    pub patch: u32,
+    pub const_call: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    StableSince(Option<StableSince>),
     UndefinedLayout(Option<UndefinedLayout>),
     AnyBorrow(Option<AnyBorrow>),
     RecordFields(RecordFields),
@@ -1660,6 +1671,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
@@ -1718,6 +1730,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
@@ -1776,6 +1789,7 @@ impl Facts {
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
@@ -1846,6 +1860,7 @@ impl Facts {
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
+                | Answer::StableSince(_)
                 | Answer::UndefinedLayout(_)
                 | Answer::AnyBorrow(_)
                 | Answer::Listed(_)
@@ -1906,6 +1921,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)
@@ -1954,7 +1970,7 @@ impl Facts {
     pub fn listed_for(&self, question: Ask) -> Option<&str> {
         match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
-            Answer::UndefinedLayout(_) | Answer::AnyBorrow(_) => None,
+            Answer::StableSince(_) | Answer::UndefinedLayout(_) | Answer::AnyBorrow(_) => None,
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
@@ -2024,6 +2040,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
             | Answer::Listed(_)

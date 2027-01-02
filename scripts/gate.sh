@@ -108,6 +108,8 @@ nice -n 15 python3 scripts/check-ref-option.py
 nice -n 15 python3 scripts/check-std-instead-of-alloc.py
 nice -n 15 python3 scripts/check-std-instead-of-core.py
 nice -n 15 python3 scripts/check-capacity-zero.py
+nice -n 15 python3 scripts/check-stable-path.py
+nice -n 15 python3 scripts/check-stable-method.py
 nice -n 15 python3 scripts/check-version_policy.py
 nice -n 15 python3 scripts/check-api_types.py
 nice -n 15 python3 scripts/check-key-fields.py

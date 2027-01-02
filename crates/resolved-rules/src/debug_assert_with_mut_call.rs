@@ -93,6 +93,7 @@ impl Site {
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
+                | Answer::StableSince(_)
                 | Answer::UndefinedLayout(_)
                 | Answer::AnyBorrow(_)
                 | Answer::Listed(_)

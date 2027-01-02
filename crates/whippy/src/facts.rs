@@ -267,6 +267,7 @@ pub struct File {
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
+    pub stability_sites: Vec<whippy_resolved_rules::incompatible_msrv::Site>,
     pub equatable_lets: Vec<whippy_resolved_rules::equatable_if_let::Site>,
     pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
     pub underscore_items: Vec<whippy_resolved_rules::used_underscore_items::Site>,
@@ -607,6 +608,8 @@ impl Extract for File {
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
+        let mut stability_sites = Vec::new();
+        let written_msrv = parsed.text.contains("msrv");
         let mut equatable_lets = Vec::new();
         let mut pattern_type_mismatches = Vec::new();
         let mut underscore_items = Vec::new();
@@ -1340,6 +1343,9 @@ impl Extract for File {
                     crate::vectors::lower(node, &mut vector_sites);
                     crate::memory::lower(node, &mut memory_sites);
                     box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
+                    if written_msrv {
+                        stability_sites.extend(whippy_resolved_rules::incompatible_msrv::Site::lower(node));
+                    }
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     nesting_sites.extend(whippy_syntax_rules::excessive_nesting::Site::lower(node));
                     field_sites.extend(whippy_resolved_rules::disallowed_fields::Site::lower(node));
@@ -2413,6 +2419,7 @@ impl Extract for File {
             exits,
             by_value,
             needless_mutable_vec_references,
+            stability_sites,
             equatable_lets,
             pattern_type_mismatches,
             underscore_items,

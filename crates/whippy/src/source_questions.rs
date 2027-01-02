@@ -916,6 +916,14 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| whippy_resolved_rules::needless_pass_by_ref_mut::question(*site));
+        let stability = file
+            .stability_sites
+            .iter()
+            .filter(|site| {
+                !file.in_test_scope(site.range)
+                    && self.enabled(site.range, &whippy_resolved_rules::incompatible_msrv::LINT)
+            })
+            .map(whippy_resolved_rules::incompatible_msrv::Site::ask);
         let equatable_lets = file
             .equatable_lets
             .iter()
@@ -1288,6 +1296,7 @@ impl<'a> Active<'a> {
         questions.extend(
             by_value
             .chain(needless_mutable_vec_references)
+            .chain(stability)
             .chain(equatable_lets)
             .chain(pattern_type_mismatches)
             .chain(underscore_binding_uses)
