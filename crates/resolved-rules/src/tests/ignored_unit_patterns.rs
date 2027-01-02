@@ -36,8 +36,8 @@ fn lowers_only_untyped_wildcard_lets_and_peels_borrows() -> Result<(), &'static 
     let (_, edit) = borrowed
         .check(&facts)
         .ok_or("borrowed unit evidence should report")?;
-    if edit.replacement != "&()" {
-        return Err("borrowed unit pattern must preserve the reference type");
+    if edit.replacement != "()" {
+        return Err("Clippy uses a unit pattern even for a borrowed unit");
     }
     Ok(())
 }
