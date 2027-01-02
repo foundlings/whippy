@@ -1,6 +1,6 @@
 use crate::{answer::node, definition::builtin_path, extraction::Sema};
 use ra_ap_hir::{ModuleDef, Type};
-use ra_ap_syntax::{SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
@@ -13,10 +13,44 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         other => other,
     };
 
-    if guard_option_condition(sema, &expression)? {
-        return Ok(Answer::Holds(true));
+    if expression
+        .syntax()
+        .parent()
+        .and_then(ast::LetExpr::cast)
+        .is_some()
+    {
+        return guard_option_condition(sema, &expression).map(Answer::Holds);
     }
 
+    let mut receiver = match &expression {
+        ast::Expr::FieldExpr(field) => field.expr(),
+        ast::Expr::MethodCallExpr(call) => call.receiver(),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
+            prefix.expr()
+        },
+        _ => return Ok(Answer::Holds(false)),
+    }
+    .ok_or(Reason::NoNode)?;
+    let through_field = matches!(receiver, ast::Expr::FieldExpr(_));
+    while let ast::Expr::FieldExpr(field) = receiver {
+        receiver = field.expr().ok_or(Reason::NoNode)?;
+    }
+    match &receiver {
+        ast::Expr::MethodCallExpr(call)
+            if call.name_ref().is_some_and(|name| name.text() == "unwrap") => {},
+        ast::Expr::CallExpr(_) if through_field => {},
+        _ => return Ok(Answer::Holds(false)),
+    }
+    let guard = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if guard.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !standard_guard(sema, &guard) {
+        return Ok(Answer::Holds(false));
+    }
     let result = sema
         .type_of_expr(&expression)
         .ok_or(Reason::UnknownType)?
@@ -24,42 +58,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if result.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    if !scalar(&result) {
-        return Ok(Answer::Holds(false));
-    }
-
-    let guard_return = expression
-        .syntax()
-        .descendants()
-        .filter_map(ast::Expr::cast)
-        .any(|candidate| {
-            matches!(candidate, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))
-                && directly_contains(&expression, &candidate)
-                && sema
-                    .type_of_expr(&candidate)
-                    .is_some_and(|ty| standard_guard(sema, &ty.original))
-        });
-    Ok(Answer::Holds(guard_return))
-}
-
-fn directly_contains(root: &ast::Expr, nested: &ast::Expr) -> bool {
-    let mut current = nested.syntax().clone();
-    while current != *root.syntax() {
-        let Some(parent) = current.parent() else {
-            return false;
-        };
-        if !matches!(
-            parent.kind(),
-            ra_ap_syntax::SyntaxKind::FIELD_EXPR
-                | ra_ap_syntax::SyntaxKind::METHOD_CALL_EXPR
-                | ra_ap_syntax::SyntaxKind::CALL_EXPR
-                | ra_ap_syntax::SyntaxKind::PREFIX_EXPR
-        ) {
-            return false;
-        }
-        current = parent;
-    }
-    true
+    Ok(Answer::Holds(scalar(&result)))
 }
 
 fn scalar(ty: &Type<'_>) -> bool {
@@ -83,45 +82,43 @@ fn standard_guard(sema: &Sema<'_>, ty: &Type<'_>) -> bool {
 }
 
 fn guard_option_condition(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
-    let Some(call) = ast::MethodCallExpr::cast(expression.syntax().clone()) else {
+    let ast::Expr::MethodCallExpr(call) = expression else {
         return Ok(false);
     };
-    let Some(name) = call.name_ref().map(|name| name.text().to_string()) else {
-        return Ok(false);
-    };
-    let Some(receiver) = call.receiver() else {
-        return Ok(false);
-    };
-    let expected_receiver = match name.as_str() {
+    let name = call.name_ref().ok_or(Reason::NoNode)?;
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let guard = match &*name.text() {
         "copied" => {
-            let ast::Expr::MethodCallExpr(first) = &receiver else {
+            let ast::Expr::MethodCallExpr(first) = receiver else {
                 return Ok(false);
             };
-            if !first.name_ref().is_some_and(|method| method.text() == "first") {
+            if !first
+                .name_ref()
+                .is_some_and(|method| method.text() == "first")
+                || !builtin_method(sema, &first)?
+            {
                 return Ok(false);
             }
             first.receiver().ok_or(Reason::NoNode)?
         },
-        "pop" => receiver.clone(),
+        "pop" => receiver,
         _ => return Ok(false),
     };
-    let Some(guard) = expected_receiver
-        .syntax()
-        .descendants()
-        .filter_map(ast::Expr::cast)
-        .find(|candidate| {
-            matches!(candidate, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))
-                && sema
-                    .type_of_expr(candidate)
-                    .is_some_and(|ty| standard_guard(sema, &ty.original))
-        })
-    else {
+    if !matches!(&guard, ast::Expr::MethodCallExpr(unwrap) if unwrap.name_ref().is_some_and(|method| method.text()=="unwrap"))
+        || !builtin_method(sema, call)?
+    {
         return Ok(false);
-    };
+    }
     let guard_type = sema
         .type_of_expr(&guard)
         .ok_or(Reason::UnknownType)?
         .original;
+    if guard_type.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !standard_guard(sema, &guard_type) {
+        return Ok(false);
+    }
     let Some(inner) = guard_type.type_arguments().next() else {
         return Ok(false);
     };
@@ -135,26 +132,21 @@ fn guard_option_condition(sema: &Sema<'_>, expression: &ast::Expr) -> Result<boo
         .type_of_expr(expression)
         .ok_or(Reason::UnknownType)?
         .original;
-    let Some(option) = result.as_adt() else {
-        return Ok(false);
-    };
-    if builtin_path(sema.db, ModuleDef::Adt(option)).as_deref() != Some("option::Option") {
-        return Ok(false);
+    if result.contains_unknown() {
+        return Err(Reason::UnknownType);
     }
-    let Some(item) = result.type_arguments().next() else {
-        return Ok(false);
-    };
-    if !item.is_int_or_uint() {
-        return Ok(false);
-    }
-    let Some(parent) = expression.syntax().parent() else {
-        return Ok(false);
-    };
-    let Some(let_expression) = ast::LetExpr::cast(parent) else {
-        return Ok(false);
-    };
-    let Some(context) = let_expression.syntax().parent() else {
-        return Ok(false);
-    };
-    Ok(ast::IfExpr::cast(context.clone()).is_some() || ast::WhileExpr::cast(context).is_some())
+    Ok(result
+        .as_adt()
+        .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)))
+        .as_deref()
+        == Some("option::Option")
+        && result
+            .type_arguments()
+            .next()
+            .is_some_and(|item| item.is_int_or_uint()))
+}
+
+fn builtin_method(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    let method = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    Ok(method.module(sema.db).krate(sema.db).is_builtin(sema.db))
 }
