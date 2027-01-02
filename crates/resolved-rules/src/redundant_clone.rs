@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
-    ast::{HasArgList, HasName},
+    ast::{BinaryOp, HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -16,6 +16,10 @@ pub struct Site {
     suffix: TextRange,
 }
 
+#[cfg(test)]
+#[path = "tests/redundant_clone.rs"]
+mod tests;
+
 fn binding(stmt: &ast::LetStmt) -> Option<String> {
     let ast::Pat::IdentPat(pat) = stmt.pat()? else {
         return None;
@@ -26,15 +30,15 @@ fn binding(stmt: &ast::LetStmt) -> Option<String> {
     Some(pat.name()?.text().to_string())
 }
 
-fn last_use(stmt: &ast::LetStmt, path: &ast::PathExpr) -> Option<()> {
-    let previous = ast::LetStmt::cast(stmt.syntax().prev_sibling()?)?;
+fn last_use(stmt: &SyntaxNode, path: &ast::PathExpr) -> Option<()> {
+    let previous = ast::LetStmt::cast(stmt.prev_sibling()?)?;
     let name = binding(&previous)?;
     if !path.syntax().text().eq(name.as_str()) {
         return None;
     }
     // Include macro token trees and implicit format captures. A fresh binding
     // shadows the old one only after its initializer has been evaluated.
-    let mut next = stmt.syntax().next_sibling();
+    let mut next = stmt.next_sibling();
     while let Some(node) = next {
         let shadow =
             ast::LetStmt::cast(node.clone()).filter(|s| binding(s).as_ref() == Some(&name));
@@ -60,6 +64,44 @@ fn last_use(stmt: &ast::LetStmt, path: &ast::PathExpr) -> Option<()> {
     Some(())
 }
 
+fn distinct_destination(expr: ast::Expr, source: &ast::PathExpr) -> Option<()> {
+    let ast::Expr::PathExpr(destination) = expr else {
+        return None;
+    };
+    let target = destination.path()?.as_single_name_ref()?;
+    let value = source.path()?.as_single_name_ref()?;
+    (target.text().trim_start_matches("r#") != value.text().trim_start_matches("r#")).then_some(())
+}
+
+fn expression_statement(node: &SyntaxNode, source: &ast::PathExpr) -> Option<SyntaxNode> {
+    let parent = node.parent()?;
+    if let Some(assignment) = ast::BinExpr::cast(parent.clone()) {
+        if !matches!(
+            assignment.op_kind(),
+            Some(BinaryOp::Assignment { op: None })
+        ) || assignment.rhs()?.syntax() != node
+        {
+            return None;
+        }
+        distinct_destination(assignment.lhs()?, source)?;
+        let statement = assignment.syntax().parent()?;
+        ast::ExprStmt::cast(statement.clone())?;
+        return Some(statement);
+    }
+    let arguments = ast::ArgList::cast(parent)?;
+    if arguments.args().count() != 1 || arguments.args().next()?.syntax() != node {
+        return None;
+    }
+    let push = ast::MethodCallExpr::cast(arguments.syntax().parent()?)?;
+    if push.name_ref()?.text() != "push" {
+        return None;
+    }
+    distinct_destination(push.receiver()?, source)?;
+    let statement = push.syntax().parent()?;
+    ast::ExprStmt::cast(statement.clone())?;
+    Some(statement)
+}
+
 impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::MethodCallExpr::cast(node.clone())?;
@@ -70,14 +112,24 @@ impl Site {
         {
             return None;
         }
-        let stmt = ast::LetStmt::cast(node.parent()?)?;
-        if stmt.initializer()?.syntax() != node {
-            return None;
-        }
-        match call.receiver()? {
-            ast::Expr::PathExpr(path) => last_use(&stmt, &path)?,
-            ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
-            _ => return None,
+        let parent = node.parent()?;
+        if let Some(stmt) = ast::LetStmt::cast(parent) {
+            if stmt.initializer()?.syntax() != node {
+                return None;
+            }
+            match call.receiver()? {
+                ast::Expr::PathExpr(path) => last_use(stmt.syntax(), &path)?,
+                ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
+                _ => return None,
+            }
+        } else {
+            if call.name_ref()?.text() != "clone" {
+                return None;
+            }
+            let ast::Expr::PathExpr(source) = call.receiver()? else {
+                return None;
+            };
+            last_use(&expression_statement(node, &source)?, &source)?;
         }
         Some(Self {
             range: node.text_range(),

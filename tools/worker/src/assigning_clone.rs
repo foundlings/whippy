@@ -196,7 +196,7 @@ fn has_explicit_clone_from<'db>(sema: &Sema<'db>, ty: ra_ap_hir::Type<'db>) -> b
         })
 }
 
-/// Checks boxed assignments whose payload has an explicit `Clone::clone_from`.
+/// Checks owned dereference assignments whose payload has an explicit `Clone::clone_from`.
 pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let assignment = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
     let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
@@ -212,16 +212,31 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     if !destination.is_param(sema.db) || !destination.is_mut(sema.db) {
         return Ok(Answer::Holds(false));
     }
-    let boxed = destination.ty(sema.db);
-    let Some(adt) = boxed.as_adt() else {
+    let wrapper = destination.ty(sema.db);
+    let Some(adt) = wrapper.as_adt() else {
         return Ok(Answer::Holds(false));
     };
-    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
-        != Some("boxed::Box")
+    let payload = if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+        == Some("boxed::Box")
     {
-        return Ok(Answer::Holds(false));
-    }
-    let payload = boxed.type_arguments().next().ok_or(Reason::UnknownType)?;
+        wrapper.type_arguments().next().ok_or(Reason::UnknownType)?
+    } else {
+        // The target can differ from every generic argument. Resolve the place
+        // itself and verify that the concrete wrapper permits mutation through it.
+        let mutable = Impl::all_for_type(sema.db, wrapper.clone())
+            .into_iter()
+            .filter_map(|implementation| implementation.trait_ref(sema.db))
+            .map(|reference| reference.trait_())
+            .any(|trait_| {
+                crate::definition::builtin_path(sema.db, ModuleDef::Trait(trait_)).as_deref()
+                    == Some("ops::deref::DerefMut")
+                    && wrapper.impls_trait(sema.db, trait_, &[])
+            });
+        if !mutable {
+            return Ok(Answer::Holds(false));
+        }
+        sema.type_of_expr(&lhs).ok_or(Reason::UnknownType)?.original
+    };
     let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
     let Some((function, source_value)) = clone_call(sema, &rhs)? else {
         return Ok(Answer::Holds(false));

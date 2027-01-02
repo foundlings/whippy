@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assigning_clones",
         status: Status::Partial {
-            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Offers clone_from for a mutable Box parameter and an owned source parameter. Supports clone_from and clone_into for standard format output assigned to initialized String locals and parameters. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, other macros, test functions and other Clone fixes are unchecked",
+            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Offers clone_from for a mutable Box or owned DerefMut wrapper parameter and a distinct owned source parameter matching the dereferenced payload. Supports clone_from and clone_into for standard format output assigned to initialized String locals and parameters. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, other macros, test functions and other Clone fixes are unchecked",
         },
     },
     Lint {
@@ -1261,7 +1261,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_clone",
         status: Status::Partial {
-            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent String locals. Also removes selected owned conversions on borrowed standard temporaries and arrays. General control flow, field moves, custom types and expansions remain incomplete",
+            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent immutable locals. Covers last-use clone calls in direct push statements and simple assignments. Also removes selected owned conversions on borrowed standard temporaries and arrays. General control flow, field moves, custom types and expansions remain incomplete",
         },
     },
     Lint {
