@@ -365,65 +365,31 @@ pub struct Snapshot {
     pub facts: String,
 }
 
-fn json_string(value: &str) -> String {
-    let mut escaped = String::from("\"");
-    for character in value.chars() {
-        match character {
-            '"' => escaped.push_str("\\\""),
-            '\\' => escaped.push_str("\\\\"),
-            '\u{08}' => escaped.push_str("\\b"),
-            '\u{0c}' => escaped.push_str("\\f"),
-            '\n' => escaped.push_str("\\n"),
-            '\r' => escaped.push_str("\\r"),
-            '\t' => escaped.push_str("\\t"),
-            control if control.is_control() => {
-                escaped.push_str(&format!("\\u{:04x}", u32::from(control)));
-            },
-            _ => escaped.push(character),
-        }
-    }
-    escaped.push('"');
-    escaped
-}
-
 fn snapshot(parsed: &Parsed<'_>) -> Snapshot {
     let attributes = parsed
         .file
         .syntax()
         .descendants()
         .filter_map(ast::Attr::cast)
-        .map(|attribute| {
-            let path = attribute
-                .meta()
-                .and_then(|meta| meta.simple_name())
-                .map_or_else(String::new, |name| name.to_string());
-            let identifiers = attribute
-                .meta()
-                .and_then(|meta| match meta {
-                    ast::Meta::TokenTreeMeta(tree) => tree.token_tree(),
-                    _ => None,
-                })
+        .map(|attr| {
+            let range = attr.syntax().text_range();
+            let identifiers = attr
+                .syntax()
+                .descendants()
+                .find_map(ast::TokenTree::cast)
                 .into_iter()
                 .flat_map(|tree| tree.syntax().descendants_with_tokens())
-                .filter_map(|element| element.into_token())
+                .filter_map(ra_ap_syntax::NodeOrToken::into_token)
                 .filter(|token| token.kind() == SyntaxKind::IDENT)
-                .map(|token| json_string(token.text()))
-                .collect::<Vec<_>>()
-                .join(",");
-            let range = attribute.syntax().text_range();
-            format!(
-                "{{\"path\":{},\"identifiers\":[{}],\"start\":{},\"end\":{}}}",
-                json_string(&path),
-                identifiers,
-                u32::from(range.start()),
-                u32::from(range.end()),
-            )
+                .map(|token| token.text().to_owned())
+                .collect::<Vec<_>>();
+            serde_json::json!({"path":attr.simple_name().as_deref(), "identifiers":identifiers,
+                "start":u32::from(range.start()), "end":u32::from(range.end())})
         })
-        .collect::<Vec<_>>()
-        .join(",");
+        .collect::<Vec<_>>();
     Snapshot {
         source: parsed.text.to_owned(),
-        facts: format!("{{\"attributes\":[{}]}}", attributes),
+        facts: serde_json::json!({"attributes":attributes}).to_string(),
     }
 }
 

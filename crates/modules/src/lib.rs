@@ -54,9 +54,10 @@ pub enum ModuleError {
     Cycle { ancestor: PathBuf },
 }
 
-pub trait Extract: Send + Sync {
+pub trait Extract: Send + Sync + Sized {
     fn extract(parsed: &whippy_source::Parsed<'_>) -> Self;
 
+    #[must_use]
     fn extract_snapshot(parsed: &whippy_source::Parsed<'_>) -> Self {
         Self::extract(parsed)
     }
