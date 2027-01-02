@@ -1,5 +1,5 @@
 use line_index::{LineIndex, WideEncoding};
-use ra_ap_syntax::{ast, AstNode, TextRange, TextSize};
+use ra_ap_syntax::{ast, AstNode, SyntaxKind, TextRange, TextSize};
 use whippy_modules::Extract;
 use whippy_scopes::Scope;
 use whippy_source::Parsed;
@@ -22,6 +22,7 @@ pub(crate) enum CandidateDetail {
 }
 
 pub struct File {
+    pub snapshot: Option<Box<Snapshot>>,
     pub redundant_clones: Vec<whippy_resolved_rules::redundant_clone::Site>,
     pub wrapped_bool_guards: Vec<whippy_syntax_rules::needless_bool::WrappedGuard>,
     pub(crate) unit_calls: crate::unit_calls::Sites,
@@ -359,8 +360,75 @@ pub struct File {
     lines: LineIndex,
 }
 
-impl Extract for File {
-    fn extract(parsed: &Parsed<'_>) -> Self {
+pub struct Snapshot {
+    pub source: String,
+    pub facts: String,
+}
+
+fn json_string(value: &str) -> String {
+    let mut escaped = String::from("\"");
+    for character in value.chars() {
+        match character {
+            '"' => escaped.push_str("\\\""),
+            '\\' => escaped.push_str("\\\\"),
+            '\u{08}' => escaped.push_str("\\b"),
+            '\u{0c}' => escaped.push_str("\\f"),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            control if control.is_control() => {
+                escaped.push_str(&format!("\\u{:04x}", u32::from(control)));
+            },
+            _ => escaped.push(character),
+        }
+    }
+    escaped.push('"');
+    escaped
+}
+
+fn snapshot(parsed: &Parsed<'_>) -> Snapshot {
+    let attributes = parsed
+        .file
+        .syntax()
+        .descendants()
+        .filter_map(ast::Attr::cast)
+        .map(|attribute| {
+            let path = attribute
+                .meta()
+                .and_then(|meta| meta.simple_name())
+                .map_or_else(String::new, |name| name.to_string());
+            let identifiers = attribute
+                .meta()
+                .and_then(|meta| match meta {
+                    ast::Meta::TokenTreeMeta(tree) => tree.token_tree(),
+                    _ => None,
+                })
+                .into_iter()
+                .flat_map(|tree| tree.syntax().descendants_with_tokens())
+                .filter_map(|element| element.into_token())
+                .filter(|token| token.kind() == SyntaxKind::IDENT)
+                .map(|token| json_string(token.text()))
+                .collect::<Vec<_>>()
+                .join(",");
+            let range = attribute.syntax().text_range();
+            format!(
+                "{{\"path\":{},\"identifiers\":[{}],\"start\":{},\"end\":{}}}",
+                json_string(&path),
+                identifiers,
+                u32::from(range.start()),
+                u32::from(range.end()),
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    Snapshot {
+        source: parsed.text.to_owned(),
+        facts: format!("{{\"attributes\":[{}]}}", attributes),
+    }
+}
+
+impl File {
+    fn extract_inner(parsed: &Parsed<'_>, include_snapshot: bool) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
         let mut nesting_sites = Vec::new();
@@ -2179,6 +2247,7 @@ impl Extract for File {
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         expression_edits.extend(fallback_edits);
         Self {
+            snapshot: include_snapshot.then(|| Box::new(snapshot(parsed))),
             redundant_clones,
             wrapped_bool_guards,
             dormant_tuple_items: dormant_items.finish(),
@@ -2497,6 +2566,17 @@ impl Extract for File {
         }
     }
 }
+
+impl Extract for File {
+    fn extract(parsed: &Parsed<'_>) -> Self {
+        Self::extract_inner(parsed, false)
+    }
+
+    fn extract_snapshot(parsed: &Parsed<'_>) -> Self {
+        Self::extract_inner(parsed, true)
+    }
+}
+
 impl File {
     pub(crate) fn in_test_scope(&self, range: TextRange) -> bool {
         let index = self

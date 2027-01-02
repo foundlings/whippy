@@ -79,8 +79,19 @@ fn declarations(items: &impl HasModuleItem) -> Vec<Declaration> {
 }
 
 pub(crate) fn extract<F: crate::Extract>(parsed: &Parsed<'_>) -> File<F> {
+    extract_with(parsed, F::extract)
+}
+
+pub(crate) fn extract_snapshot<F: crate::Extract>(parsed: &Parsed<'_>) -> File<F> {
+    extract_with(parsed, F::extract_snapshot)
+}
+
+fn extract_with<F: crate::Extract>(
+    parsed: &Parsed<'_>,
+    extract_facts: fn(&Parsed<'_>) -> F,
+) -> File<F> {
     File {
-        facts: std::sync::Arc::new(F::extract(parsed)),
+        facts: std::sync::Arc::new(extract_facts(parsed)),
         key: parsed.key,
         attrs: Attributes::lower(parsed.file.attrs(), override_path),
         modules: declarations(&parsed.file),

@@ -56,6 +56,10 @@ pub enum ModuleError {
 
 pub trait Extract: Send + Sync {
     fn extract(parsed: &whippy_source::Parsed<'_>) -> Self;
+
+    fn extract_snapshot(parsed: &whippy_source::Parsed<'_>) -> Self {
+        Self::extract(parsed)
+    }
 }
 impl Extract for () {
     fn extract(_: &whippy_source::Parsed<'_>) -> Self {}
@@ -303,6 +307,11 @@ impl<F: Extract> Default for Session<F> {
     }
 }
 impl<F: Extract> Session<F> {
+    #[must_use]
+    pub fn with_snapshot() -> Self {
+        Self(FactCache::new(declarations::extract_snapshot::<F>))
+    }
+
     #[must_use]
     pub fn parses(&self) -> usize {
         self.0.parses()
