@@ -1745,6 +1745,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ignored_unit_patterns",
+        status: Status::Partial {
+            gap: "Untyped wildcard lets with unit initializers and explicit borrows. Other patterns, inferred references and macro expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::impl_hash_borrow_with_str_and_bytes",
         status: Status::Partial {
             gap: "Same-scope implementations with qualified or directly imported Hash and qualified Borrow<str> and Borrow<[u8]>. Aliases, cross-module implementations, generic normalization and resolved trait identity are unchecked",
@@ -1880,6 +1886,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::inline_fn_without_body",
         status: Status::Partial {
             gap: "Written inline attributes on bodyless trait methods. Generated methods, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inline_modules",
+        status: Status::Partial {
+            gap: "Written unconditional inline modules. Conditional modules, path overrides, generated modules and file move help remain unchecked",
         },
     },
     Lint {

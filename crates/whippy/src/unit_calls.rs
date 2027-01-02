@@ -4,8 +4,8 @@ use ra_ap_syntax::SyntaxNode;
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_resolved_rules::{
-    let_unit_value, map_collect_result_unit, option_map_unit_fn, result_map_unit_fn, unit_arg,
-    unit_cmp, unit_hash, unit_return_expecting_ord,
+    ignored_unit_patterns, let_unit_value, map_collect_result_unit, option_map_unit_fn,
+    result_map_unit_fn, unit_arg, unit_cmp, unit_hash, unit_return_expecting_ord,
 };
 
 #[derive(Default)]
@@ -14,6 +14,7 @@ pub(crate) struct Sites {
     hashes: Vec<unit_hash::Site>,
     ord_returns: Vec<unit_return_expecting_ord::Site>,
     arguments: Vec<unit_arg::Site>,
+    pub(crate) ignored_patterns: Vec<ignored_unit_patterns::Site>,
     bindings: Vec<(let_unit_value::Site, Value)>,
     pub(crate) exports: Exports,
     pub(crate) option_maps: Vec<option_map_unit_fn::Site>,
@@ -34,6 +35,8 @@ impl Sites {
         self.ord_returns
             .extend(unit_return_expecting_ord::Site::lower(node));
         self.arguments.extend(unit_arg::Site::lower(node, values));
+        self.ignored_patterns
+            .extend(ignored_unit_patterns::Site::lower(node));
         if let Some(site) = let_unit_value::Site::lower(node) {
             self.bindings.push((site, scope.value(node)));
         }
@@ -47,6 +50,11 @@ impl Sites {
 
     pub(crate) fn asks(&self, active: &crate::source_policy::Active<'_>, every: bool) -> Vec<Ask> {
         let mut asks = Vec::new();
+        for site in &self.ignored_patterns {
+            if every || active.enabled(site.range, &ignored_unit_patterns::LINT) {
+                asks.push(site.ask());
+            }
+        }
         for site in &self.comparisons {
             if every || active.enabled(site.range, &unit_cmp::LINT) {
                 asks.extend(site.asks());

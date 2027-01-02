@@ -133,6 +133,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
                     || name == whippy_syntax_rules::partial_pub_fields::LINT.name
+                    || name == whippy_syntax_rules::inline_modules::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::must_use_unit::LINT.name
                     || name == whippy_syntax_rules::new_ret_no_self::LINT.name
@@ -1699,6 +1700,28 @@ pub(crate) fn append<'a>(
                     } else {
                         semantic.push(candidate);
                     }
+                }
+            }
+            for site in &file.unit_calls.ignored_patterns {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::ignored_unit_patterns::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
                 }
             }
             for site in file.unit_calls.bindings() {

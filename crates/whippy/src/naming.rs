@@ -42,6 +42,9 @@ impl Naming {
                 upper_case_acronyms::check(node, candidates);
             }
         }
+        if ast::Module::can_cast(kind) {
+            candidates.extend(whippy_syntax_rules::inline_modules::check(node));
+        }
         if ast::Struct::can_cast(kind) {
             candidates.extend(empty_structs_with_brackets::check(node));
         } else if ast::Enum::can_cast(kind) {
