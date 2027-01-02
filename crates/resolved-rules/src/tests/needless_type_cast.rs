@@ -55,3 +55,48 @@ fn rejects_out_of_range_literals_and_accepts_pointer_integer_targets_when_portab
         [false, true, false, false]
     );
 }
+
+#[test]
+fn supplies_second_edit_for_noncoercible_initializer() {
+    let tree = SourceFile::parse(
+        "fn byte() -> u8 { 3 } fn main() { let value: u8 = 12u8; let _ = value as i32; let _ = value as i32; let call: u8 = byte(); let _ = call as i32; let _ = call as i32; }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+    assert_eq!(
+        sites
+            .first()
+            .and_then(|site| site.initializer_edit("i32"))
+            .map(|edit| edit.replacement),
+        Some("12u8 as i32".to_owned())
+    );
+    assert_eq!(
+        sites
+            .get(1)
+            .and_then(|site| site.initializer_edit("i32"))
+            .map(|edit| edit.replacement),
+        Some("byte() as i32".to_owned())
+    );
+}
+
+#[test]
+fn leaves_coercible_sum_initializer_unchanged() {
+    let tree = SourceFile::parse(
+        "fn main() { let value: u8 = 1 + 2; let _ = value as i32; let _ = value as i32; }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let site = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| super::Site::lower(&node));
+    assert!(site.is_some());
+    let Some(site) = site else { return };
+    assert!(site.initializer_edit("i32").is_none());
+}

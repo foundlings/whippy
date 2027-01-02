@@ -3253,7 +3253,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_type_cast",
         status: Status::Partial {
-            gap: "Explicit integer locals initialized by unsuffixed literals with resolved casts to one target only. Pointer casts, general initializers and macro expansions remain unchecked",
+            gap: "Explicit integer locals cast to one target. Covers literals, simple literal sums and repeated casts of selected call, method and constant initializers. Pointer casts, other initializers and macro expansions remain unchecked",
         },
     },
     Lint {
@@ -4285,7 +4285,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suspicious_operation_groupings",
         status: Status::Partial {
-            gap: "Checks a single mismatched field in related comparisons or products. Other operand shapes, overloaded operator resolution, generated expressions and suggestions remain unchecked",
+            gap: "Checks a single mismatched field in related comparisons or products. Suggests receiver repairs in short sums of direct field products. Other operand shapes, overloaded operator resolution, generated expressions and other suggestions remain unchecked",
         },
     },
     Lint {

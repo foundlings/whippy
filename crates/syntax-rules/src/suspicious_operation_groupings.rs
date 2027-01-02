@@ -69,6 +69,95 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
     None
 }
 
+/// Finds a product whose receiver is repeated in an otherwise consistent field-product sum.
+#[must_use]
+pub fn repeated_receiver(node: &SyntaxNode) -> Option<(Candidate, String)> {
+    let expression = ast::BinExpr::cast(node.clone())?;
+    let chain_kind = expression.op_kind()?;
+    if chain_kind != ast::BinaryOp::ArithOp(ast::ArithOp::Add)
+        || has_same_chain_parent(node, chain_kind)
+    {
+        return None;
+    }
+
+    let mut terms = Vec::new();
+    flatten_chain(ast::Expr::BinExpr(expression), chain_kind, true, &mut terms);
+    if !(2..=3).contains(&terms.len()) {
+        return None;
+    }
+
+    let products: Vec<_> = terms
+        .into_iter()
+        .map(|(term, _)| direct_field_product(term))
+        .collect::<Option<_>>()?;
+    let repeated: Vec<_> = products
+        .iter()
+        .enumerate()
+        .filter(|(_, product)| product.left[0] == product.right[0])
+        .collect();
+    let [(index, target)] = repeated.as_slice() else {
+        return None;
+    };
+
+    if target.left[1] != target.right[1] {
+        return None;
+    }
+    let references: Vec<_> = products
+        .iter()
+        .enumerate()
+        .filter(|(candidate_index, _)| candidate_index != index)
+        .map(|(_, product)| product)
+        .collect();
+    let first = references.first()?;
+    if first.left[0] == first.right[0] || first.left[1] != first.right[1] {
+        return None;
+    }
+    if references.iter().any(|product| {
+        product.left[0] != first.left[0]
+            || product.right[0] != first.right[0]
+            || product.left[0] == product.right[0]
+            || product.left[1] != product.right[1]
+    }) {
+        return None;
+    }
+
+    if target.left[0] != first.left[0] && target.left[0] != first.right[0] {
+        return None;
+    }
+    let replacement = format!(
+        "{}.{} * {}.{}",
+        first.left[0], target.left[1], first.right[0], target.right[1]
+    );
+    Some((
+        Candidate {
+            lint: &LINT,
+            range: target.range,
+            message: "this sequence of operators looks suspiciously like a bug",
+        },
+        replacement,
+    ))
+}
+
+struct Product {
+    range: TextRange,
+    left: [String; 2],
+    right: [String; 2],
+}
+
+fn direct_field_product(expression: ast::Expr) -> Option<Product> {
+    let binary = as_binary(expression)?;
+    if binary.op_kind()? != ast::BinaryOp::ArithOp(ast::ArithOp::Mul) {
+        return None;
+    }
+    let left = field(binary.lhs()?)?;
+    let right = field(binary.rhs()?)?;
+    Some(Product {
+        range: binary.syntax().text_range(),
+        left,
+        right,
+    })
+}
+
 fn is_chain_operator(operator: ast::BinaryOp) -> bool {
     matches!(
         operator,
