@@ -1,7 +1,10 @@
 //! V1 wire types. All borrowed inputs expire on return. Plugin allocations
 //! stay behind a batch handle until release on the scanning thread.
 use stabby::str::Str;
-use std::{cell::RefCell, sync::atomic::{AtomicU64, Ordering}};
+use std::{
+    cell::RefCell,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 #[stabby::stabby]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -35,13 +38,22 @@ pub struct Text {
 }
 
 impl Text {
-    fn new(text: &str) -> Self { Self { ptr:text.as_ptr(), len:text.len() } }
+    fn new(text: &str) -> Self {
+        Self {
+            ptr: text.as_ptr(),
+            len: text.len(),
+        }
+    }
 
-    #[expect(unsafe_code, reason="Reborrow the host input only for the synchronous callback")]
-    unsafe fn view(&self) -> Result<Str<'_>,Status> {
+    #[expect(
+        unsafe_code,
+        reason = "Reborrow the host input only for the synchronous callback"
+    )]
+    unsafe fn view(&self) -> Result<Str<'_>, Status> {
         // SAFETY: The scan contract requires live readable buffers until return.
-        std::str::from_utf8(unsafe {std::slice::from_raw_parts(self.ptr,self.len)})
-            .map(Str::new).map_err(|_|Status::Invalid)
+        std::str::from_utf8(unsafe { std::slice::from_raw_parts(self.ptr, self.len) })
+            .map(Str::new)
+            .map_err(|_cause| Status::Invalid)
     }
 }
 
@@ -56,21 +68,42 @@ pub struct Input {
 
 impl Input {
     #[must_use]
-    pub fn new(rule:u32,path:&str,source:&str,options:&str,facts:&str) -> Self {
-        Self {rule,path:Text::new(path),source:Text::new(source),options:Text::new(options),facts:Text::new(facts)}
+    pub fn new(rule: u32, path: &str, source: &str, options: &str, facts: &str) -> Self {
+        Self {
+            rule,
+            path: Text::new(path),
+            source: Text::new(source),
+            options: Text::new(options),
+            facts: Text::new(facts),
+        }
     }
     /// # Safety
     /// All input strings must remain live and unchanged through the call.
-    #[expect(unsafe_code, reason="Reconstitute scoped views at the native boundary")]
-    pub unsafe fn scan(&self, scan:for<'a> fn(Request<'a>)->Result<Vec<Finding>,Status>) -> Batch {
+    #[expect(
+        unsafe_code,
+        reason = "Reconstitute scoped views at the native boundary"
+    )]
+    pub unsafe fn scan(
+        &self,
+        scan: for<'a> fn(Request<'a>) -> Result<Vec<Finding>, Status>,
+    ) -> Batch {
         run(|| {
             // SAFETY: The caller keeps all four buffers alive.
-            let request = unsafe {Request {rule:self.rule,path:self.path.view()?,source:self.source.view()?,options:self.options.view()?,facts:self.facts.view()?}};
+            let request = unsafe {
+                Request {
+                    rule: self.rule,
+                    path: self.path.view()?,
+                    source: self.source.view()?,
+                    options: self.options.view()?,
+                    facts: self.facts.view()?,
+                }
+            };
             scan(request)
         })
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Request<'a> {
     pub path: Str<'a>,
     pub source: Str<'a>,
@@ -123,13 +156,21 @@ thread_local! {
 pub fn run(scan: impl FnOnce() -> Result<Vec<Finding>, Status>) -> Batch {
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         ACTIVE.with(|slot| {
-            let mut slot = slot.try_borrow_mut().map_err(|_| Status::Busy)?;
-            if slot.is_some() { return Err(Status::Busy); }
+            let mut slot = slot.try_borrow_mut().map_err(|_cause| Status::Busy)?;
+            if slot.is_some() {
+                return Err(Status::Busy);
+            }
             let rows = scan()?;
-            let count = u32::try_from(rows.len()).map_err(|_|Status::Limit)?;
-            let handle = NEXT.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1)).map_err(|_|Status::Limit)?;
+            let count = u32::try_from(rows.len()).map_err(|_cause| Status::Limit)?;
+            let handle = NEXT
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+                .map_err(|_cause| Status::Limit)?;
             *slot = Some((handle, rows));
-            Ok(Batch { status: Status::Ok, handle, count })
+            Ok(Batch {
+                status: Status::Ok,
+                handle,
+                count,
+            })
         })
     }));
     let status = match outcome {
@@ -138,35 +179,63 @@ pub fn run(scan: impl FnOnce() -> Result<Vec<Finding>, Status>) -> Batch {
         Ok(Err(status)) => status,
         Err(_) => Status::Panicked,
     };
-    Batch {status, handle:0, count:0}
+    Batch {
+        status,
+        handle: 0,
+        count: 0,
+    }
 }
 
-pub fn release(handle:u64) -> Status {
+#[must_use]
+pub fn release(handle: u64) -> Status {
     ACTIVE.with(|slot| {
-        let Ok(mut slot) = slot.try_borrow_mut() else {return Status::Busy};
-        if slot.as_ref().is_some_and(|(id,_)| *id==handle) {
-            *slot=None;
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return Status::Busy;
+        };
+        if slot.as_ref().is_some_and(|(id, _)| *id == handle) {
+            *slot = None;
             Status::Ok
-        } else { Status::Expired }
+        } else {
+            Status::Expired
+        }
     })
 }
 
-pub fn read(handle:u64, index:u32, output:&mut [u8]) -> Row {
+pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
     let result = ACTIVE.with(|slot| {
-        let slot = slot.try_borrow().map_err(|_| Status::Busy)?;
-        let (_, rows) = slot.as_ref().filter(|(id,_)| *id==handle).ok_or(Status::Expired)?;
-        let row = rows.get(usize::try_from(index).map_err(|_|Status::Invalid)?).ok_or(Status::Invalid)?;
-        let (message, rest) = output.split_at_mut_checked(row.message.len()).ok_or(Status::Limit)?;
+        let slot = slot.try_borrow().map_err(|_cause| Status::Busy)?;
+        let (_, rows) = slot
+            .as_ref()
+            .filter(|(id, _)| *id == handle)
+            .ok_or(Status::Expired)?;
+        let row = rows
+            .get(usize::try_from(index).map_err(|_cause| Status::Invalid)?)
+            .ok_or(Status::Invalid)?;
+        let (message, rest) = output
+            .split_at_mut_checked(row.message.len())
+            .ok_or(Status::Limit)?;
         let replacement = rest.get_mut(..row.replacement.len()).ok_or(Status::Limit)?;
         message.copy_from_slice(row.message.as_bytes());
         replacement.copy_from_slice(row.replacement.as_bytes());
-        Ok(Row {status:Status::Ok, start:row.start, end:row.end, fix:row.fix,
-            message_len:u32::try_from(message.len()).map_err(|_|Status::Limit)?,
-            replacement_len:u32::try_from(replacement.len()).map_err(|_|Status::Limit)?})
+        Ok(Row {
+            status: Status::Ok,
+            start: row.start,
+            end: row.end,
+            fix: row.fix,
+            message_len: u32::try_from(message.len()).map_err(|_cause| Status::Limit)?,
+            replacement_len: u32::try_from(replacement.len()).map_err(|_cause| Status::Limit)?,
+        })
     });
     match result {
         Ok(row) => row,
-        Err(status) => Row {status, start:0, end:0, message_len:0, replacement_len:0, fix:Fix::None},
+        Err(status) => Row {
+            status,
+            start: 0,
+            end: 0,
+            message_len: 0,
+            replacement_len: 0,
+            fix: Fix::None,
+        },
     }
 }
 
@@ -174,16 +243,27 @@ pub fn read(handle:u64, index:u32, output:&mut [u8]) -> Row {
 macro_rules! export_lints {
     ($descriptor:path, $scan:path) => {
         #[stabby::export]
-        pub extern "C" fn whippy_lints_v1(index:u32) -> $crate::Descriptor { $descriptor(index) }
-        #[stabby::export]
-        pub unsafe extern "C" fn whippy_scan_v1(input:$crate::Input) -> $crate::Batch {
-            unsafe {input.scan($scan)}
+        pub extern "C" fn whippy_lints_v1(index: u32) -> $crate::Descriptor {
+            $descriptor(index)
         }
         #[stabby::export]
-        pub unsafe extern "C" fn whippy_read_v1(handle:u64, index:u32, output:*mut u8, len:usize) -> $crate::Row {
-            $crate::read(handle,index,unsafe {std::slice::from_raw_parts_mut(output,len)})
+        pub unsafe extern "C" fn whippy_scan_v1(input: $crate::Input) -> $crate::Batch {
+            unsafe { input.scan($scan) }
         }
         #[stabby::export]
-        pub extern "C" fn whippy_release_v1(handle:u64) -> $crate::Status { $crate::release(handle) }
+        pub unsafe extern "C" fn whippy_read_v1(
+            handle: u64,
+            index: u32,
+            output: *mut u8,
+            len: usize,
+        ) -> $crate::Row {
+            $crate::read(handle, index, unsafe {
+                std::slice::from_raw_parts_mut(output, len)
+            })
+        }
+        #[stabby::export]
+        pub extern "C" fn whippy_release_v1(handle: u64) -> $crate::Status {
+            $crate::release(handle)
+        }
     };
 }

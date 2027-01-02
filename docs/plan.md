@@ -194,6 +194,8 @@
 - [x] #1604, PR #1606, Qew `047aiv19e`. Check const calls through local function items.
 - [x] #1607, PR #1609, Qew `047ajjpey`. Detect temporary guards in selected if let and while let conditions.
 - [x] #1608, PR #1610, Qew `047ajjw0j`. Check returned guard fields and awaited guard dereferences.
+- [x] #1611, PR #1613, Qew `047akc043`. Detect named floating-point constants in direct equality assertions.
+- [x] #1612, PR #1614, Qew `047akc8ab`. Check comparisons of named floating-point arrays.
 
 ## Result branches and floating-point expressions
 

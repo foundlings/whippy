@@ -104,6 +104,7 @@ mod expl_impl_clone_on_copy;
 mod float_cmp;
 mod pointer_format;
 mod float_cmp_const;
+mod float_assertions;
 mod float_angle;
 mod float_powi;
 mod float_power;

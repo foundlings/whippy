@@ -1981,7 +1981,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::PlaceholderEdit(replacement),
+                        replacement.map_or(Site::PrimaryRange, Site::PlaceholderEdit),
                         diagnostics,
                         &mut emitted,
                     );

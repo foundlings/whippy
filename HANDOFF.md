@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Floating-point constants
+
+PRs #1613 and #1614 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,108 matches, 383 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 804 partial lints, 28 untracked and zero exact.
+
+- `python3 scripts/check-float-assertions.py` checks direct equality and inequality assertions and shadowing.
+- `python3 scripts/check-float-arrays.py` checks array operators, assertions, zeros and infinities.
+
+Debug assertion spans, repeated arrays and computed constants remain incomplete.
+
 ### Temporary lock guards
 
 PRs #1609 and #1610 add four indexed matches.

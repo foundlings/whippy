@@ -456,6 +456,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
+name = "libloading"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10"
+dependencies = [
+ "cfg-if",
+ "windows-link",
+]
+
+[[package]]
 name = "line-index"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -712,6 +722,15 @@ name = "powerfmt"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
+
+[[package]]
+name = "proc-macro-crate"
+version = "3.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f"
+dependencies = [
+ "toml_edit",
+]
 
 [[package]]
 name = "proc-macro2"
@@ -1533,6 +1552,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustc_version"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
+dependencies = [
+ "semver",
+]
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1672,6 +1700,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2-const-stable"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f179d4e11094a893b82fff208f74d448a7512f99f5a0acbd5c679b705f83ed9"
+
+[[package]]
 name = "sharded-slab"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1700,6 +1734,38 @@ checksum = "eeb7109d23f319619d4cc0de5464613c8b7b1a09db2774a58101459cf6be2f10"
 dependencies = [
  "borsh",
  "serde_core",
+]
+
+[[package]]
+name = "stabby"
+version = "72.1.16"
+source = "git+https://github.com/ZettaScaleLabs/stabby?rev=8bfa5cbead9c63a8ed9293eed5e5151d72f53733#8bfa5cbead9c63a8ed9293eed5e5151d72f53733"
+dependencies = [
+ "libloading",
+ "rustversion",
+ "stabby-abi",
+]
+
+[[package]]
+name = "stabby-abi"
+version = "72.1.16"
+source = "git+https://github.com/ZettaScaleLabs/stabby?rev=8bfa5cbead9c63a8ed9293eed5e5151d72f53733#8bfa5cbead9c63a8ed9293eed5e5151d72f53733"
+dependencies = [
+ "rustc_version",
+ "rustversion",
+ "sha2-const-stable",
+ "stabby-macros",
+]
+
+[[package]]
+name = "stabby-macros"
+version = "72.1.16"
+source = "git+https://github.com/ZettaScaleLabs/stabby?rev=8bfa5cbead9c63a8ed9293eed5e5151d72f53733#8bfa5cbead9c63a8ed9293eed5e5151d72f53733"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1890,6 +1956,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
 dependencies = [
  "serde_core",
+]
+
+[[package]]
+name = "toml_edit"
+version = "0.25.22+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b9e2f174230a9e221833335599d494f42b5888d57ba05bad4ea1eea52708a79"
+dependencies = [
+ "indexmap",
+ "toml_datetime 1.1.3+spec-1.1.0",
+ "toml_parser",
+ "winnow 1.0.5",
 ]
 
 [[package]]
@@ -2116,6 +2194,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "whippy-conformance"
+version = "0.1.0"
+dependencies = [
+ "libloading",
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
 name = "whippy-coverage"
 version = "0.1.0"
 dependencies = [
@@ -2158,6 +2245,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "whippy-fixture-bad"
+version = "0.1.0"
+dependencies = [
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
+name = "whippy-fixture-good"
+version = "0.1.0"
+dependencies = [
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
 name = "whippy-invocation-rules"
 version = "0.1.0"
 dependencies = [
@@ -2175,6 +2278,13 @@ dependencies = [
  "serde",
  "thiserror",
  "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
+name = "whippy-lint-api"
+version = "0.1.0"
+dependencies = [
+ "stabby",
 ]
 
 [[package]]
@@ -2339,6 +2449,9 @@ name = "winnow"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
+dependencies = [
+ "memchr",
+]
 
 [[package]]
 name = "zmij"
