@@ -39,7 +39,9 @@ pub fn check(
                 return None;
             }
             if bare_name(&ast::Type::PathType(ty)).is_none()
-                || (types.shadows(owner, name) && types.declaration(owner, name).is_none())
+                || (types.shadows(owner, name)
+                    && types.declaration(owner, name).is_none()
+                    && !types.local_trait(owner, name))
             {
                 // A qualified or imported type may be an alias for the implementor.
                 return None;
