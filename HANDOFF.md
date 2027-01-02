@@ -2,7 +2,23 @@
 
 ## Current checkpoint
 
-### Explicit map dereferences
+### Const arithmetic and generic array returns
+
+`python3 scripts/scan_ui.py --check` records 10,184 matches and 307 misses.
+Two new matches, no losses, indexed extras, wrong levels or failed scans.
+The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1710. `python3 scripts/check-const-arith.py` compares five integer
+  arithmetic tails. The worker verifies the operand type before suggesting
+  const, including on functions inside static initializers.
+- #1711. `python3 scripts/check-const-array.py` checks the Rust 1.61
+  boundary for Copy bounds. Only direct in-bounds decimal indexing
+  with worker evidence that the array is Copy qualifies.
+
+Run `python3 scripts/check-const-mutations.py` to compare clean and served
+results through partial const edits and reversals across 43 functions.
+
+### Earlier explicit map dereferences
 
 #1708. `python3 scripts/check-map-key.py` matches the pinned driver on
 `(*reply)["notices"]` for shared and mutable standard HashMap parameters.
