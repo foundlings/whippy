@@ -29,7 +29,8 @@ const MAX_SELECTOR_BYTES: usize = 4096;
 const MAX_SELECTORS: usize = 64;
 const SYNTAX: u64 = 4;
 const AUXILIARY: u64 = 8;
-const HOST_CAPABILITIES: u64 = 3 | SYNTAX | if cfg!(unix) { AUXILIARY } else { 0 };
+const UNIT: u64 = 16;
+const HOST_CAPABILITIES: u64 = 3 | SYNTAX | UNIT | if cfg!(unix) { AUXILIARY } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -92,6 +93,7 @@ pub struct Rule {
     index: u32,
     library: Arc<LoadedLibrary>,
     syntax: Option<SyntaxEntry>,
+    unit: bool,
 }
 
 impl Rule {
@@ -100,8 +102,26 @@ impl Rule {
         self.syntax.is_some()
     }
 
+    #[must_use]
+    pub fn needs_unit(&self) -> bool {
+        self.unit
+    }
+
     pub fn scan(&self, path: &str, source: &str, facts: &str) -> Result<Vec<Finding>, Error> {
         self.scan_with_syntax(path, source, facts, None)
+    }
+
+    pub fn scan_unit(
+        &self,
+        scope: Scope,
+        path: &str,
+        source: &str,
+        facts: &str,
+    ) -> Result<Vec<Finding>, Error> {
+        if !self.unit || scope != self.scope || !matches!(scope, Scope::Crate | Scope::Manifest) {
+            return Err(Error::UnsupportedScope { scope });
+        }
+        self.scan_input(path, source, facts, None)
     }
 
     #[expect(
@@ -118,6 +138,20 @@ impl Rule {
         if self.scope != Scope::File {
             return Err(Error::UnsupportedScope { scope: self.scope });
         }
+        self.scan_input(path, source, facts, access)
+    }
+
+    #[expect(
+        unsafe_code,
+        reason = "Invoke checked entries with synchronous borrowed inputs"
+    )]
+    fn scan_input(
+        &self,
+        path: &str,
+        source: &str,
+        facts: &str,
+        access: Option<SyntaxAccess>,
+    ) -> Result<Vec<Finding>, Error> {
         if path.len() > MAX_INPUT_BYTES
             || source.len() > MAX_INPUT_BYTES
             || facts.len() > MAX_INPUT_BYTES
@@ -435,6 +469,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                     descriptor_schema,
                     vec!["path".to_owned(), "source".to_owned()],
                     Vec::new(),
+                    false,
                 ));
                 continue;
             }
@@ -460,6 +495,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             let inputs = parse_selectors(contract.inputs, SelectorKind::Input)?;
             let syntax = required & SYNTAX != 0;
             let auxiliary = required & AUXILIARY != 0;
+            let unit = required & UNIT != 0;
             if auxiliary != (contract.required & AUXILIARY != 0)
                 || auxiliary != inputs.iter().any(|input| input == "auxiliary")
                 || syntax != (contract.required & SYNTAX != 0)
@@ -468,6 +504,13 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                     && (contract.required & 2 == 0
                         || contract.scope != Scope::File
                         || !inputs.iter().any(|input| input == "source")))
+                || !unit_contract_is_valid(
+                    contract.scope,
+                    required,
+                    contract.required,
+                    &inputs.iter().map(String::as_str).collect::<Vec<_>>(),
+                )
+                || (unit && (syntax || auxiliary))
             {
                 return Err(Error::InconsistentContract);
             }
@@ -480,6 +523,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 contract.schema,
                 inputs,
                 groups,
+                unit,
             ));
         }
         for selected_rule in item.rules {
@@ -489,7 +533,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             let metadata = descriptors
                 .iter()
-                .find_map(|(index, id, scope, baseline, schema, inputs, groups)| {
+                .find_map(|(index, id, scope, baseline, schema, inputs, groups, unit)| {
                     (id == &selected_rule.id).then_some((
                         *index,
                         *scope,
@@ -497,6 +541,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                         *schema,
                         inputs.clone(),
                         groups.clone(),
+                        *unit,
                     ))
                 })
                 .ok_or(Error::Descriptor)?;
@@ -536,6 +581,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 } else {
                     None
                 },
+                unit: metadata.6,
                 inputs: metadata.4,
                 groups: metadata.5,
                 options: selected_rule.options,
@@ -545,6 +591,32 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         }
     }
     Ok(selected)
+}
+
+fn unit_contract_is_valid(
+    scope: Scope,
+    descriptor_required: u64,
+    contract_required: u64,
+    inputs: &[&str],
+) -> bool {
+    let descriptor_unit = descriptor_required & UNIT != 0;
+    let contract_unit = contract_required & UNIT != 0;
+    if !descriptor_unit && !contract_unit {
+        return true;
+    }
+    if !descriptor_unit
+        || !contract_unit
+        || descriptor_required & 2 == 0
+        || contract_required & 2 == 0
+    {
+        return false;
+    }
+    let expected = match scope {
+        Scope::Crate => &["path", "source", "graph", "sources"][..],
+        Scope::Manifest => &["path", "source", "graph"][..],
+        Scope::File | Scope::Workspace => return false,
+    };
+    inputs.len() == expected.len() && expected.iter().all(|name| inputs.contains(name))
 }
 
 fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
