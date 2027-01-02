@@ -437,6 +437,7 @@ nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py
 nice -n 15 python3 scripts/check-suspicious-operation-groupings.py
 nice -n 15 python3 scripts/check-needless-pass-by-ref-mut.py
+nice -n 15 python3 scripts/check-mut-receiver.py
 nice -n 15 python3 scripts/check-pattern-equality.py
 nice -n 15 python3 scripts/check-pattern-type-mismatch.py
 nice -n 15 python3 scripts/check-debug-assert-with-mut-call.py
