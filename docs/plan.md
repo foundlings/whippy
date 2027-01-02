@@ -176,6 +176,8 @@
 - [x] #1565, PR #1567, Qew `047abwtf9`. Count macro arguments by written unsafe operation.
 - [x] #1568, PR #1570, Qew `047ad3ogc`. Count local template operations by invocation.
 - [x] #1569, PR #1571, Qew `047ad3vdg`. Distinguish raw union projections from reads.
+- [x] #1572, PR #1574, Qew `047adqqcx`. Reuse initialized strings for formatted clones.
+- [x] #1573, PR #1575, Qew `047adqy2o`. Delay literal string allocation in Option fallbacks.
 
 ## Result branches and floating-point expressions
 

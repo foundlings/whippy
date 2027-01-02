@@ -106,3 +106,78 @@ fn boxed_candidate_requires_worker_evidence() -> Result<(), &'static str> {
     assert!(site.check(&Facts::from_iter([fact(false)])).is_none());
     Ok(())
 }
+
+#[test]
+fn lowers_standard_format_clone_forms_with_pinned_edits() {
+    let source = SourceFile::parse(
+        r#"
+        fn assign(mut dst: String) {
+            dst = format!("value").clone();
+            dst = Clone::clone(&format!("value"));
+            dst = format!("value").to_owned();
+            dst = ToOwned::to_owned(&format!("value"));
+            dst = format!("value");
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::FormatSite::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 4);
+    let edits = sites
+        .iter()
+        .filter_map(|site| {
+            site.check(&Facts::from_iter([Fact {
+                ask: site.question(),
+                answer: Answer::Holds(true),
+                provenance: Provenance::Source,
+            }]))
+        })
+        .map(|(_, edit)| edit.replacement)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "dst.clone_from(&format!(\"value\"))",
+            "Clone::clone_from(&mut dst, &format!(\"value\"))",
+            "format!(\"value\").clone_into(&mut dst)",
+            "ToOwned::clone_into(&format!(\"value\"), &mut dst)",
+        ]
+    );
+}
+
+#[test]
+fn skips_format_clones_in_test_and_clone_implementations() {
+    let source = SourceFile::parse(
+        r#"
+        struct Value(String);
+        impl Clone for Value {
+            fn clone(&self) -> Self {
+                let mut dst = String::new();
+                dst = format!("value").clone();
+                self.0.clone();
+                Self(dst)
+            }
+        }
+        #[test]
+        fn skipped() {
+            let mut dst = String::new();
+            dst = format!("value").clone();
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    assert!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| super::FormatSite::lower(&node))
+            .next()
+            .is_none()
+    );
+}

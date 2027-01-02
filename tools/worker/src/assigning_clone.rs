@@ -45,7 +45,9 @@ fn clone_call(
 ) -> Result<Option<(Function, ast::Expr)>, Reason> {
     match expression {
         ast::Expr::MethodCallExpr(call) => {
-            if !call.name_ref().is_some_and(|name| name.text() == "clone")
+            if !call
+                .name_ref()
+                .is_some_and(|name| matches!(&*name.text(), "clone" | "to_owned"))
                 || call
                     .arg_list()
                     .is_none_or(|args| args.args().next().is_some())
@@ -245,4 +247,77 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
         return Ok(Answer::Holds(false));
     }
     Ok(Answer::Holds(has_explicit_clone_from(sema, payload)))
+}
+
+/// Confirms a standard formatted String clone assigned to an initialized mutable String.
+pub fn formatted(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let assignment = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
+    let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let destination = path_local(sema, &lhs).ok_or(Reason::Unresolved)?;
+    if !destination.is_mut(sema.db) || !string_type(sema, destination.ty(sema.db)) {
+        return Ok(Answer::Holds(false));
+    }
+    if !initialized_destination(sema, destination) {
+        return Ok(Answer::Holds(false));
+    }
+    let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let Some((function, source_expr)) = clone_call(sema, &rhs)? else {
+        return Ok(Answer::Holds(false));
+    };
+    let expected = match function.name(sema.db).as_str() {
+        "clone" => "clone::Clone",
+        "to_owned" => "borrow::ToOwned",
+        _ => return Ok(Answer::Holds(false)),
+    };
+    if !crate::definition::builtin_trait_method(sema.db, function, expected) {
+        return Ok(Answer::Holds(false));
+    }
+    let source_expr = extraction::ungroup(source_expr).ok_or(Reason::NoNode)?;
+    let source_expr = match source_expr {
+        ast::Expr::RefExpr(reference) if reference.mut_token().is_none() => {
+            extraction::ungroup(reference.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?
+        },
+        expression => expression,
+    };
+    let ast::Expr::MacroExpr(macro_expr) = source_expr else {
+        return Ok(Answer::Holds(false));
+    };
+    let call = macro_expr.macro_call().ok_or(Reason::NoNode)?;
+    let item = crate::macro_scope::written_macro(sema, &call).ok_or(Reason::Unresolved)?;
+    if item.name(sema.db).as_str() != "format"
+        || !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let result = sema
+        .type_of_expr(&ast::Expr::MacroExpr(macro_expr))
+        .ok_or(Reason::UnknownType)?
+        .original
+        .strip_references();
+    Ok(Answer::Holds(string_type(sema, result)))
+}
+
+fn string_type<'db>(sema: &Sema<'db>, ty: ra_ap_hir::Type<'db>) -> bool {
+    ty.as_adt().is_some_and(|adt| {
+        crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+            == Some("string::String")
+    })
+}
+
+fn initialized_destination<'db>(sema: &Sema<'db>, destination: Local<'db>) -> bool {
+    if destination.is_param(sema.db) {
+        return true;
+    }
+    let mut sources = destination.sources(sema.db).into_iter();
+    let Some(binding) = sources.next().and_then(|source| source.into_ident_pat()) else {
+        return false;
+    };
+    if sources.next().is_some() {
+        return false;
+    }
+    binding
+        .syntax()
+        .ancestors()
+        .find_map(ast::LetStmt::cast)
+        .is_some_and(|statement| statement.initializer().is_some())
 }

@@ -78,6 +78,46 @@ fn lowers_ordinary_blocks_and_additions_but_not_deferred_fallbacks() {
 }
 
 #[test]
+fn lowers_literal_string_to_string_fallbacks_and_builds_lazy_edit() -> Result<(), &'static str> {
+    let source = SourceFile::parse(
+        r#"
+        fn cases(option: Option<String>, other: Option<String>, name: &str) {
+            option.unwrap_or("empty".to_string());
+            other.unwrap_or(("").to_string());
+            Some("present".to_string()).unwrap_or("empty".to_string()).len();
+            option.unwrap_or(name.to_string());
+            option.unwrap_or("empty".to_owned());
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let calls = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .collect::<Vec<_>>();
+    let direct = calls
+        .iter()
+        .filter_map(|call| super::Site::lower(call).map(|site| (call, site)))
+        .collect::<Vec<_>>();
+    assert_eq!(direct.len(), 3);
+    assert_eq!(
+        super::nested_edit(direct[0].0).as_deref(),
+        Some("unwrap_or_else(|| \"empty\".to_string())")
+    );
+    assert_eq!(
+        super::nested_edit(direct[1].0).as_deref(),
+        Some("unwrap_or_else(|| (\"\").to_string())")
+    );
+    assert_eq!(
+        super::nested_edit(direct[2].0).as_deref(),
+        Some("unwrap_or_else(|| \"empty\".to_string())")
+    );
+    Ok(())
+}
+
+#[test]
 fn ignores_non_fallback_methods_and_non_call_values() {
     let source = SourceFile::parse(
         r#"

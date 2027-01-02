@@ -139,6 +139,150 @@ fn recursive_clone_implementation(node: &SyntaxNode) -> bool {
 #[path = "tests/assigning_clones.rs"]
 mod tests;
 
+#[derive(Clone, Copy)]
+enum FormatOperation {
+    Clone,
+    ToOwned,
+}
+
+/// An assignment of a cloned formatted string eligible for in-place reuse.
+#[derive(Clone)]
+pub struct FormatSite {
+    pub range: ra_ap_syntax::TextRange,
+    replacement: String,
+    operation: FormatOperation,
+}
+
+impl FormatSite {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let assignment = ast::BinExpr::cast(node.clone())?;
+        if !matches!(
+            assignment.op_kind(),
+            Some(BinaryOp::Assignment { op: None })
+        ) {
+            return None;
+        }
+        let lhs = crate::ownership_site::ungroup(assignment.lhs()?)?;
+        let ast::Expr::PathExpr(destination) = &lhs else {
+            return None;
+        };
+        let destination = destination.syntax().text().to_string();
+        let rhs = crate::ownership_site::ungroup(assignment.rhs()?)?;
+        let (operation, replacement) = match rhs {
+            ast::Expr::MethodCallExpr(call)
+                if call
+                    .arg_list()
+                    .is_some_and(|args| args.args().next().is_none()) =>
+            {
+                let method = call.name_ref()?;
+                let receiver = crate::ownership_site::ungroup(call.receiver()?)?;
+                if !format_macro(&receiver) {
+                    return None;
+                }
+                match method.text() {
+                    "clone" => (
+                        FormatOperation::Clone,
+                        format!("{destination}.clone_from(&{})", receiver.syntax().text()),
+                    ),
+                    "to_owned" => (
+                        FormatOperation::ToOwned,
+                        format!(
+                            "{}.clone_into(&mut {destination})",
+                            receiver.syntax().text()
+                        ),
+                    ),
+                    _ => return None,
+                }
+            },
+            ast::Expr::CallExpr(call) => {
+                let mut args = call.arg_list()?.args();
+                let argument = args.next()?;
+                if args.next().is_some() {
+                    return None;
+                }
+                let argument = crate::ownership_site::ungroup(argument)?;
+                let argument = match argument {
+                    ast::Expr::RefExpr(reference) => {
+                        crate::ownership_site::ungroup(reference.expr()?)?
+                    },
+                    expression => expression,
+                };
+                if !format_macro(&argument) {
+                    return None;
+                }
+                let callee = call.expr()?;
+                let ast::Expr::PathExpr(path) = callee else {
+                    return None;
+                };
+                let name = path.path()?.segment()?.name_ref()?;
+                match name.text() {
+                    "clone" => (
+                        FormatOperation::Clone,
+                        format!(
+                            "Clone::clone_from(&mut {destination}, &{})",
+                            argument.syntax().text()
+                        ),
+                    ),
+                    "to_owned" => (
+                        FormatOperation::ToOwned,
+                        format!(
+                            "ToOwned::clone_into(&{}, &mut {destination})",
+                            argument.syntax().text()
+                        ),
+                    ),
+                    _ => return None,
+                }
+            },
+            _ => return None,
+        };
+        if in_test_function(node) || recursive_clone_implementation(node) {
+            return None;
+        }
+        Some(Self {
+            range: code_range(assignment.syntax()),
+            replacement,
+            operation,
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        ask(self.range, Want::FormatClone)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
+        facts
+            .holds(self.question().span, Want::FormatClone)
+            .then(|| {
+                (
+                    Candidate {
+                        lint: &LINT,
+                        range: self.range,
+                        message: if matches!(self.operation, FormatOperation::Clone) {
+                            "assigning the result of `Clone::clone()` may be inefficient"
+                        } else {
+                            "assigning the result of `ToOwned::to_owned()` may be inefficient"
+                        },
+                    },
+                    crate::SourceEdit {
+                        range: self.range,
+                        replacement: self.replacement.clone(),
+                    },
+                )
+            })
+    }
+}
+
+fn format_macro(expression: &ast::Expr) -> bool {
+    matches!(expression, ast::Expr::MacroExpr(macro_expr)
+        if macro_expr.macro_call().is_some_and(|call|
+            call.path().is_some_and(|path|
+                path.segments().last().and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| name.text() == "format"))))
+}
+
 /// A boxed payload assignment eligible for `clone_from` after worker resolution.
 #[derive(Clone)]
 pub struct BoxedSite {

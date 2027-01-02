@@ -677,6 +677,8 @@ pub enum Want {
     BoxedClone,
     /// A written dbg argument and its enclosing print macro both resolve to std.
     PrintDbg,
+    /// Whether an initialized String is assigned a clone of standard format output.
+    FormatClone,
     /// Defining sysroot crate and canonical path for a direct std reexport.
     StdReexport,
 }

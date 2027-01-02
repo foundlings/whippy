@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assigning_clones",
         status: Status::Partial {
-            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Offers clone_from for a mutable Box parameter and an owned source parameter. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, macros, test functions and other Clone fixes are unchecked",
+            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Offers clone_from for a mutable Box parameter and an owned source parameter. Supports clone_from and clone_into for standard format output assigned to initialized String locals and parameters. Also checks standard str parameter assignments to String parameters through up to two dereferences with clone_into suggestions. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, other ToOwned calls, projections, other boxes, operators, other macros, test functions and other Clone fixes are unchecked",
         },
     },
     Lint {
@@ -3481,7 +3481,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::or_fun_call",
         status: Status::Partial {
-            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
+            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. Option unwrap_or supports a delayed to_string call on a literal. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
         },
     },
     Lint {
