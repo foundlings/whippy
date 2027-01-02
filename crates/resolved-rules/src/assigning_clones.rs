@@ -150,7 +150,10 @@ impl BoxedSite {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let assignment = ast::BinExpr::cast(node.clone())?;
-        if !matches!(assignment.op_kind(), Some(BinaryOp::Assignment { op: None })) {
+        if !matches!(
+            assignment.op_kind(),
+            Some(BinaryOp::Assignment { op: None })
+        ) {
             return None;
         }
         let lhs = crate::ownership_site::ungroup(assignment.lhs()?)?;
@@ -158,13 +161,19 @@ impl BoxedSite {
             return None;
         };
         if deref.op_kind() != Some(ast::UnaryOp::Deref)
-            || !matches!(crate::ownership_site::ungroup(deref.expr()?)?, ast::Expr::PathExpr(_))
+            || !matches!(
+                crate::ownership_site::ungroup(deref.expr()?)?,
+                ast::Expr::PathExpr(_)
+            )
         {
             return None;
         }
         let rhs = crate::ownership_site::ungroup(assignment.rhs()?)?;
         if !clone_call(&rhs)
-            || rhs.syntax().descendants().any(|child| ast::MacroCall::can_cast(child.kind()))
+            || rhs
+                .syntax()
+                .descendants()
+                .any(|child| ast::MacroCall::can_cast(child.kind()))
             || in_test_function(node)
             || recursive_clone_implementation(node)
         {
@@ -174,42 +183,51 @@ impl BoxedSite {
             ast::Expr::PathExpr(path) => path.syntax().text().to_string(),
             _ => return None,
         };
-        let argument = match rhs {
-            ast::Expr::MethodCallExpr(call) => format!("&{}", call.receiver()?.syntax().text()),
+        let replacement = match rhs {
+            ast::Expr::MethodCallExpr(call) => format!(
+                "(*{target}).clone_from(&{})",
+                call.receiver()?.syntax().text()
+            ),
             ast::Expr::CallExpr(call) => {
                 let mut args = call.arg_list()?.args();
                 let value = args.next()?;
                 if args.next().is_some() {
                     return None;
                 }
-                value.syntax().text().to_string()
+                format!(
+                    "Clone::clone_from(&mut *{target}, {})",
+                    value.syntax().text()
+                )
             },
             _ => return None,
         };
         Some(Self {
             range: code_range(assignment.syntax()),
-            replacement: format!("(*{target}).clone_from({argument})"),
+            replacement,
         })
     }
 
     #[must_use]
-    pub fn question(self) -> Ask {
+    pub fn question(&self) -> Ask {
         ask(self.range, Want::BoxedClone)
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
         if !facts.holds(self.question().span, Want::BoxedClone) {
             return None;
         }
-        let replacement = self.replacement;
+        let replacement = self.replacement.clone();
         Some((
             Candidate {
                 lint: &LINT,
                 range: self.range,
                 message: "assigning the result of `Clone::clone()` may be inefficient",
             },
-            crate::SourceEdit { range: self.range, replacement },
+            crate::SourceEdit {
+                range: self.range,
+                replacement,
+            },
         ))
     }
 }

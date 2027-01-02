@@ -75,7 +75,11 @@ fn lowers_boxed_clone_assignments_separately() {
         .filter_map(|node| super::BoxedSite::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
-    assert!(sites.iter().all(|site| site.question().want == Want::BoxedClone));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.question().want == Want::BoxedClone)
+    );
 }
 
 #[test]

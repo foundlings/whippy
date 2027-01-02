@@ -204,17 +204,19 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     if dereference.op_kind() != Some(ast::UnaryOp::Deref) {
         return Ok(Answer::Holds(false));
     }
-    let destination_expr = extraction::ungroup(dereference.expr().ok_or(Reason::NoNode)?)
-        .ok_or(Reason::NoNode)?;
-    let destination = extraction::local(sema, destination_expr).ok_or(Reason::Unresolved)?;
-    if !destination.is_param(sema.db) {
+    let destination_expr =
+        extraction::ungroup(dereference.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let destination = path_local(sema, &destination_expr).ok_or(Reason::Unresolved)?;
+    if !destination.is_param(sema.db) || !destination.is_mut(sema.db) {
         return Ok(Answer::Holds(false));
     }
     let boxed = destination.ty(sema.db);
     let Some(adt) = boxed.as_adt() else {
         return Ok(Answer::Holds(false));
     };
-    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref() != Some("boxed::Box") {
+    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+        != Some("boxed::Box")
+    {
         return Ok(Answer::Holds(false));
     }
     let payload = boxed.type_arguments().next().ok_or(Reason::UnknownType)?;
@@ -229,9 +231,8 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     }
     let source_value = extraction::ungroup(source_value).ok_or(Reason::NoNode)?;
     let source_value = match source_value {
-        ast::Expr::PrefixExpr(reference) if reference.op_kind() == Some(ast::UnaryOp::Ref) => {
-            extraction::ungroup(reference.expr().ok_or(Reason::NoNode)?)
-                .ok_or(Reason::NoNode)?
+        ast::Expr::RefExpr(reference) if reference.mut_token().is_none() => {
+            extraction::ungroup(reference.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?
         },
         expression => expression,
     };
@@ -243,17 +244,5 @@ pub fn boxed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     if source_type != payload || payload.contains_unknown() {
         return Ok(Answer::Holds(false));
     }
-    let explicitly_implemented = Impl::all_for_type(sema.db, payload.clone())
-        .into_iter()
-        .any(|implementation| {
-            implementation.trait_ref(sema.db).is_some_and(|trait_ref| {
-                crate::definition::builtin_path(sema.db, ModuleDef::Trait(trait_ref.trait_()))
-                    .as_deref() == Some("clone::Clone")
-                    && implementation.items(sema.db).into_iter().any(|item| {
-                        matches!(item, AssocItem::Function(method)
-                            if method.name(sema.db).as_str() == "clone_from")
-                    })
-            })
-        });
-    Ok(Answer::Holds(explicitly_implemented))
+    Ok(Answer::Holds(has_explicit_clone_from(sema, payload)))
 }
