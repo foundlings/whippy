@@ -59,4 +59,74 @@ fn requires_ordered_bounds_on_the_same_value() {
     assert!(lower("x >= 9 && x < 1").is_some());
     assert!(!reports("x >= 9 && x < 1"));
     assert!(lower("x >= 1 && y < 9").is_none());
+    assert!(lower("x >= 1 && x < 9 && y < 11").is_none());
+}
+
+#[test]
+fn checks_adjacent_intervals_in_left_associated_chains() {
+    let source = "fn f(a: i32, b: i32) { let _ = (a >= 1) && (a <= 8) && (b >= 3) && (b <= 9); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let sites = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .filter(|binary| {
+            binary.op_kind()
+                == Some(ra_ap_syntax::ast::BinaryOp::LogicOp(
+                    ra_ap_syntax::ast::LogicOp::And,
+                ))
+        })
+        .filter_map(|binary| {
+            Site::lower(
+                binary.lhs()?,
+                binary.rhs()?,
+                binary.syntax().text_range(),
+                true,
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+    let adjacent = sites
+        .iter()
+        .find(|site| {
+            source
+                .get(usize::from(site.range.start())..usize::from(site.range.end()))
+                .is_some_and(|text| text.contains("b >= 3") && text.contains("b <= 9"))
+        })
+        .and_then(Site::edit);
+    assert_eq!(
+        adjacent.map(|edit| edit.replacement),
+        Some("(3..=9).contains(&b)".to_owned())
+    );
+}
+
+#[test]
+fn keeps_the_adjacent_pair_range_exact() {
+    let source = "fn f(a: i32, b: i32) { let _ = (a >= 1) && (a <= 8) && (a >= 3); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let chain = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .find(|binary| {
+            binary.op_kind()
+                == Some(ra_ap_syntax::ast::BinaryOp::LogicOp(
+                    ra_ap_syntax::ast::LogicOp::And,
+                ))
+                && binary.syntax().text().to_string().contains("a >= 3")
+        });
+    assert!(chain.is_some_and(|binary| {
+        let Some(left) = binary.lhs() else {
+            return false;
+        };
+        let Some(right) = binary.rhs() else {
+            return false;
+        };
+        let Some(site) = Site::lower(left, right, binary.syntax().text_range(), true) else {
+            return false;
+        };
+        source
+            .get(usize::from(site.range.start())..usize::from(site.range.end()))
+            .is_some_and(|text| text == "(a <= 8) && (a >= 3)")
+    }));
 }

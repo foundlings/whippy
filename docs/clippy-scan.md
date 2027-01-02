@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,957 | 0 | 481 | 0 | 0 |
+| 9,961 | 0 | 477 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -356,7 +356,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::let_underscore_future` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::let_underscore_must_use` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::let_underscore_untyped` | yes | 5 | 0 | 0 | 0 | 0 |
-| `clippy::let_unit_value` | yes | 7 | 0 | 2 | 0 | 0 |
+| `clippy::let_unit_value` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::let_with_type_underscore` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::lines_filter_map_ok` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::linkedlist` | yes | 9 | 0 | 0 | 0 | 0 |
@@ -406,7 +406,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_option_zip` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::manual_pattern_char_comparison` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::manual_pop_if` | yes | 45 | 0 | 0 | 0 | 0 |
-| `clippy::manual_range_contains` | yes | 21 | 0 | 2 | 0 | 0 |
+| `clippy::manual_range_contains` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::manual_range_patterns` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::manual_rem_euclid` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::manual_repeat_n` | yes | 5 | 0 | 0 | 0 | 0 |

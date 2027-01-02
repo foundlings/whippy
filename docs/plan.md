@@ -143,6 +143,8 @@
 - [x] #1499, PR #1501, Qew `0479xcn2z`. Check const eligibility for inherent constructors.
 - [x] #1502, PR #1504, Qew `0479y0425`. Check unused parameters in range maps.
 - [x] #1503, PR #1505, Qew `0479y0c0g`. Check repeated bounds across declarations.
+- [x] #1506, PR #1508, Qew `0479yuo2t`. Check discarded unit assignments.
+- [x] #1507, PR #1509, Qew `0479yuvcv`. Check intervals in logical chains.
 
 ## Result branches and floating-point expressions
 
