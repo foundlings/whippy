@@ -36,6 +36,56 @@ def main():
         assert sorted(row["code"] for row in rows) == list(RULES), report["diagnostics"]
         assert len({row["message"] for row in rows}) == 1, rows
         assert all(token in rows[0]["message"] for token in ('"i32"', '"abs"')), rows
+        revisions(folder, manifest)
+
+
+def revisions(folder, manifest):
+    from edit_observations import response
+    from edit_workspace import member
+    root = folder / "workspace"
+    root.mkdir()
+    (root / "Cargo.toml").write_text('[workspace]\nresolver="3"\nmembers=["provider","user"]\n')
+    provider = member(root, "provider", "")
+    source = "pub fn read() { let _ = provider::get().unwrap(); }\n"
+    member(root, "user", source, provider=True)
+    (root / "Cargo.lock").write_text(
+        'version = 4\n[[package]]\nname="provider"\nversion="0.1.0"\n'
+        '[[package]]\nname="user"\nversion="0.1.0"\ndependencies=["provider"]\n')
+    metrics = folder / "plugin.jsonl"
+    env = dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true")
+    base = [BINARY, root, "--message-format=json", "--evidence"]
+    args = [*base, "--plugin-manifest", manifest]
+    def clean(command):
+        proc = subprocess.run(command, capture_output=True, env=env, timeout=180)
+        assert proc.returncode in (0, 1), (proc.returncode, proc.stderr[:300], proc.stdout[:500])
+        return json.loads(proc.stdout)
+    with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          env=dict(env, WHIPPY_PLUGIN_METRICS=str(metrics))) as child:
+        try:
+            for width, parses in [(8, 2), (8, 0), (16, 1), (8, 1)]:
+                provider.write_text(f"pub fn get() -> Option<u{width}> {{ Some(1) }}\n")
+                child.stdin.write(b"scan\n")
+                child.stdin.flush()
+                report = json.loads(response(child.stdout, 180))
+                counts = json.loads(metrics.read_text().splitlines()[-1])
+                assert counts["syntax_parses"] == parses, (width, counts)
+                reference = clean(args)
+                assert report == reference, [k for k in report if report[k] != reference.get(k)]
+                builtin = clean(base)
+                assert report["evidence"] == builtin["evidence"], report["evidence"]["user/src/lib.rs"]
+                facts = report["evidence"]["user/src/lib.rs"]
+                for kind, text in [("type", "provider::get()"), ("definition", "provider::get().unwrap()")]:
+                    start = source.index(text)
+                    key = {"span": {"start": start, "end": start + len(text)}, "want": kind}
+                    assert sum(f["ask"] == key for f in facts) == 1, (key, facts)
+                rows = [d for d in report["diagnostics"] if d["code"] in RULES]
+                assert sorted(d["code"] for d in rows) == list(RULES), report["diagnostics"]
+                assert all(f'"u{width}"' in d["message"] for d in rows), rows
+                print(width, counts, flush=True)
+        finally:
+            child.stdin.close()
+            child.wait(timeout=180)
+    assert not (root / "target").exists()
 
 
 if __name__ == "__main__":
