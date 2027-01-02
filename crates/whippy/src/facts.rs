@@ -1312,6 +1312,7 @@ impl Extract for File {
                         &mut needless_for_each,
                         &mut delayed_clones,
                         &mut candidates,
+                        &mut candidate_details,
                     );
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
@@ -1371,6 +1372,9 @@ impl Extract for File {
                         whippy_resolved_rules::trait_duplication_in_bounds::Site::lower(node)
                     {
                         duplicated_trait_bounds.push(site);
+                    }
+                    if ast::Fn::can_cast(node.kind()) {
+                        duplicated_trait_bounds.extend(whippy_resolved_rules::trait_duplication_in_bounds::Site::cross_list(node));
                     }
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
                     needless_mutable_vec_references.extend(

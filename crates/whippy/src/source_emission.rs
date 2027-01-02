@@ -116,7 +116,9 @@ pub(crate) fn append<'a>(
                 }
             } else if matches!(
                 candidate.lint.name,
-                name if name == whippy_invocation_rules::function_item_references::LINT.name
+                name if name == whippy_resolved_rules::trait_duplication_in_bounds::LINT.name
+                    || name == whippy_resolved_rules::map_with_unused_argument_over_ranges::LINT.name
+                    || name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_invocation_rules::use_debug::LINT.name
                     || name == whippy_invocation_rules::pointer_format::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name

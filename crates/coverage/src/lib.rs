@@ -2599,7 +2599,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_with_unused_argument_over_ranges",
         status: Status::Partial {
-            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
+            gap: "Written integer starts and selected dynamic upper bounds with wildcard or visibly unused names. Review edits cover direct lazy calls. Other expressions, expansion, eager edits and general capture analysis remain unchecked",
         },
     },
     Lint {
@@ -4447,7 +4447,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::trait_duplication_in_bounds",
         status: Status::Partial {
-            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Cross-list checks, trait objects, associated bindings, callable signatures, projections, const bounds, macro expansion and fixes are unchecked",
+            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Also checks matching inline and where bounds and repeated Self supertraits with simple Item equalities. Trait objects, general associated bindings, callable signatures, projections, const bounds, expansions and fixes remain unchecked",
         },
     },
     Lint {

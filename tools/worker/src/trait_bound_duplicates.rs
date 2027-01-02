@@ -111,3 +111,51 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, at: Span) -> Result<Answer, Reas
     }
     Ok(Answer::Spans(duplicates))
 }
+
+/// Compare both resolutions, including the type on each side of an Item equality.
+pub fn repeated(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    at: Span,
+    other: Span,
+) -> Result<Answer, Reason> {
+    fn resolve<'db>(
+        sema: &Sema<'db>,
+        source: &SourceFile,
+        at: Span,
+    ) -> Result<Option<(Trait, Option<Type<'db>>)>, Reason> {
+        let bound = node::<ast::TypeBound>(source, at).ok_or(Reason::NoNode)?;
+        let Some(ast::Type::PathType(ty)) = bound.ty() else {
+            return Ok(None);
+        };
+        let path = ty.path().ok_or(Reason::NoNode)?;
+        let item = sema.resolve_trait(&path).ok_or(Reason::Unresolved)?;
+        let segment = path.segment().ok_or(Reason::NoNode)?;
+        let Some(list) = segment.generic_arg_list() else {
+            return Ok(Some((item, None)));
+        };
+        let mut args = list.generic_args();
+        let Some(ast::GenericArg::AssocTypeArg(binding)) = args.next() else {
+            return Ok(None);
+        };
+        if args.next().is_some()
+            || binding.eq_token().is_none()
+            || binding.name_ref().is_none_or(|name| name.text() != "Item")
+        {
+            return Ok(None);
+        }
+        let ty = sema
+            .resolve_type(&binding.ty().ok_or(Reason::NoNode)?)
+            .ok_or(Reason::UnknownType)?;
+        if ty.contains_unknown() {
+            return Err(Reason::UnknownType);
+        }
+        Ok(Some((item, Some(ty))))
+    }
+    let Some(first) = resolve(sema, source, at)? else {
+        return Ok(Answer::Holds(false));
+    };
+    Ok(Answer::Holds(
+        resolve(sema, source, other)?.as_ref() == Some(&first),
+    ))
+}

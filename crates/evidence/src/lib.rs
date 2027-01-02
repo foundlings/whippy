@@ -496,6 +496,8 @@ pub enum Want {
     IdentityConversion,
     /// Duplicate resolved traits inside one written type-bound list.
     TraitBoundDuplicates,
+    /// Does the other written bound resolve to this trait with the same Item equality?
+    RepeatedTraitBound(Span),
     /// Whether a directly written fallback contains a non-const call without closure-changing control flow.
     EagerFallback,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
