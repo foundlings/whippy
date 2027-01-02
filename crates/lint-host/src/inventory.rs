@@ -37,6 +37,9 @@ pub enum Error {
 /// Collect a bounded, immutable snapshot of Rust files beneath approved roots.
 /// Paths in the result are relative to `root`, use slash separators, and sort lexically.
 pub fn collect(root: &Path, roots: &[PathBuf], exclusions: &[PathBuf]) -> Result<Vec<Entry>, Error> {
+    if roots.len() > MAX_VISITED_ENTRIES || exclusions.len() > MAX_VISITED_ENTRIES {
+        return Err(Error::LimitExceeded { limit: "configured paths" });
+    }
     let roots = roots
         .iter()
         .map(normalize_relative)
@@ -85,15 +88,6 @@ impl WalkState<'_> {
         let mut current = PathBuf::new();
         let components = relative.components().collect::<Vec<_>>();
         if components.is_empty() {
-            let metadata = fs::symlink_metadata(self.root).map_err(|source| Error::Io {
-                path: self.root.to_path_buf(),
-                source,
-            })?;
-            if metadata.file_type().is_symlink() {
-                return Err(Error::SymlinkRoot {
-                    path: PathBuf::from("."),
-                });
-            }
             return self.visit(Path::new("."), 0);
         }
 
@@ -113,7 +107,7 @@ impl WalkState<'_> {
                 return Err(Error::SymlinkRoot { path: current });
             }
             if index + 1 == components.len() {
-                return self.visit(&current, 0);
+                return self.visit(&current, components.len());
             }
             if !metadata.is_dir() {
                 return Ok(());
@@ -176,6 +170,9 @@ impl WalkState<'_> {
     }
 
     fn read_source(&mut self, relative: &Path, absolute: &Path) -> Result<(), Error> {
+        let path = relative.to_str().ok_or_else(|| Error::InvalidRelativePath {
+            path: relative.to_path_buf(),
+        })?;
         let mut file = File::open(absolute).map_err(|source| Error::Io {
             path: absolute.to_path_buf(),
             source,
@@ -200,9 +197,6 @@ impl WalkState<'_> {
             path: relative.to_path_buf(),
         })?;
         self.total_bytes += source.len();
-        let path = relative.to_str().ok_or_else(|| Error::InvalidRelativePath {
-            path: relative.to_path_buf(),
-        })?;
         self.entries.push(Entry {
             path: path.replace('\\', "/"),
             source,

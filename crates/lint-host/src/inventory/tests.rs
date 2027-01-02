@@ -73,6 +73,8 @@ fn refuses_symlink_roots_and_skips_symlink_entries() {
     fs::write(outside.path().join("secret.rs"), "struct Secret;\n").unwrap();
     symlink(outside.path(), directory.path().join("src/linked")).unwrap();
     symlink(outside.path(), directory.path().join("linked-root")).unwrap();
+    fs::create_dir_all(directory.path().join("outer")).unwrap();
+    symlink(outside.path(), directory.path().join("outer/linked")).unwrap();
 
     let entries = collect(directory.path(), &[PathBuf::from("src")], &[]).unwrap();
     assert!(entries.is_empty());
@@ -80,10 +82,14 @@ fn refuses_symlink_roots_and_skips_symlink_entries() {
         collect(directory.path(), &[PathBuf::from("linked-root")], &[]),
         Err(Error::SymlinkRoot { .. })
     ));
+    assert!(matches!(
+        collect(directory.path(), &[PathBuf::from("outer/linked")], &[]),
+        Err(Error::SymlinkRoot { .. })
+    ));
 }
 
 #[test]
-fn allows_dot_as_a_root_and_propagates_read_errors() {
+fn allows_dot_as_a_root() {
     let directory = tempfile::tempdir().unwrap();
     fs::write(directory.path().join("main.rs"), "fn main() {}\n").unwrap();
     let entries = collect(directory.path(), &[PathBuf::from(".")], &[]).unwrap();
