@@ -102,6 +102,68 @@ fn ignores_non_fallback_methods_and_non_call_values() {
 }
 
 #[test]
+fn recognizes_standard_map_indexing_and_keeps_other_indices_out() -> Result<(), &'static str> {
+    let source = SourceFile::parse(
+        r#"
+        use std::collections::{BTreeMap, HashMap};
+        fn cases(option: Option<u8>, hash: HashMap<u8, u8>, tree: BTreeMap<u8, u8>, values: Vec<u8>) {
+            option.unwrap_or(hash[&1]);
+            option.unwrap_or(tree[&2]);
+            option.unwrap_or(values[0]);
+            option.unwrap_or([3, 4][0]);
+            option.unwrap_or_else(|| hash[&2]);
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let calls = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .collect::<Vec<_>>();
+    let direct = calls
+        .iter()
+        .filter_map(|call| super::Site::lower(call))
+        .collect::<Vec<_>>();
+    assert_eq!(direct.len(), 2);
+    assert!(direct.iter().all(|site| {
+        let asks = site.questions();
+        asks.get(1).is_some_and(|ask| ask.want == Want::Type)
+    }));
+    let first_call = calls.first().ok_or("direct call missing")?;
+    assert_eq!(super::nested_edit(first_call).as_deref(), Some("unwrap_or_else(|| hash[&1])"));
+
+    let site = direct.first().ok_or("map index site missing")?;
+    let asks = site.questions();
+    let map_facts: Facts = asks
+        .into_iter()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                Want::Definition => Answer::Definition(Definition::Method {
+                    owner: Owner::Inherent {
+                        origin: Origin::Builtin,
+                        path: "option::Option".to_owned(),
+                    },
+                    name: "unwrap_or".to_owned(),
+                }),
+                Want::Type => Answer::Type(whippy_evidence::Type::Adt {
+                    origin: Origin::Builtin,
+                    path: "collections::hash::map::HashMap".to_owned(),
+                    arguments: Vec::new(),
+                }),
+                Want::StandardDefaultFallback => Answer::Holds(false),
+                _ => Answer::Unavailable(Reason::Unresolved),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(site.check(&map_facts).is_some());
+    Ok(())
+}
+
+#[test]
 fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str> {
     let source = SourceFile::parse(
         "fn cases(option: Option<u8>) { option.unwrap_or(build()); }",
