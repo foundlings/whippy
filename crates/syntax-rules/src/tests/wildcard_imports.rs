@@ -160,3 +160,27 @@ fn leaves_ambiguous_function_local_glob_members_unreported() {
     let imports = imports(source);
     assert!(imports.check(&resolved(&imports), |_| true).is_empty());
 }
+
+#[test]
+fn reexport_edits_require_all_referenced_members() {
+    let group = imports(
+        "mod api { pub use self::inner::*; mod inner { pub fn run() {} pub struct Tag; } } fn test() { use crate::api::*; run(); let _ = Tag; run(); }",
+    );
+    let facts = resolved(&group);
+    let sites = group.check(&facts, |_| true);
+    assert_eq!(sites.len(), 1);
+    assert_eq!(
+        sites.first().and_then(|s| group.local_edit(s.range)),
+        Some("crate::api::{run, Tag}")
+    );
+    let partial = group
+        .asks()
+        .take(1)
+        .map(|(_, ask)| Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: Answer::Holds(true),
+        })
+        .collect();
+    assert!(group.check(&partial, |_| true).is_empty());
+}
