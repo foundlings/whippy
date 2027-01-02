@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,129 | 0 | 362 | 0 | 0 |
+| 10,131 | 0 | 360 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -553,7 +553,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_as_ref_deref` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::option_env_unwrap` | yes | 3 | 0 | 4 | 0 | 0 |
 | `clippy::option_filter_map` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::option_if_let_else` | yes | 18 | 0 | 11 | 0 | 0 |
+| `clippy::option_if_let_else` | yes | 20 | 0 | 9 | 0 | 0 |
 | `clippy::option_map_or_none` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |

@@ -39,7 +39,9 @@ def exercise(folder, root, options="", *, incomplete=False):
             fresh = subprocess.run(args, capture_output=True, timeout=180, env=env)
             assert report == json.loads(fresh.stdout), report["diagnostics"]
             assert not (root / "target").exists()
-            assert (report["outcome"] == "incomplete") == incomplete, report["diagnostics"]
+            outcome = "incomplete" if incomplete or not expected else "findings"
+            assert report["outcome"] == outcome, (options, report["outcome"], report["configuration_gaps"])
+            assert [g["kind"] for g in report["configuration_gaps"] if g["kind"] != "native_lint"] == ["declared_features"]
             gaps = [g for g in report["configuration_gaps"] if g["kind"] == "native_lint"]
             assert len(gaps) == (2 if incomplete else 0), gaps
             for name in NAMES:
@@ -56,7 +58,9 @@ def exercise(folder, root, options="", *, incomplete=False):
             print(options or "success", counts, flush=True)
         try:
             if options:
-                scan([("a", "x")])
+                counts = {"missing": (5, 0), "version": (5, 0), "decline": (11, 6),
+                          "cancel": (7, 4), "no_fallback": (11, 6), "invalid": (9, 6)}
+                scan([("a", "x")], *counts[options])
                 return
             scan([("a", "x")], 9, 6)
             scan([("a", "x")], 0, 6)

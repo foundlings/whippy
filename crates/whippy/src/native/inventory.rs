@@ -22,6 +22,9 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 continue;
             };
+            if rule.workspace().is_some() {
+                continue;
+            }
             if rule.auxiliary.is_some() && !self.tables.active.contains_key(&index) {
                 continue;
             }

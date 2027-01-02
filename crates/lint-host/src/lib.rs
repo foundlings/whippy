@@ -30,7 +30,9 @@ const MAX_SELECTORS: usize = 64;
 const SYNTAX: u64 = 4;
 const AUXILIARY: u64 = 8;
 const UNIT: u64 = 16;
-const HOST_CAPABILITIES: u64 = 3 | SYNTAX | UNIT | if cfg!(unix) { AUXILIARY } else { 0 };
+const WORKSPACE: u64 = 32;
+const HOST_CAPABILITIES: u64 =
+    3 | SYNTAX | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -79,6 +81,48 @@ pub enum Level {
     Forbid,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Workspace {
+    Full,
+    Join(std::num::NonZeroU32),
+}
+
+fn workspace_contract(
+    scope: Scope,
+    descriptor: u64,
+    contract: u64,
+    inputs: &[String],
+) -> Result<Option<Workspace>, Error> {
+    if (descriptor | contract) & WORKSPACE == 0 {
+        return Ok(None);
+    }
+    if scope != Scope::Workspace
+        || [descriptor, contract]
+            .iter()
+            .any(|bits| bits & (WORKSPACE | 2) != (WORKSPACE | 2))
+    {
+        return Err(Error::InconsistentContract);
+    }
+    if !inputs.iter().any(|s| s == "sources") {
+        return Err(Error::InconsistentContract);
+    }
+    if inputs.len() == 1 {
+        return Ok(Some(Workspace::Full));
+    }
+    let version = inputs
+        .iter()
+        .find_map(|s| s.strip_prefix("facts.v"))
+        .ok_or(Error::InconsistentContract)?;
+    if inputs.len() != 2 || version.starts_with('0') {
+        return Err(Error::InconsistentContract);
+    }
+    Ok(Some(Workspace::Join(
+        version
+            .parse()
+            .map_err(|_cause| Error::InconsistentContract)?,
+    )))
+}
+
 pub struct Rule {
     pub id: String,
     pub level: Level,
@@ -94,6 +138,7 @@ pub struct Rule {
     library: Arc<LoadedLibrary>,
     syntax: Option<SyntaxEntry>,
     unit: bool,
+    workspace: Option<Workspace>,
 }
 
 impl Rule {
@@ -120,6 +165,23 @@ impl Rule {
     ) -> Result<Vec<Finding>, Error> {
         if !self.unit || scope != self.scope || !matches!(scope, Scope::Crate | Scope::Manifest) {
             return Err(Error::UnsupportedScope { scope });
+        }
+        self.scan_input(path, source, facts, None)
+    }
+
+    #[must_use]
+    pub fn workspace(&self) -> Option<Workspace> {
+        self.workspace
+    }
+
+    pub fn scan_workspace(
+        &self,
+        path: &str,
+        source: &str,
+        facts: &str,
+    ) -> Result<Vec<Finding>, Error> {
+        if self.workspace.is_none() || self.scope != Scope::Workspace {
+            return Err(Error::UnsupportedScope { scope: self.scope });
         }
         self.scan_input(path, source, facts, None)
     }
@@ -454,7 +516,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         let mut descriptors = Vec::with_capacity(raw_descriptors.len());
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
-                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY | UNIT) != 0 {
+                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY | UNIT | WORKSPACE) != 0
+                {
                     return Err(Error::InconsistentContract);
                 }
                 descriptors.push((
@@ -466,6 +529,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                     vec!["path".to_owned(), "source".to_owned()],
                     Vec::new(),
                     false,
+                    None,
                 ));
                 continue;
             }
@@ -492,6 +556,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             let syntax = required & SYNTAX != 0;
             let auxiliary = required & AUXILIARY != 0;
             let unit = required & UNIT != 0;
+            let workspace =
+                workspace_contract(contract.scope, required, contract.required, &inputs)?;
             if auxiliary != (contract.required & AUXILIARY != 0)
                 || auxiliary != inputs.iter().any(|input| input == "auxiliary")
                 || syntax != (contract.required & SYNTAX != 0)
@@ -520,6 +586,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 inputs,
                 groups,
                 unit,
+                workspace,
             ));
         }
         for selected_rule in item.rules {
@@ -530,7 +597,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             let metadata = descriptors
                 .iter()
                 .find_map(
-                    |(index, id, scope, baseline, schema, inputs, groups, unit)| {
+                    |(index, id, scope, baseline, schema, inputs, groups, unit, workspace)| {
                         (id == &selected_rule.id).then_some((
                             *index,
                             *scope,
@@ -539,6 +606,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                             inputs.clone(),
                             groups.clone(),
                             *unit,
+                            *workspace,
                         ))
                     },
                 )
@@ -550,10 +618,13 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 "forbid" => Level::Forbid,
                 _ => return Err(Error::Manifest("unknown lint level".into())),
             };
+            if metadata.7.is_some() && selected_rule.inventory.is_none() {
+                return Err(Error::InconsistentContract);
+            }
             if selected_rule.inventory.as_ref().is_some_and(|selection| {
                 !cfg!(unix)
                     || selection.roots.is_empty()
-                    || !metadata.4.iter().any(|input| input == "syntax")
+                    || (metadata.7.is_none() && !metadata.4.iter().any(|input| input == "syntax"))
             }) {
                 return Err(Error::InconsistentContract);
             }
@@ -580,6 +651,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                     None
                 },
                 unit: metadata.6,
+                workspace: metadata.7,
                 inputs: metadata.4,
                 groups: metadata.5,
                 options: selected_rule.options,
@@ -767,5 +839,52 @@ mod unit_contract_tests {
             18,
             &["graph", "source"],
         ));
+    }
+}
+
+#[cfg(test)]
+mod workspace_contract_tests {
+    use super::{workspace_contract, Scope, Workspace, WORKSPACE};
+
+    #[test]
+    fn workspace_requires_explicit_matching_capabilities_and_a_positive_version() {
+        let bits = 2 | WORKSPACE;
+        let full = ["sources".to_owned()];
+        let join = ["facts.v2".to_owned(), "sources".to_owned()];
+        assert!(matches!(
+            workspace_contract(Scope::Workspace, bits, bits, &full),
+            Ok(Some(Workspace::Full))
+        ));
+        assert!(
+            matches!(workspace_contract(Scope::Workspace,bits,bits,&join),Ok(Some(Workspace::Join(v))) if v.get()==2)
+        );
+        assert!(matches!(
+            workspace_contract(Scope::Workspace, 2, 2, &full),
+            Ok(None)
+        ));
+        for (scope, left, right) in [
+            (Scope::File, bits, bits),
+            (Scope::Workspace, 2, bits),
+            (Scope::Workspace, bits, 2),
+            (Scope::Workspace, WORKSPACE, bits),
+        ] {
+            assert!(workspace_contract(scope, left, right, &full).is_err());
+        }
+        for bad in [
+            "facts.v0",
+            "facts.v01",
+            "facts.v",
+            "facts.v4294967296",
+            "syntax",
+            "unknown",
+        ] {
+            assert!(workspace_contract(
+                Scope::Workspace,
+                bits,
+                bits,
+                &["sources".to_owned(), bad.to_owned()]
+            )
+            .is_err());
+        }
     }
 }

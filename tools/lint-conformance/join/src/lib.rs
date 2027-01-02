@@ -41,7 +41,7 @@ fn contract(index: u32) -> Contract {
     }
 }
 
-fn payload(message: Value) -> Finding {
+fn payload(message: &Value) -> Finding {
     Finding {
         start: 0,
         end: 0,
@@ -60,7 +60,7 @@ fn extract(source: &str) -> String {
         .to_owned()
 }
 
-fn evaluate(records: BTreeMap<&str, String>) -> Vec<Finding> {
+fn evaluate(records: &BTreeMap<&str, String>) -> Vec<Finding> {
     let defined: BTreeSet<_> = records
         .values()
         .filter_map(|r| r.strip_prefix("def "))
@@ -73,14 +73,15 @@ fn evaluate(records: BTreeMap<&str, String>) -> Vec<Finding> {
                 return None;
             }
             Some(payload(
-                json!({"path":path,"start":0,"end":2,"message":format!("missing {name}")}),
+                &json!({"path":path,"start":0u32,"end":2u32,"message":format!("missing {name}")}),
             ))
         })
         .collect()
 }
 
 fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
-    let input: Value = serde_json::from_str(request.facts.as_str()).map_err(|_| Status::Invalid)?;
+    let input: Value =
+        serde_json::from_str(request.facts.as_str()).map_err(|_cause| Status::Invalid)?;
     let action = input
         .get("action")
         .and_then(Value::as_str)
@@ -89,7 +90,7 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
     match action {
         "extract" => {
             if options == "cancel" && request.path.as_str().ends_with("z.rs") {
-                return Err(Status::Busy);
+                return Ok(vec![payload(&json!({"status":"cancelled"}))]);
             }
             if options == "missing" {
                 return Ok(Vec::new());
@@ -100,7 +101,9 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
                 request.rule
             };
             let data = extract(request.source.as_str()).into_bytes();
-            Ok(vec![payload(json!({"version":version,"data":data}))])
+            Ok(vec![payload(
+                &json!({"status":"ready","version":version,"data":data}),
+            )])
         },
         "full" => {
             if options == "no_fallback" {
@@ -119,7 +122,7 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
                     ))
                 })
                 .collect::<Result<_, Status>>()?;
-            Ok(evaluate(records))
+            Ok(evaluate(&records))
         },
         "join" => {
             if matches!(options, "decline" | "no_fallback") {
@@ -127,8 +130,12 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
             }
             if options == "invalid" {
                 return Ok(vec![
-                    payload(json!({"path":"src/a.rs","start":0,"end":2,"message":"partial"})),
-                    payload(json!({"path":"../outside.rs","start":0,"end":2,"message":"invalid"})),
+                    payload(
+                        &json!({"path":"src/a.rs","start":0u32,"end":2u32,"message":"partial"}),
+                    ),
+                    payload(
+                        &json!({"path":"../outside.rs","start":0u32,"end":2u32,"message":"invalid"}),
+                    ),
                 ]);
             }
             if input.get("version").and_then(Value::as_u64) != Some(u64::from(request.rule)) {
@@ -136,15 +143,15 @@ fn scan(request: Request<'_>) -> Result<Vec<Finding>, Status> {
             }
             let facts: BTreeMap<String, Vec<u8>> =
                 serde_json::from_value(input.get("facts").ok_or(Status::Invalid)?.clone())
-                    .map_err(|_| Status::Invalid)?;
+                    .map_err(|_cause| Status::Invalid)?;
             let records = facts
                 .iter()
                 .map(|(path, bytes)| {
-                    let value = std::str::from_utf8(bytes).map_err(|_| Status::Invalid)?;
+                    let value = std::str::from_utf8(bytes).map_err(|_cause| Status::Invalid)?;
                     Ok((path.as_str(), value.to_owned()))
                 })
                 .collect::<Result<_, Status>>()?;
-            Ok(evaluate(records))
+            Ok(evaluate(&records))
         },
         _ => Err(Status::Unsupported),
     }

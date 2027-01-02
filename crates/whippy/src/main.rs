@@ -297,6 +297,13 @@ fn scan(
         &mut diagnostics,
     );
     #[cfg(unix)]
+    native.workspace(
+        &workspace.root,
+        comparison.is_some(),
+        &mut policies.gaps,
+        &mut diagnostics,
+    );
+    #[cfg(unix)]
     native.inventory(
         &workspace.root,
         session,
