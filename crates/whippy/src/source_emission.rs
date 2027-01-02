@@ -2795,6 +2795,39 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.collect_push {
+                if item.includes(site.range)
+                    && let Some((candidate, edits)) =
+                        site.check(facts, item.profile == crate::profile::Profile::Clippy)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(&edits),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.borrowed_temporary {
+                if item.includes(site.range)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

@@ -347,6 +347,10 @@ pub enum Want {
     ForwardFormat,
     /// Check every expanded use of a forwarded vec invocation.
     ForwardVec,
+    /// Standard ordered collection followed by pushes and iteration.
+    CollectPush,
+    /// Standard owned conversion on a borrowed temporary.
+    BorrowedTemporary,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

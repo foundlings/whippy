@@ -125,6 +125,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::AsyncDebugMut
                 | Want::ForwardFormat
                 | Want::ForwardVec
+                | Want::CollectPush
+                | Want::BorrowedTemporary
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

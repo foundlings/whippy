@@ -1261,7 +1261,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_clone",
         status: Status::Partial {
-            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent String locals. General control flow, field moves, custom types and expansions remain incomplete",
+            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent String locals. Also removes selected owned conversions on borrowed standard temporaries and arrays. General control flow, field moves, custom types and expansions remain incomplete",
         },
     },
     Lint {
@@ -2941,7 +2941,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_collect",
         status: Status::Partial {
-            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Nonadjacent uses, other generic obligations, custom collections, expansions and other fixes remain unchecked",
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Adjacent pushes and extends before iteration include review edits. Native mode reverses successive front pushes to preserve order. Clippy mode retains the pinned suggestion in source order. Nonadjacent uses, other generic obligations, custom collections, expansions and other fixes remain unchecked",
         },
     },
     Lint {

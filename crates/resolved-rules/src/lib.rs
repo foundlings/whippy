@@ -243,6 +243,8 @@ pub mod transmute_undefined_repr;
 pub mod macro_precision;
 pub mod str_clone_into;
 pub mod async_debug_mut;
+pub mod collect_push;
+pub mod borrowed_temporary;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

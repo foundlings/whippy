@@ -335,6 +335,8 @@ pub fn answer(
         Want::ForwardVec => {
             crate::forwarded::of(sema, source, ask.span, "vec", crate::forward_vec::accepts)
         },
+        Want::CollectPush => crate::collect_push::of(sema, source, ask.span),
+        Want::BorrowedTemporary => crate::borrowed_temporary::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

@@ -150,6 +150,8 @@ mod async_debug_mut;
 mod forward_format;
 mod forward_vec;
 mod forwarded;
+mod collect_push;
+mod borrowed_temporary;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
