@@ -147,6 +147,8 @@
 - [x] #1507, PR #1509, Qew `0479yuvcv`. Check intervals in logical chains.
 - [x] #1510, PR #1512, Qew `0479zuwgc`. Simplify negated boolean pairs.
 - [x] #1511, PR #1513, Qew `0479zv40s`. Check borrowed iteration on local containers.
+- [x] #1514, PR #1516, Qew `047a12kdt`. Resolve private ancestor glob imports.
+- [x] #1515, PR #1517, Qew `047a12sb5`. Check extended floating remainder.
 
 ## Result branches and floating-point expressions
 

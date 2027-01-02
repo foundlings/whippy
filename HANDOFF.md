@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Ancestor imports and extended remainders
+
+PRs #1516 and #1517 add twelve indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,978 matches, 460 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-ancestor-globs.py` checks ancestor import edits.
+- `python3 scripts/check-wide-remainder.py` checks f16 and f128 remainder operations.
+
+General reexports, grouped imports and extended floating constant evaluation remain outside the verified coverage.
+
 ### Negated predicates and borrowed iteration
 
 PRs #1512 and #1513 add five indexed matches.

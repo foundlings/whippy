@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,966 | 0 | 472 | 0 | 0 |
+| 9,978 | 0 | 460 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -475,7 +475,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mixed_read_write_in_expression` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::module_inception` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::module_name_repetitions` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::modulo_arithmetic` | yes | 44 | 0 | 6 | 0 | 0 |
+| `clippy::modulo_arithmetic` | yes | 50 | 0 | 0 | 0 | 0 |
 | `clippy::modulo_one` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multi_assignments` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_bound_locations` | yes | 6 | 0 | 0 | 0 | 0 |
@@ -830,7 +830,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::while_let_loop` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::while_let_on_iterator` | yes | 32 | 0 | 2 | 0 | 0 |
 | `clippy::wildcard_enum_match_arm` | yes | 7 | 0 | 1 | 0 | 0 |
-| `clippy::wildcard_imports` | yes | 5 | 0 | 17 | 0 | 0 |
+| `clippy::wildcard_imports` | yes | 11 | 0 | 11 | 0 | 0 |
 | `clippy::wildcard_in_or_patterns` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::write_literal` | yes | 32 | 0 | 0 | 0 | 0 |
 | `clippy::write_with_newline` | yes | 9 | 0 | 0 | 0 | 0 |
