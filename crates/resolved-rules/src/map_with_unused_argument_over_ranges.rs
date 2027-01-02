@@ -65,17 +65,18 @@ pub fn lower(
         return None;
     }
     let parameter = closure.param_list()?.params().next()?;
-    let ast::Pat::IdentPat(binding) = parameter.pat()? else {
-        return None;
-    };
-    if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some() {
-        return None;
-    }
-    let name = binding.name()?.text().to_string();
-    if name == "_" || contains_identifier(&closure.body()?.syntax().text().to_string(), &name) {
-        return None;
-    }
     let body = ungroup(closure.body()?)?;
+    let name = match parameter.pat()? {
+        ast::Pat::WildcardPat(_) => None,
+        ast::Pat::IdentPat(binding)
+            if binding.mut_token().is_none()
+                && binding.ref_token().is_none()
+                && binding.pat().is_none() => Some(binding.name()?.text().to_string()),
+        _ => return None,
+    };
+    if name.as_ref().is_some_and(|name| contains_identifier(&body.syntax().text().to_string(), name)) {
+        return None;
+    }
     if !matches!(body, ast::Expr::Literal(_)) && !supports_repeat_with() {
         return None;
     }

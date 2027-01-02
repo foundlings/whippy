@@ -18,6 +18,6 @@ fn keeps_literal_controls_and_reports_dynamic_upper_bounds_with_three_edits() {
         .iter()
         .filter_map(|call| super::lower(call, || true))
         .collect();
-    assert_eq!(findings.len(), 4);
-    assert!(findings.iter().all(|(_, edits)| edits.len() == 3));
+    assert_eq!(findings.len(), 5);
+    assert_eq!(findings.iter().filter(|(_, edits)| edits.len() == 3).count(), 4);
 }
