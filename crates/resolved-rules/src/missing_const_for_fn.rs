@@ -27,7 +27,10 @@ impl Site {
             .ancestors()
             .any(|item| ast::Impl::can_cast(item.kind()));
         let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
-        let minimum = if array_identity {
+        let integer_mut_update = !in_impl && integer_mut_update(&function);
+        let minimum = if integer_mut_update {
+            (1, 83)
+        } else if array_identity {
             (1, 51)
         } else if in_impl {
             crate::const_record::minimum(&function)?
@@ -107,6 +110,37 @@ impl Site {
                     return None;
                 }
             },
+            (Some(ast::Stmt::ExprStmt(statement)), None)
+                if integer_mut_update && parameter.is_some() =>
+            {
+                let assignment = ast::BinExpr::cast(statement.expr()?.syntax().clone())?;
+                let ast::BinaryOp::Assignment {
+                    op: Some(ast::ArithOp::Add | ast::ArithOp::Sub),
+                } = assignment.op_kind()?
+                else {
+                    return None;
+                };
+                let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
+                    return None;
+                };
+                if dereference.op_kind()? != ast::UnaryOp::Deref {
+                    return None;
+                }
+                let ast::Expr::PathExpr(path) = dereference.expr()? else {
+                    return None;
+                };
+                let target = path.path()?.as_single_name_ref()?;
+                let parameter_name = parameter?
+                    .pat()
+                    .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
+                    .name()?;
+                if target.text() != parameter_name.text()
+                    || !matches!(assignment.rhs()?, ast::Expr::Literal(literal)
+                        if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)))
+                {
+                    return None;
+                }
+            },
             (None, Some(ast::Expr::PathExpr(path))) if parameter.is_some() => {
                 let parameter_name = parameter?
                     .pat()
@@ -176,6 +210,40 @@ impl Site {
             message: "this could be a `const fn`",
         }
     }
+}
+
+fn integer_mut_update(function: &ast::Fn) -> bool {
+    let Some(parameter) = function.param_list().and_then(|inputs| {
+        let mut parameters = inputs.params();
+        let parameter = parameters.next()?;
+        parameters.next().is_none().then_some(parameter)
+    }) else {
+        return false;
+    };
+    let Some(ast::Type::RefType(reference)) = parameter.ty() else {
+        return false;
+    };
+    if reference.mut_token().is_none() {
+        return false;
+    }
+    let Some(ast::Type::PathType(path_type)) = reference.ty() else {
+        return false;
+    };
+    let Some(path) = path_type.path() else {
+        return false;
+    };
+    if path.qualifier().is_some() {
+        return false;
+    }
+    let Some(segment) = path.segment() else {
+        return false;
+    };
+    segment.generic_arg_list().is_none()
+        && matches!(
+            segment.name_ref().as_ref().map(|name| name.text()),
+            Some("i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+                | "u8" | "u16" | "u32" | "u64" | "u128" | "usize")
+        )
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
