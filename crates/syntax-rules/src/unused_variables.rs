@@ -158,7 +158,7 @@ impl Parameter {
 #[must_use]
 pub fn locals(
     node: &SyntaxNode,
-    function_cache: &mut BTreeMap<TextRange, BTreeSet<String>>,
+    function_cache: &mut BTreeMap<(ra_ap_syntax::TextSize, ra_ap_syntax::TextSize), BTreeSet<String>>,
 ) -> Vec<TextRange> {
     let Some(function) = ast::Fn::cast(node.clone()) else {
         return Vec::new();
@@ -187,20 +187,22 @@ pub fn locals(
     let Some(parent) = node.parent() else {
         return Vec::new();
     };
-    let functions = function_cache.entry(parent.text_range()).or_insert_with(|| {
-        parent
-            .children()
-            .filter_map(ast::Fn::cast)
-            .filter_map(|defined| {
-                let name = defined.name()?.text().to_string();
-                let ast::Type::PathType(return_type) = defined.ret_type()?.ty()? else {
-                    return None;
-                };
-                let path = return_type.path()?;
-                (path.as_single_name_ref()?.text() == "u8").then_some(name)
-            })
-            .collect()
-    });
+    let functions = function_cache
+        .entry((parent.text_range().start(), parent.text_range().end()))
+        .or_insert_with(|| {
+            parent
+                .children()
+                .filter_map(ast::Fn::cast)
+                .filter_map(|defined| {
+                    let name = defined.name()?.text().to_string();
+                    let ast::Type::PathType(return_type) = defined.ret_type()?.ty()? else {
+                        return None;
+                    };
+                    let path = return_type.path()?;
+                    (path.as_single_name_ref()?.text() == "u8").then_some(name)
+                })
+                .collect()
+        });
     let shadowed_functions = node
         .descendants()
         .filter_map(ast::IdentPat::cast)

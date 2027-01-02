@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasName;
 use super::Parameter;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
@@ -153,12 +154,12 @@ fn local_scan_collects_unused_bindings_from_local_free_function_calls()
 }
 
 #[test]
-fn local_scan_rejects_non_free_or_non_u8_calls()
--> Result<(), Box<dyn std::error::Error>> {
+fn local_scan_rejects_non_free_or_non_u8_calls() -> Result<(), Box<dyn std::error::Error>> {
     use super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
     for source in [
+        "fn byte() -> u8 { 7 } fn f() { fn byte() -> u16 { 9 } let unused = byte(); }",
         "fn byte() -> u16 { 7 } fn f() { let unused = byte(); }",
         "struct Byte; impl Byte { fn byte(&self) -> u8 { 7 } } fn f(value: Byte) { let unused = value.byte(); }",
         "mod nested { fn byte() -> u8 { 7 } } fn f() { let unused = nested::byte(); }",
