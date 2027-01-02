@@ -2,7 +2,23 @@
 
 ## Current checkpoint
 
-### Loop consumers and integer aliases
+### Returned breaks and discarded collection operations
+
+`python3 scripts/scan_ui.py --check` records 10,160 matches and 331 misses.
+The six gains came with no losses, indexed extras, level differences or failed
+scans. The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1685. `python3 scripts/check-break-return.py` checks returned loops and
+  labeled blocks, exact edits and redirecting a break to a discarded loop.
+  `python3 scripts/check-return-and-then.py` now checks all 17 pinned sites
+  including lines 142, 147 and 152. Complex closure edits remain open.
+- #1686. `python3 scripts/check-discarded-read.py` checks discarded is_empty,
+  reverse followed by a unit clear and discarded Option insert. The replay
+  gained collection_is_never_read.rs lines 96, 156 and 223. The write-only
+  comparison also requires reverse and push on literal vectors. Captured
+  writes and general data flow remain open.
+
+### Earlier loop consumers and integer aliases
 
 `python3 scripts/scan_ui.py --check` records 10,154 matches and 337 misses.
 There were no lost matches, indexed extras, severity differences or failed
@@ -17,8 +33,6 @@ scans. The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
   arguments and BITS edits preserving the written name. A local alias of
   u32 to bool stays quiet. The replay gained manual_bits.rs line 68.
   Cast and method contexts still lack edits.
-- Next reviewed scopes are #1685 for returned break values and #1686 for
-  discarded collection queries and writes.
 
 ### Earlier last-use moves and clone assignments
 

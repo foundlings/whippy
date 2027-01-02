@@ -888,7 +888,7 @@ impl File {
                             }
                             if let Some(mut site) = whippy_resolved_rules::return_and_then::Site::lower(node) {
                                 if let Some(edit) = site.take_break_replacement() {
-                                    expression_edits.insert((whippy_resolved_rules::return_and_then::LINT.name, site.range), edit);
+                                    fallback_edits.push(((whippy_resolved_rules::return_and_then::LINT.name, site.range), edit));
                                 }
                                 return_and_then.push(site);
                             }
