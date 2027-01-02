@@ -155,3 +155,41 @@ limits are 100,000 directory entries, depth 64, 4 MiB per file and 64 MiB
 of source in total. Use narrow roots for large trees. To check mutations
 and reuse, run `python3 scripts/check-inventory.py` with the same binaries
 as the syntax controls.
+
+## Declared file and directory inputs
+
+On Unix, a trusted manifest can give a file rule read-only data from
+workspace-relative paths. Set bit 8 alongside the contract bit 2 in
+both descriptors and contracts. List `source,auxiliary` among the
+inputs. The host requires an explicit selection for each such rule.
+
+```json
+{
+  "id": "fixture_aux::policy",
+  "level": "warn",
+  "auxiliary": {"files": ["policy.txt"], "directories": ["rules"]}
+}
+```
+
+Read `facts.auxiliary.files` as a map from declared paths to UTF-8 text.
+Each entry in `facts.auxiliary.directories` contains sorted direct names
+only. Membership includes symlink names without following their targets.
+The host rejects symlinks along declared paths, parent traversal, missing
+inputs, duplicates and invalid UTF-8. An unavailable snapshot makes the
+scan incomplete. A rule that cannot find required data must return
+`Status::Invalid`. Native code remains trusted and runs in-process.
+The declarations constrain what the host supplies and tracks for caching.
+They cannot sandbox a library that performs its own I/O.
+
+Each scan rereads distinct selections. The host shares encoded tables by
+content and includes that identity only in dependent verdict keys.
+The limits are 64 components per path, 100,000 declarations and 100,000
+direct names per selection, 4 MiB per file and 64 MiB of file contents
+per selection. The host retains at most 128 encoded tables totaling
+16 MiB, and limits the complete facts buffer to 16 MiB per invocation.
+The optional metrics file reports newly encoded tables as
+`auxiliary_tables` when this feature is selected.
+
+Run `python3 scripts/check-native-auxiliary.py` with the release CLI
+and debug `whippy-fixture-auxiliary` library. It compares fresh and
+served reports, callback counts, unavailable inputs and recovery.

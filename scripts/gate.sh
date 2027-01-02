@@ -59,9 +59,10 @@ nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-u
 rust_checks --test --workspace
 nice -n 15 python3 scripts/check-lint-abi.py
 nice -n 15 python3 scripts/check-native-contract.py
-nice -n 15 cargo build --locked --offline -p whippy-fixture-other -p whippy-fixture-syntax
+nice -n 15 cargo build --locked --offline -p whippy-fixture-other -p whippy-fixture-syntax -p whippy-fixture-auxiliary
 nice -n 15 python3 scripts/check-native-lints.py
 nice -n 15 python3 scripts/check-native-syntax.py
+nice -n 15 python3 scripts/check-native-auxiliary.py
 case "$(uname -s)" in
     Darwin|Linux) nice -n 15 python3 scripts/check-inventory.py ;;
 esac
@@ -217,6 +218,7 @@ nice -n 15 python3 scripts/check-primitive-sort.py
 nice -n 15 python3 scripts/check-matching.py
 nice -n 15 python3 scripts/check-naming.py
 nice -n 15 python3 scripts/check-result-wraps.py
+nice -n 15 python3 scripts/check-wrap-exits.py
 nice -n 15 python3 scripts/check-operators.py
 nice -n 15 python3 scripts/check-options.py
 nice -n 15 python3 scripts/check-ownership.py

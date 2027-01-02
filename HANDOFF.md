@@ -2,7 +2,25 @@
 
 ## Current checkpoint
 
-### Source inventory and Result matches
+### Declared plugin inputs and early returns
+
+`python3 scripts/scan_ui.py --check` records 10,127 matches, 364 misses,
+zero extras, wrong levels or failed inputs. The full replay retained all
+10,123 previous matches and added unnecessary_wraps.rs lines 7, 22,
+113 and 128. The new controls match signature ranges and levels.
+Whippy omits eight Clippy suggestion groups across four functions.
+
+- #1619. Build the debug `whippy-fixture-auxiliary` library and run
+  `python3 scripts/check-native-auxiliary.py`. This Unix-only fixture checks
+  missing and unreadable inputs, membership edits and content restoration.
+  See docs/lint-abi.md for the manifest and cache limits.
+- #1646. Run `python3 scripts/check-wrap-exits.py` and
+  `python3 scripts/check-result-wraps.py` with the release scanner.
+- Open gaps include unused locals (#1648) and stale indexing expectations
+  (#1647). A policy against all map indexing goes beyond the pinned
+  indexing_slicing check on a HashMap with a string key.
+
+### Previous checkpoint · Source inventory and Result matches
 
 `python3 scripts/scan_ui.py --check` records 10,123 matches, 368 misses,
 zero extras, wrong levels or failures. The full replay retained 10,119

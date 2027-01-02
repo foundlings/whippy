@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{self, Read};
+use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
@@ -46,6 +47,11 @@ pub enum Error {
 
 /// Read bounded UTF-8 files and direct directory memberships under a held root.
 pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<Table, Error> {
+    if files.is_empty() && directories.is_empty() {
+        return Err(Error::LimitExceeded {
+            limit: "minimum declaration count",
+        });
+    }
     if files.len().saturating_add(directories.len()) > MAX_DECLARATIONS {
         return Err(Error::LimitExceeded {
             limit: "configured paths",
@@ -57,7 +63,8 @@ pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<T
             OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::DIRECTORY,
             Mode::empty(),
         )
-        .map_err(inventory::errno_at(root))?,
+        .map_err(inventory::errno_at(root))
+        .map_err(map_inventory_error)?,
     );
     let mut declared = BTreeSet::new();
     let mut file_table = BTreeMap::new();
@@ -76,9 +83,11 @@ pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<T
         let remaining = MAX_TOTAL_BYTES.saturating_sub(total_bytes);
         let read_limit = MAX_FILE_BYTES.min(remaining).saturating_add(1);
         let mut bytes = Vec::new();
-        file.take(u64::try_from(read_limit).map_err(|_cause| Error::LimitExceeded {
-            limit: "file bytes",
-        })?)
+        file.take(
+            u64::try_from(read_limit).map_err(|_cause| Error::LimitExceeded {
+                limit: "file bytes",
+            })?,
+        )
         .read_to_end(&mut bytes)
         .map_err(io_at(path))?;
         if bytes.len() > MAX_FILE_BYTES {
@@ -91,9 +100,8 @@ pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<T
                 limit: "total file bytes",
             });
         }
-        let source = String::from_utf8(bytes).map_err(|_cause| Error::InvalidUtf8 {
-            path: path.clone(),
-        })?;
+        let source =
+            String::from_utf8(bytes).map_err(|_cause| Error::InvalidUtf8 { path: path.clone() })?;
         total_bytes = total_bytes.saturating_add(source.len());
         file_table.insert(path_string(&normalized)?, source);
     }
@@ -109,10 +117,15 @@ pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<T
             return Err(Error::WrongType { path: path.clone() });
         }
         let mut names = Vec::new();
-        for entry in Dir::read_from(&directory).map_err(inventory::errno_at(path))? {
-            let entry = entry.map_err(inventory::errno_at(path))?;
-            let name = entry.file_name();
-            if name.to_bytes() == b"." || name.to_bytes() == b".." {
+        for entry in Dir::read_from(&directory)
+            .map_err(inventory::errno_at(path))
+            .map_err(map_inventory_error)?
+        {
+            let entry = entry
+                .map_err(inventory::errno_at(path))
+                .map_err(map_inventory_error)?;
+            let name = OsStr::from_bytes(entry.file_name().to_bytes());
+            if name.as_bytes() == b"." || name.as_bytes() == b".." {
                 continue;
             }
             visited_entries = visited_entries.saturating_add(1);
@@ -121,9 +134,13 @@ pub fn read(root: &Path, files: &[PathBuf], directories: &[PathBuf]) -> Result<T
                     limit: "directory entries",
                 });
             }
-            names.push(name.to_str().ok_or_else(|| Error::InvalidUtf8 {
-                path: path.join(name),
-            })?.to_owned());
+            names.push(
+                name.to_str()
+                    .ok_or_else(|| Error::InvalidUtf8 {
+                        path: path.join(name),
+                    })?
+                    .to_owned(),
+            );
         }
         names.sort();
         directory_table.insert(path_string(&normalized)?, names);
@@ -153,17 +170,29 @@ fn open_declared(root: &File, relative: &Path) -> Result<(File, PathBuf), Error>
         return Err(Error::LimitExceeded { limit: "depth" });
     }
     let mut current = PathBuf::new();
-    let last = components.len().checked_sub(1).ok_or_else(|| Error::InvalidRelativePath {
-        path: relative.to_owned(),
-    })?;
+    let last = components
+        .len()
+        .checked_sub(1)
+        .ok_or_else(|| Error::InvalidRelativePath {
+            path: relative.to_owned(),
+        })?;
     for (index, component) in components.iter().enumerate() {
         let name = component.as_os_str();
         current.push(name);
-        if inventory::kind(&parent, name, &current).map_err(map_inventory_error)? == FileType::Symlink {
+        let kind = inventory::kind(&parent, name, &current).map_err(map_inventory_error)?;
+        if kind == FileType::Symlink {
             return Err(Error::SymlinkPath { path: current });
         }
-        let flags = if index == last { OFlags::NONBLOCK } else { OFlags::DIRECTORY };
-        let opened = inventory::open_child(&parent, name, &current, flags).map_err(map_inventory_error)?;
+        if !matches!(kind, FileType::RegularFile | FileType::Directory) {
+            return Err(Error::WrongType { path: current });
+        }
+        let flags = if index == last {
+            OFlags::NONBLOCK
+        } else {
+            OFlags::DIRECTORY
+        };
+        let opened =
+            inventory::open_child(&parent, name, &current, flags).map_err(map_inventory_error)?;
         if index == last {
             return Ok((opened, current));
         }
@@ -175,9 +204,11 @@ fn open_declared(root: &File, relative: &Path) -> Result<(File, PathBuf), Error>
 }
 
 fn path_string(path: &Path) -> Result<String, Error> {
-    path.to_str().map(str::to_owned).ok_or_else(|| Error::InvalidUtf8 {
-        path: path.to_owned(),
-    })
+    path.to_str()
+        .map(str::to_owned)
+        .ok_or_else(|| Error::InvalidUtf8 {
+            path: path.to_owned(),
+        })
 }
 
 fn io_at(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {

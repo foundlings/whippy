@@ -1,5 +1,12 @@
 # Plan
 
+## Direct Rust diagnostics and declared native inputs
+
+- [ ] #1648, Qew `047asyuf1`. Check unused simple locals separately from parameters.
+- [ ] #1647, Qew `047asyuf8`. Distinguish fulfilled and stale indexing expectations in slice accessors.
+- [x] #1646, Qew `047asf508`. Compare early successful returns, signature ranges and edit reversals. Keep fixes open.
+- [x] #1619, Qew `047anyjrt`. Supply bounded declared file and directory inputs and check per-rule invalidation.
+
 ## Source inventory and Result matches
 
 - [x] #1622, Qew `047anyjfa`. Select immutable inventory sources independently of Cargo reachability on Unix.
@@ -18,7 +25,7 @@
 - [x] #1620, PR #1634, Qew `047anyjc4`. Negotiate per-rule contracts and retain legacy admission.
 - [x] #1630, PR #1635, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
 - [x] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
-- [ ] #1619 and #1623 through #1627. Track auxiliary inputs, wider scopes, joins, reports, policy and semantic queries separately.
+- [x] #1619 and #1623 through #1627. Track auxiliary inputs, wider scopes, joins, reports, policy and semantic queries separately.
 
 ## Annotations, collections and equality
 

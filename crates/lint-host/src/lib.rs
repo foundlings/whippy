@@ -2,6 +2,8 @@
 
 #[cfg(unix)]
 pub mod inventory;
+#[cfg(unix)]
+pub mod auxiliary;
 use libloading::Library;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -26,7 +28,8 @@ const MAX_TOTAL_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SELECTOR_BYTES: usize = 4096;
 const MAX_SELECTORS: usize = 64;
 const SYNTAX: u64 = 4;
-const HOST_CAPABILITIES: u64 = 3 | SYNTAX;
+const AUXILIARY: u64 = 8;
+const HOST_CAPABILITIES: u64 = 3 | SYNTAX | if cfg!(unix) { AUXILIARY } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -83,6 +86,7 @@ pub struct Rule {
     pub schema: u32,
     pub inputs: Vec<String>,
     pub inventory: Option<Inventory>,
+    pub auxiliary: Option<Auxiliary>,
     pub groups: Vec<String>,
     options: String,
     index: u32,
@@ -240,6 +244,16 @@ struct ManifestRule {
     #[serde(default)]
     options: String,
     inventory: Option<Inventory>,
+    auxiliary: Option<Auxiliary>,
+}
+
+#[derive(Deserialize, Debug, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
+pub struct Auxiliary {
+    #[serde(default)]
+    pub files: Vec<PathBuf>,
+    #[serde(default)]
+    pub directories: Vec<PathBuf>,
 }
 
 /// Explicit per-rule source selection, pinned when the trusted manifest loads.
@@ -410,7 +424,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         let mut descriptors = Vec::with_capacity(raw_descriptors.len());
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
-                if descriptor_schema != 1 || required & SYNTAX != 0 {
+                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY) != 0 {
                     return Err(Error::InconsistentContract);
                 }
                 descriptors.push((
@@ -445,9 +459,12 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             let inputs = parse_selectors(contract.inputs, SelectorKind::Input)?;
             let syntax = required & SYNTAX != 0;
-            if syntax != (contract.required & SYNTAX != 0)
+            let auxiliary = required & AUXILIARY != 0;
+            if auxiliary != (contract.required & AUXILIARY != 0)
+                || auxiliary != inputs.iter().any(|input| input == "auxiliary")
+                || syntax != (contract.required & SYNTAX != 0)
                 || syntax != inputs.iter().any(|input| input == "syntax")
-                || (syntax
+                || ((syntax || auxiliary)
                     && (contract.required & 2 == 0
                         || contract.scope != Scope::File
                         || !inputs.iter().any(|input| input == "source")))
@@ -497,7 +514,17 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }) {
                 return Err(Error::InconsistentContract);
             }
+            if selected_rule.auxiliary.is_some()
+                != metadata.4.iter().any(|input| input == "auxiliary")
+                || selected_rule
+                    .auxiliary
+                    .as_ref()
+                    .is_some_and(|a| a.files.is_empty() && a.directories.is_empty())
+            {
+                return Err(Error::InconsistentContract);
+            }
             selected.push(Rule {
+                auxiliary: selected_rule.auxiliary,
                 inventory: selected_rule.inventory,
                 id: selected_rule.id,
                 level,

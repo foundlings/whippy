@@ -24,6 +24,9 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 continue;
             };
+            if rule.auxiliary.is_some() && !self.tables.active.contains_key(&index) {
+                continue;
+            }
             let Some(selection) = &rule.inventory else {
                 continue;
             };

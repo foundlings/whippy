@@ -1,5 +1,6 @@
 //! A served process pins one set of native rules and options. File rules
-//! observe only the relative path, edition-keyed source and derived facts.
+//! observe only the relative path, edition-keyed source, derived facts and declared auxiliary inputs.
+mod auxiliary;
 mod syntax;
 #[cfg(unix)]
 mod inventory;
@@ -13,7 +14,8 @@ use crate::source_policy::Active;
 #[derive(Default)]
 pub(crate) struct Native {
     rules: Vec<(Rule, &'static Lint<'static>)>,
-    cache: HashMap<(usize, String, SyntaxKey), Rc<[Finding]>>,
+    tables: auxiliary::Tables,
+    cache: HashMap<(usize, String, SyntaxKey, Option<auxiliary::Key>), Rc<[Finding]>>,
     bytes: usize,
     callbacks: usize,
 }
@@ -79,7 +81,9 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 return Err(Error::Snapshot);
             };
-            if rule.inventory.is_some() {
+            if rule.inventory.is_some()
+                || (rule.auxiliary.is_some() && !self.tables.active.contains_key(&index))
+            {
                 continue;
             }
             let lint = *lint;
@@ -99,17 +103,32 @@ impl Native {
         snapshot: &crate::facts::Snapshot,
     ) -> Result<Rc<[Finding]>, Error> {
         let (rule, _) = self.rules.get(index).ok_or(Error::Snapshot)?;
-        let key = (index, path.to_owned(), source_key);
+        let identity = self.tables.active.get(&index).copied();
+        if identity.is_some() != rule.auxiliary.is_some() {
+            return Err(Error::Snapshot);
+        }
+        let key = (index, path.to_owned(), source_key, identity);
         let rows = if let Some(cached) = self.cache.get(&key) {
             Rc::clone(cached)
         } else {
+            let combined;
+            let facts = if let Some(id) = identity {
+                let table = self.tables.values.get(&id).ok_or(Error::Snapshot)?;
+                // Snapshot facts are always a nonempty JSON object. Splice
+                // the pre-encoded table without parsing it for each file.
+                let prefix = snapshot.facts.strip_suffix('}').ok_or(Error::Snapshot)?;
+                combined = format!(r#"{prefix},"auxiliary":{table}}}"#);
+                combined.as_str()
+            } else {
+                snapshot.facts.as_str()
+            };
             self.callbacks = self.callbacks.saturating_add(1);
             let rows: Rc<[Finding]> = if rule.needs_syntax() {
                 syntax::with_tree(&snapshot.tree, |access| {
-                    rule.scan_with_syntax(path, &snapshot.source, &snapshot.facts, Some(access))
+                    rule.scan_with_syntax(path, &snapshot.source, facts, Some(access))
                 })?
             } else {
-                rule.scan(path, &snapshot.source, &snapshot.facts)?
+                rule.scan(path, &snapshot.source, facts)?
             }
             .into();
             let size = rows.iter().fold(
@@ -137,6 +156,7 @@ impl Native {
 
     pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {
         let callbacks = std::mem::take(&mut self.callbacks);
+        let tables = std::mem::take(&mut self.tables.built);
         if self.enabled()
             && let Some(path) = std::env::var_os("WHIPPY_PLUGIN_METRICS")
         {
@@ -144,10 +164,14 @@ impl Native {
                 .create(true)
                 .append(true)
                 .open(path)?;
-            writeln!(
-                file,
-                "{{\"callbacks\":{callbacks},\"syntax_parses\":{syntax_parses}}}"
-            )?;
+            let mut counts =
+                serde_json::json!({"callbacks": callbacks, "syntax_parses": syntax_parses});
+            if self.rules.iter().any(|(rule, _)| rule.auxiliary.is_some()) {
+                if let Some(fields) = counts.as_object_mut() {
+                    fields.insert("auxiliary_tables".into(), tables.into());
+                }
+            }
+            writeln!(file, "{counts}")?;
         }
         Ok(())
     }

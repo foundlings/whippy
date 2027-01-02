@@ -171,6 +171,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::partial_pub_fields::LINT.name
                     || name == whippy_syntax_rules::inline_modules::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
+                    || name == whippy_syntax_rules::unnecessary_wraps::LINT.name
                     || name == whippy_syntax_rules::must_use_unit::LINT.name
                     || name == whippy_syntax_rules::new_ret_no_self::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name

@@ -212,7 +212,12 @@ pub(super) fn kind(parent: &File, name: &OsStr, path: &Path) -> Result<FileType,
 
 // Resolve one component relative to a held directory. A concurrent symlink
 // replacement cannot redirect the subsequent open outside the approved tree.
-pub(super) fn open_child(parent: &File, name: &OsStr, path: &Path, flags: OFlags) -> Result<File, Error> {
+pub(super) fn open_child(
+    parent: &File,
+    name: &OsStr,
+    path: &Path,
+    flags: OFlags,
+) -> Result<File, Error> {
     openat(
         parent,
         name,
