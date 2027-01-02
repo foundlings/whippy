@@ -79,7 +79,10 @@ fn lowers_empty_inherent_mutable_receiver() {
     let Some(site) = sites.first() else {
         return;
     };
-    assert_eq!(source.syntax().text().slice(site.range).to_string(), "&mut self");
+    assert_eq!(
+        source.syntax().text().slice(site.range).to_string(),
+        "&mut self"
+    );
 }
 
 #[test]

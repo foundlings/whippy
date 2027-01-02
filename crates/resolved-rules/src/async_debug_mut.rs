@@ -17,10 +17,7 @@ impl Site {
         let Some(function) = ast::Fn::cast(node.clone()) else {
             return Vec::new();
         };
-        let is_method = node
-            .parent()
-            .and_then(ast::AssocItemList::cast)
-            .is_some();
+        let is_method = node.parent().and_then(ast::AssocItemList::cast).is_some();
         let inherent_method = node
             .parent()
             .and_then(ast::AssocItemList::cast)
@@ -37,33 +34,27 @@ impl Site {
         let Some(body) = function.body() else {
             return Vec::new();
         };
+        let receiver = if is_method {
+            let Some(site) = function
+                .param_list()
+                .and_then(|params| params.self_param())
+                .and_then(Self::receiver)
+            else {
+                return Vec::new();
+            };
+            Some(site)
+        } else {
+            None
+        };
         if function.async_token().is_none() {
-            let Some(receiver) = function.param_list().and_then(|params| params.self_param()) else {
-                return Vec::new();
-            };
-            if receiver.ty().is_some()
-                || receiver.kind() != ast::SelfParamKind::MutRef
-                || body.tail_expr().is_some()
-                || body
+            if body.tail_expr().is_none()
+                && body
                     .stmt_list()
-                    .is_some_and(|statements| statements.statements().next().is_some())
+                    .is_some_and(|list| list.statements().next().is_none())
             {
-                return Vec::new();
+                return receiver.into_iter().collect();
             }
-            let Some(mut_token) = receiver.mut_token() else {
-                return Vec::new();
-            };
-            let Some(self_name) = receiver.name() else {
-                return Vec::new();
-            };
-            return vec![Self {
-                range: receiver.syntax().text_range(),
-                binding: receiver.syntax().text_range(),
-                mut_keyword: TextRange::new(
-                    mut_token.text_range().start(),
-                    self_name.syntax().text_range().start(),
-                ),
-            }];
+            return Vec::new();
         }
         if body.tail_expr().is_some() {
             return Vec::new();
@@ -94,28 +85,26 @@ impl Site {
                         })
                         .collect::<Option<Vec<_>>>();
                     mutations.is_some_and(|mutations| {
-                        !mutations.is_empty() && mutations.iter().all(|mutation| {
-                            let ast::Expr::BinExpr(assignment) = mutation else {
-                                return false;
-                            };
-                            matches!(
-                                assignment.op_kind(),
-                                Some(ast::BinaryOp::Assignment {
-                                    op: Some(ast::ArithOp::Add)
-                                })
-                            ) && matches!(assignment.rhs(), Some(ast::Expr::Literal(_)))
-                                && direct_mutation_target(assignment.lhs())
-                        })
+                        !mutations.is_empty()
+                            && mutations.iter().all(|mutation| {
+                                let ast::Expr::BinExpr(assignment) = mutation else {
+                                    return false;
+                                };
+                                matches!(
+                                    assignment.op_kind(),
+                                    Some(ast::BinaryOp::Assignment {
+                                        op: Some(ast::ArithOp::Add)
+                                    })
+                                ) && matches!(assignment.rhs(), Some(ast::Expr::Literal(_)))
+                                    && direct_mutation_target(assignment.lhs())
+                            })
                     })
                 },
                 _ => false,
             },
             _ => false,
         };
-        if statements.next().is_some()
-            || (is_method && !mutation_case)
-            || (!is_method && !debug_case && !mutation_case)
-        {
+        if statements.next().is_some() || (!mutation_case && (is_method || !debug_case)) {
             return Vec::new();
         }
         let mut sites = function
@@ -127,7 +116,7 @@ impl Site {
                 let binding = ast::IdentPat::cast(pattern.syntax().clone())?;
                 if binding
                     .name()
-                    .is_some_and(|name| name.text().as_str().starts_with('_'))
+                    .is_some_and(|name| name.text().starts_with('_'))
                 {
                     return None;
                 }
@@ -163,25 +152,25 @@ impl Site {
                 })
             })
             .collect::<Vec<_>>();
-        if mutation_case && let Some(receiver) = function
-            .param_list()
-            .and_then(|params| params.self_param())
-            .filter(|receiver| {
-                receiver.ty().is_none() && receiver.kind() == ast::SelfParamKind::MutRef
-            })
-            && let Some(mut_token) = receiver.mut_token()
-            && let Some(self_name) = receiver.name()
-        {
-            sites.push(Self {
-                range: receiver.syntax().text_range(),
-                binding: receiver.syntax().text_range(),
-                mut_keyword: TextRange::new(
-                    mut_token.text_range().start(),
-                    self_name.syntax().text_range().start(),
-                ),
-            });
-        }
+        sites.extend(receiver);
         sites
+    }
+
+    fn receiver(param: ast::SelfParam) -> Option<Self> {
+        if param.ty().is_some()
+            || param.lifetime().is_some()
+            || param.kind() != ast::SelfParamKind::MutRef
+        {
+            return None;
+        }
+        let range = param.syntax().text_range();
+        let start = param.mut_token()?.text_range().start();
+        let end = param.name()?.syntax().text_range().start();
+        Some(Self {
+            range,
+            binding: range,
+            mut_keyword: TextRange::new(start, end),
+        })
     }
 
     #[must_use]
@@ -213,10 +202,10 @@ fn direct_mutation_target(lhs: Option<ast::Expr>) -> bool {
         Some(ast::Expr::PrefixExpr(prefix)) => {
             prefix.op_kind() == Some(ast::UnaryOp::Deref)
                 && matches!(prefix.expr(), Some(ast::Expr::PathExpr(_)))
-        }
+        },
         Some(ast::Expr::FieldExpr(field)) => field
             .expr()
-            .is_some_and(|receiver| receiver.syntax().text().to_string() == "self"),
+            .is_some_and(|receiver| receiver.syntax().text() == "self"),
         _ => false,
     }
 }
