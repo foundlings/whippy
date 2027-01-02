@@ -1,4 +1,9 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use std::fs;
 use std::path::PathBuf;
@@ -10,7 +15,11 @@ fn collects_sorted_rust_files_once_across_overlapping_roots() {
     let directory = tempfile::tempdir().unwrap();
     fs::create_dir_all(directory.path().join("src/nested")).unwrap();
     fs::write(directory.path().join("src/lib.rs"), "pub mod nested;\n").unwrap();
-    fs::write(directory.path().join("src/nested/part.rs"), "pub struct Part;\n").unwrap();
+    fs::write(
+        directory.path().join("src/nested/part.rs"),
+        "pub struct Part;\n",
+    )
+    .unwrap();
     fs::write(directory.path().join("src/readme.txt"), "ignore\n").unwrap();
 
     let entries = collect(
@@ -21,7 +30,10 @@ fn collects_sorted_rust_files_once_across_overlapping_roots() {
     .unwrap();
 
     assert_eq!(
-        entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(),
+        entries
+            .iter()
+            .map(|entry| entry.path.as_str())
+            .collect::<Vec<_>>(),
         ["src/lib.rs", "src/nested/part.rs"]
     );
     assert_eq!(entries[0].source, "pub mod nested;\n");
@@ -32,7 +44,11 @@ fn exclusions_apply_before_source_reads_and_remove_descendants() {
     let directory = tempfile::tempdir().unwrap();
     fs::create_dir_all(directory.path().join("src/generated")).unwrap();
     fs::write(directory.path().join("src/keep.rs"), "struct Keep;\n").unwrap();
-    fs::write(directory.path().join("src/generated/out.rs"), "struct Out;\n").unwrap();
+    fs::write(
+        directory.path().join("src/generated/out.rs"),
+        "struct Out;\n",
+    )
+    .unwrap();
 
     let entries = collect(
         directory.path(),
@@ -41,7 +57,13 @@ fn exclusions_apply_before_source_reads_and_remove_descendants() {
     )
     .unwrap();
 
-    assert_eq!(entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), ["src/keep.rs"]);
+    assert_eq!(
+        entries
+            .iter()
+            .map(|entry| entry.path.as_str())
+            .collect::<Vec<_>>(),
+        ["src/keep.rs"]
+    );
 }
 
 #[test]
@@ -94,4 +116,23 @@ fn allows_dot_as_a_root() {
     fs::write(directory.path().join("main.rs"), "fn main() {}\n").unwrap();
     let entries = collect(directory.path(), &[PathBuf::from(".")], &[]).unwrap();
     assert_eq!(entries[0].path, "main.rs");
+}
+
+#[test]
+fn bounded_reads_reject_invalid_and_over_limit_sources() -> Result<(), Box<dyn std::error::Error>> {
+    let directory = tempfile::tempdir()?;
+    let source = directory.path().join("orphan.rs");
+    let roots = [PathBuf::from(".")];
+    fs::write(&source, [0xff])?;
+    assert!(matches!(
+        collect(directory.path(), &roots, &[]),
+        Err(Error::InvalidUtf8 { .. })
+    ));
+    let file = fs::File::create(source)?;
+    file.set_len(u64::try_from(super::MAX_SOURCE_BYTES)? + 1)?;
+    assert!(matches!(
+        collect(directory.path(), &roots, &[]),
+        Err(Error::LimitExceeded { .. })
+    ));
+    Ok(())
 }

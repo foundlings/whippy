@@ -2390,6 +2390,7 @@ name = "whippy-lint-host"
 version = "0.1.0"
 dependencies = [
  "libloading",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",

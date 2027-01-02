@@ -17,3 +17,6 @@ stabby = { workspace = true, features = ["libloading"] }
 tempfile = "3"
 thiserror = "2"
 whippy-lint-api = { path = "../lint-api" }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }

@@ -2377,7 +2377,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_let_else",
         status: Status::Partial {
-            gap: "Identity branches including nested divergent conditions, match arms and selected unconditional never-typed statements before tails or loop exits. Placeholder rewrites, arbitrary control flow and pattern resolution remain incomplete",
+            gap: "Identity branches including nested divergent conditions, match arms, discarded Result matches with diverging error blocks and selected unconditional never-typed statements before tails or loop exits. Placeholder rewrites, arbitrary control flow and pattern resolution remain incomplete",
         },
     },
     Lint {
@@ -3451,7 +3451,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Simple Option branches including borrowed and mutable bindings and selected lazy local closure fallbacks, plus selected Result branches with Ok arithmetic and ignored errors. General captures, nonliteral Result fallbacks and expansions remain incomplete",
+            gap: "Simple Option branches including borrowed and mutable bindings and selected lazy local closure fallbacks, plus selected Result branches with Ok arithmetic or owned byte slices and empty Vec fallbacks. General captures, other nonliteral Result fallbacks and expansions remain incomplete",
         },
     },
     Lint {

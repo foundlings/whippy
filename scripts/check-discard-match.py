@@ -10,6 +10,9 @@ fn discard(input: Result<i32, ()>) {
     _ = match input { Ok(x) if x > 0 => x, _ => panic!() };
     _ = match input { Ok(x) => x + 1, Err(_) => panic!() };
 }
+fn unit(input: Result<(), ()>) {
+    _ = match input { Ok(()) => (), Err(_) => panic!() };
+}
 mod custom {
     enum Other { Ok(i32), Err(()) }
     use Other::*;

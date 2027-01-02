@@ -62,6 +62,11 @@ nice -n 15 python3 scripts/check-native-contract.py
 nice -n 15 cargo build --locked --offline -p whippy-fixture-other -p whippy-fixture-syntax
 nice -n 15 python3 scripts/check-native-lints.py
 nice -n 15 python3 scripts/check-native-syntax.py
+case "$(uname -s)" in
+    Darwin|Linux) nice -n 15 python3 scripts/check-inventory.py ;;
+esac
+nice -n 15 python3 scripts/check-discard-match.py
+nice -n 15 python3 scripts/check-result-owned.py
 status_file=$(mktemp scratch/gate-status.XXXXXXXX)
 trap 'rm -f "$status_file"' EXIT
 target/release/whippy --lint-status >"$status_file"

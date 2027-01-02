@@ -179,7 +179,7 @@ fn lower_discarded_match(node: &SyntaxNode) -> Option<Binding> {
     } else {
         return None;
     };
-    if !unit_identity(success)? {
+    if !msrv::supports_at(node, (1, 65)) || !discard_identity(success)? {
         return None;
     }
     let failure_expr = failure.expr()?;
@@ -190,8 +190,14 @@ fn lower_discarded_match(node: &SyntaxNode) -> Option<Binding> {
     let success_pattern = success.pat()?;
     let failure_pattern = failure.pat()?;
     let match_variants = vec![
-        pattern_sites::ask(&success_pattern, Want::StandardVariant(StandardVariant::ResultOk)),
-        pattern_sites::ask(&failure_pattern, Want::StandardVariant(StandardVariant::ResultErr)),
+        pattern_sites::ask(
+            &success_pattern,
+            Want::StandardVariant(StandardVariant::ResultOk),
+        ),
+        pattern_sites::ask(
+            &failure_pattern,
+            Want::StandardVariant(StandardVariant::ResultErr),
+        ),
     ];
     Some(Binding {
         range: statement.syntax().text_range(),
@@ -216,20 +222,27 @@ fn err_wildcard(arm: &ast::MatchArm) -> bool {
         })
 }
 
-fn unit_identity(arm: &ast::MatchArm) -> Option<bool> {
-    let pattern = arm.pat()?;
-    let ast::Pat::TupleStructPat(tuple) = pattern else {
-        return Some(false);
+fn discard_identity(arm: &ast::MatchArm) -> Option<bool> {
+    let ast::Pat::TupleStructPat(tuple) = arm.pat()? else {
+        return None;
     };
     let mut fields = tuple.fields();
-    let Some(ast::Pat::TuplePat(unit)) = fields.next() else {
-        return Some(false);
-    };
-    if fields.next().is_some() || unit.fields().next().is_some() {
-        return Some(false);
+    let pattern = fields.next()?;
+    if fields.next().is_some() {
+        return None;
     }
-    let body = arm.expr()?;
-    Some(matches!(unparenthesized(body)?, ast::Expr::TupleExpr(tuple) if tuple.fields().next().is_none()))
+    let value = unparenthesized(arm.expr()?)?;
+    if let (ast::Pat::IdentPat(binding), ast::Expr::PathExpr(path)) = (&pattern, &value) {
+        return Some(
+            binding.at_token().is_none()
+                && binding.ref_token().is_none()
+                && binding.name()?.text() == path.path()?.as_single_name_ref()?.text(),
+        );
+    }
+    Some(
+        matches!(pattern, ast::Pat::TuplePat(unit) if unit.fields().next().is_none())
+            && matches!(value, ast::Expr::TupleExpr(tuple) if tuple.fields().next().is_none()),
+    )
 }
 
 fn else_expr(branch: ast::ElseBranch) -> ast::Expr {

@@ -539,7 +539,6 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
     })
 }
 
-
 fn owned_byte_slice_call(value: &ast::Expr, binding: &str) -> Option<ast::MethodCallExpr> {
     let ast::Expr::MethodCallExpr(call) = value else {
         return None;
@@ -574,6 +573,22 @@ fn result_site(
     fallback: ast::Expr,
     rejected: Option<&ast::Pat>,
 ) -> Option<Site> {
+    if !matches!(scrutinee, ast::Expr::PathExpr(_)) {
+        return None;
+    }
+    let error = match rejected {
+        None | Some(ast::Pat::WildcardPat(_)) => None,
+        Some(ast::Pat::TupleStructPat(err))
+            if err.path()?.segment()?.name_ref()?.text() == "Err" =>
+        {
+            let mut fields = err.fields();
+            if !matches!(fields.next()?, ast::Pat::WildcardPat(_)) || fields.next().is_some() {
+                return None;
+            }
+            Some(Proof::variant(err, StandardVariant::ResultErr))
+        },
+        _ => return None,
+    };
     if let Some(call) = owned_byte_slice_call(&value, &binding) {
         let vec_new = vec_new_call(&fallback)?;
         let proof = crate::option_transform::Site::new(
@@ -584,19 +599,16 @@ fn result_site(
                 Proof::variant(ok, StandardVariant::ResultOk),
                 Proof::unadjusted(&scrutinee, Container::Result),
                 Proof::same_option_types(&value, &fallback),
-                Proof::Holds(crate::ask(call.syntax().text_range(), Want::ToOwned)),
-                Proof::Holds(crate::ask(vec_new.syntax().text_range(), Want::VecNew)),
+                Proof::item(&call, whippy_evidence::StandardItem::ToOwned),
+                Proof::item(&vec_new, whippy_evidence::StandardItem::VecNew),
+                Proof::Holds(crate::ask(
+                    call.receiver()?.syntax().text_range(),
+                    Want::SharedSlice,
+                )),
+                Proof::ByteVector(crate::ask(call.syntax().text_range(), Want::Type)),
             ]
             .into_iter()
-            .chain(rejected.and_then(|pattern| match pattern {
-                ast::Pat::TupleStructPat(err)
-                    if err.path()?.segment()?.name_ref()?.text() == "Err" =>
-                {
-                    Some(Proof::variant(err, StandardVariant::ResultErr))
-                },
-                ast::Pat::WildcardPat(_) => None,
-                _ => None,
-            })),
+            .chain(error),
         );
         let range = proof.range;
         let replacement = format!(
@@ -623,27 +635,13 @@ fn result_site(
     let ast::Expr::Literal(default) = &fallback else {
         return None;
     };
-    if !matches!(scrutinee, ast::Expr::PathExpr(_))
-        || left.path()?.as_single_name_ref()?.text() != binding
+    if left.path()?.as_single_name_ref()?.text() != binding
         || !matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
         || !matches!(right.kind(), ast::LiteralKind::IntNumber(_))
         || !matches!(default.kind(), ast::LiteralKind::IntNumber(_))
     {
         return None;
     }
-    let error = match rejected {
-        None | Some(ast::Pat::WildcardPat(_)) => None,
-        Some(ast::Pat::TupleStructPat(err))
-            if err.path()?.segment()?.name_ref()?.text() == "Err" =>
-        {
-            let mut fields = err.fields();
-            if !matches!(fields.next()?, ast::Pat::WildcardPat(_)) || fields.next().is_some() {
-                return None;
-            }
-            Some(Proof::variant(err, StandardVariant::ResultErr))
-        },
-        _ => return None,
-    };
     let proof = crate::option_transform::Site::new(
         node,
         &LINT,
