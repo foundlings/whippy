@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
-    ast::{HasArgList, HasName},
+    ast::{BinaryOp, HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -64,6 +64,78 @@ fn last_use(stmt: &ast::LetStmt, path: &ast::PathExpr) -> Option<()> {
     Some(())
 }
 
+fn direct_path(expression: ast::Expr) -> Option<ast::PathExpr> {
+    match expression {
+        ast::Expr::PathExpr(path) => Some(path),
+        _ => None,
+    }
+}
+
+fn preceding_binding(statement: &SyntaxNode, source: &ast::PathExpr) -> Option<String> {
+    let previous = ast::LetStmt::cast(statement.prev_sibling()?)?;
+    let name = binding(&previous)?;
+    if !source.syntax().text().eq(name.as_str()) {
+        return None;
+    }
+    Some(name)
+}
+
+fn no_later_use(statement: &SyntaxNode, name: &str) -> Option<()> {
+    let mut next = statement.next_sibling();
+    while let Some(node) = next {
+        let shadow = ast::LetStmt::cast(node.clone()).filter(|stmt| {
+            binding(stmt).as_deref() == Some(name)
+        });
+        let inspected = match &shadow {
+            Some(stmt) => stmt.initializer()?.syntax().clone(),
+            None => node.clone(),
+        };
+        if inspected
+            .descendants_with_tokens()
+            .filter_map(|element| element.into_token())
+            .any(|token| {
+                token.text().trim_start_matches("r#") == name.trim_start_matches("r#")
+                    || (token.text().contains('{') && token.text().contains(name))
+            })
+        {
+            return None;
+        }
+        if shadow.is_some() {
+            break;
+        }
+        next = node.next_sibling();
+    }
+    Some(())
+}
+
+fn expression_statement(node: &SyntaxNode, source: &ast::PathExpr) -> Option<SyntaxNode> {
+    let parent = node.parent()?;
+    if let Some(assignment) = ast::BinExpr::cast(parent.clone()) {
+        if !matches!(assignment.op_kind(), Some(BinaryOp::Assignment { op: None }))
+            || assignment.rhs()?.syntax() != node
+            || direct_path(assignment.lhs()?)?.syntax().text() == source.syntax().text()
+        {
+            return None;
+        }
+        let statement = assignment.syntax().parent()?;
+        ast::ExprStmt::cast(statement.clone())?;
+        return Some(statement);
+    }
+    let arguments = ast::ArgList::cast(parent)?;
+    if arguments.args().count() != 1 || arguments.args().next()?.syntax() != node {
+        return None;
+    }
+    let push = ast::MethodCallExpr::cast(arguments.syntax().parent()?)?;
+    if push.name_ref()?.text() != "push"
+        || direct_path(push.receiver()?)?.syntax().text() == source.syntax().text()
+    {
+        return None;
+    }
+    let statement = push.syntax().parent()?;
+    ast::ExprStmt::cast(statement.clone())?;
+    Some(statement)
+}
+
 impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::MethodCallExpr::cast(node.clone())?;
@@ -74,14 +146,22 @@ impl Site {
         {
             return None;
         }
-        let stmt = ast::LetStmt::cast(node.parent()?)?;
-        if stmt.initializer()?.syntax() != node {
-            return None;
-        }
-        match call.receiver()? {
-            ast::Expr::PathExpr(path) => last_use(&stmt, &path)?,
-            ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => (),
-            _ => return None,
+        let receiver = call.receiver()?;
+        let source = direct_path(receiver.clone());
+        if let Some(stmt) = ast::LetStmt::cast(node.parent()?).filter(|stmt| {
+            stmt.initializer()
+                .is_some_and(|initializer| initializer.syntax() == node)
+        }) {
+            if let Some(source) = source {
+                last_use(&stmt, &source)?;
+            } else if !matches!(receiver, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)) {
+                return None;
+            }
+        } else {
+            let source = source?;
+            let statement = expression_statement(node, &source)?;
+            let name = preceding_binding(&statement, &source)?;
+            no_later_use(&statement, &name)?;
         }
         Some(Self {
             range: node.text_range(),
