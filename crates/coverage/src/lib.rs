@@ -4783,7 +4783,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_wraps",
         status: Status::Partial {
-            gap: "Written success tails and direct Ok calls with resolved Result aliases, exported API guards and standard assertions. Early exits, other macro bodies, complex aliases and fixes remain unchecked",
+            gap: "Written successful early returns and conditional tails, plus direct Ok calls with resolved Result aliases, exported API guards and standard assertions. Complex control flow, other macro bodies, complex aliases and fixes remain unchecked",
         },
     },
     Lint {

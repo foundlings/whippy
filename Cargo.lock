@@ -2319,6 +2319,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "whippy-fixture-auxiliary"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
 name = "whippy-fixture-bad"
 version = "0.1.0"
 dependencies = [

@@ -270,6 +270,8 @@ fn scan(
         &mut diagnostics,
     )?;
     policies.gaps.extend(gaps);
+    #[cfg(unix)]
+    native.prepare(&workspace.root, &mut policies.gaps);
     let (observations, expansions) = source_policy::check(
         Analysis {
             root: &workspace.root,
