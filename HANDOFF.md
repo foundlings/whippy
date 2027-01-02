@@ -15,11 +15,17 @@
   from private free function references and tests an independent expectation.
   `python3 scripts/check-dead-functions.py` retains the module and macro controls.
 
+`python3 scripts/scan_ui.py --check` records 10,131 matches and 360 misses,
+zero extras, severity differences or failed scans, 24 untracked sites and
+561 gaps. The 1,329 other diagnostics include two new dead_code findings
+confirmed by rustc and clippy-driver with `-Ddead-code` in
+match_single_binding2.rs at 12:8 and single_char_lifetime_names.rs at 38:4.
+
 The ordinary UI index does not measure these examples directly. Run the
 three comparisons above alongside `python3 scripts/scan_ui.py --check`.
 Strict CLI Clippy debt remains open in #1661.
 
-### Borrowed matches and workspace callbacks
+### Earlier borrowed matches and workspace callbacks
 
 `python3 scripts/scan_ui.py --check` records 10,131 matches, 360 misses,
 zero extras, level differences or failed inputs. The indexed replay gained
