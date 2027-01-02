@@ -1,6 +1,4 @@
-use whippy_lint_api::{
-    Baseline, Contract, Descriptor, Finding, Fix, Request, Scope, Status,
-};
+use whippy_lint_api::{Baseline, Contract, Descriptor, Finding, Fix, Request, Scope, Status};
 
 const CONTRACT_REQUIRED: u64 = 2;
 const AUXILIARY_REQUIRED: u64 = CONTRACT_REQUIRED | 8;
@@ -121,14 +119,19 @@ whippy_lint_api::export_contract!(contract);
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+    #![allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
 
     use super::scan;
     use whippy_lint_api::{Request, Status};
 
     const FACTS: &str = r#"{"attributes":[],"auxiliary":{"files":{"policy.txt":"approved"},"directories":{"rules":["zeta","alpha"]}}}"#;
 
-    fn request(rule: u32, options: &str, facts: &str) -> Request<'_> {
+    fn request<'a>(rule: u32, options: &'a str, facts: &'a str) -> Request<'a> {
         Request {
             rule,
             path: "src/lib.rs".into(),
@@ -162,8 +165,14 @@ mod tests {
         let facts = r#"{"auxiliary":{"files":{"custom.txt":"reviewed"},"directories":{"rules":["b","a"]}}}"#;
         let output = scan(request(1, "custom.txt", facts)).unwrap();
         assert_eq!(output.first().unwrap().message, "reviewed|a,b");
-        assert_eq!(scan(request(1, "missing.txt", facts)).err(), Some(Status::Invalid));
-        assert_eq!(scan(request(1, "", "not json")).err(), Some(Status::Invalid));
+        assert_eq!(
+            scan(request(1, "missing.txt", facts)).err(),
+            Some(Status::Invalid)
+        );
+        assert_eq!(
+            scan(request(1, "", "not json")).err(),
+            Some(Status::Invalid)
+        );
         assert_eq!(
             scan(request(1, "", r#"{"auxiliary":{}}"#)).err(),
             Some(Status::Invalid)
