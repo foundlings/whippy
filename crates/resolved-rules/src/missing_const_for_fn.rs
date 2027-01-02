@@ -77,7 +77,7 @@ impl Site {
         {
             return None;
         }
-        let mut update = None;
+        let mut integer_operand = None;
         match (statements.statements().next(), tail) {
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
@@ -86,6 +86,9 @@ impl Site {
             },
             (Some(ast::Stmt::LetStmt(_)), Some(ast::Expr::RecordExpr(_))) if in_impl => {
                 constructors?;
+            },
+            (None, Some(ast::Expr::BinExpr(binary))) if !in_impl => {
+                integer_operand = Some(arithmetic_tail(&function, parameter?, binary)?);
             },
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
@@ -139,7 +142,7 @@ impl Site {
                 let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
                     return None;
                 };
-                update = Some(dereference.syntax().text_range());
+                integer_operand = Some(dereference.syntax().text_range());
                 if dereference.op_kind()? != ast::UnaryOp::Deref {
                     return None;
                 }
@@ -193,7 +196,7 @@ impl Site {
             replacement,
             written: crate::written_msrv::inherited(node)?,
             minimum,
-            question: update
+            question: integer_operand
                 .map(|range| crate::ask(range, Want::Type))
                 .or(constructors),
         })
@@ -267,7 +270,36 @@ fn integer_mut_update(function: &ast::Fn) -> bool {
     if reference.mut_token().is_none() {
         return false;
     }
-    let Some(ast::Type::PathType(path_type)) = reference.ty() else {
+    reference.ty().is_some_and(|ty| integer_type(&ty))
+}
+
+fn arithmetic_tail(
+    function: &ast::Fn,
+    parameter: ast::Param,
+    binary: ast::BinExpr,
+) -> Option<TextRange> {
+    let ty = parameter.ty()?;
+    if function.generic_param_list().is_some()
+        || function.where_clause().is_some()
+        || !integer_type(&ty)
+        || ty.syntax().text() != function.ret_type()?.ty()?.syntax().text()
+        || !matches!(
+            binary.op_kind()?,
+            ast::BinaryOp::ArithOp(ast::ArithOp::Add | ast::ArithOp::Sub | ast::ArithOp::Mul)
+        )
+        || !matches!(binary.rhs()?, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)))
+    {
+        return None;
+    }
+    let ast::Expr::PathExpr(left) = binary.lhs()? else {
+        return None;
+    };
+    (left.path()?.as_single_name_ref()?.text() == binding_name(parameter.pat()?)?.text())
+        .then(|| left.syntax().text_range())
+}
+
+fn integer_type(ty: &ast::Type) -> bool {
+    let ast::Type::PathType(path_type) = ty else {
         return false;
     };
     let Some(path) = path_type.path() else {
