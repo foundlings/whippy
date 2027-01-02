@@ -325,6 +325,16 @@ pub fn answer(
         Want::MacroFloatWidth => crate::macro_precision::of(sema, source, ask.span),
         Want::StrCloneInto => crate::str_clone_into::of(sema, source, ask.span),
         Want::AsyncDebugMut => crate::async_debug_mut::of(sema, source, ask.span),
+        Want::ForwardFormat => crate::forwarded::of(
+            sema,
+            source,
+            ask.span,
+            "format",
+            crate::forward_format::accepts,
+        ),
+        Want::ForwardVec => {
+            crate::forwarded::of(sema, source, ask.span, "vec", crate::forward_vec::accepts)
+        },
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasArgList;
 use ra_ap_syntax::{AstNode, Edition, ast};
 
 /// Build the direct replacement for a default display of one function result.
@@ -27,9 +28,7 @@ pub fn replacement(tree: &ast::TokenTree) -> Option<String> {
     let ast::Expr::PathExpr(path) = call.expr()? else {
         return None;
     };
-    if path.path()?.as_single_name_ref().is_none()
-        || call.arg_list()?.args().next().is_some()
-    {
+    if path.path()?.as_single_name_ref().is_none() || call.arg_list()?.args().next().is_some() {
         return None;
     }
     Some(format!("{}.to_string()", expression.syntax().text()))

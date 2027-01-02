@@ -4867,7 +4867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_format",
         status: Status::Partial {
-            gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
+            gap: "Written standard format calls without placeholders or with one plain string argument or capture. Also suggests to_string for selected plain String calls forwarded through local declarative wrappers. Other generated calls, computed format strings and other fixes are unchecked",
         },
     },
     Lint {
@@ -4885,7 +4885,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_vec",
         status: Status::Partial {
-            gap: "Direct vector literals in selected slice and iteration contexts with the default stack limit. Immediate indexing differs from indexing a local. Configured stack limits, generated uses and fixes are unchecked",
+            gap: "Direct vector literals in selected slice and iteration contexts with the default stack limit. Immediate indexing differs from indexing a local. Checks small forwarded integer lists and repeats used for iteration in local declarative macros with array edits. Configured stack limits, other generated uses and other fixes are unchecked",
         },
     },
     Lint {

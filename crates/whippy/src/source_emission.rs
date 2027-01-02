@@ -2778,6 +2778,23 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.forwarded {
+                let candidate = &site.candidate;
+                if item.includes(candidate.range) && facts.holds(site.ask.span, site.ask.want) {
+                    emit(
+                        root,
+                        item,
+                        candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&site.edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

@@ -2617,6 +2617,12 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.forwarded
+                .iter()
+                .filter(|site| every || self.enabled(site.candidate.range, site.candidate.lint))
+                .map(|site| site.ask),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

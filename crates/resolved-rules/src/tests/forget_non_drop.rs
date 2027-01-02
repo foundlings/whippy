@@ -123,6 +123,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MacroFloatWidth
                 | Want::StrCloneInto
                 | Want::AsyncDebugMut
+                | Want::ForwardFormat
+                | Want::ForwardVec
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding
