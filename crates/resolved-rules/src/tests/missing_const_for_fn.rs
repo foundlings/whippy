@@ -69,3 +69,36 @@ fn skips_opaque_inputs_and_macro_generated_types() {
         sites("fn opaque(x: impl Copy) -> impl Copy { x }\nfn indirect(x: ty!()) -> ty!() { x }");
     assert!(found.is_empty());
 }
+
+#[test]
+fn suggests_const_for_empty_supported_extern_abis_with_exact_versions() {
+    let found = sites(
+        "unsafe extern \"C\" fn explicit() {}\n#[allow(missing_abi)] extern fn implicit() {}\nextern \"C-unwind\" fn unwind() {}\npub extern \"system\" fn platform() {}\nextern \"system-unwind\" fn system_unwind() {}\nextern \"Rust\" fn rust_abi() {}\nextern \"stdcall\" fn unknown() {}\nextern \"C\" fn takes(value: u32) {}\nextern \"C\" fn runtime() { println!(\"work\"); }\nunsafe extern \"C\" { fn imported(); }\n",
+    );
+    assert_eq!(found.len(), 5);
+    assert!(found[0].edit(None, Some((1, 61))).is_none());
+    assert_eq!(found[0].edit(None, Some((1, 62))).map(|edit| edit.replacement), Some("const ".to_owned()));
+    assert_eq!(found[1].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
+    assert_eq!(found[2].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
+    assert_eq!(found[3].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some(" const".to_owned()));
+    assert_eq!(found[4].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
+    for site in found.iter().skip(1) {
+        assert!(site.edit(None, Some((1, 82))).is_none());
+        assert!(site.edit(None, Some((1, 83))).is_some());
+    }
+}
+
+#[test]
+fn applies_written_and_configured_msrv_gates_to_extern_abis() {
+    let found = sites(
+        "#[clippy::msrv = \"1.61\"] extern \"C\" fn old_c() {}\n#[clippy::msrv = \"1.62\"] extern \"C\" fn current_c() {}\n#[clippy::msrv = \"1.82\"] extern \"system\" fn old_system() {}\n#[clippy::msrv = \"1.83\"] extern \"system\" fn current_system() {}\nextern \"C\" fn configured() {}\n",
+    );
+    assert_eq!(found.len(), 3);
+    assert!(found[0].edit(None, Some((1, 61))).is_none());
+    assert!(found[1].edit(None, Some((1, 62))).is_some());
+    assert!(found[2].edit(None, Some((1, 83))).is_some());
+    assert!(found[2].edit(None, Some((1, 82))).is_none());
+    assert!(found[2].edit(Some("1.82"), Some((1, 99))).is_none());
+    assert!(found[2].edit(Some("1.83"), Some((1, 1))).is_some());
+    assert!(found[2].edit(Some("not-a-version"), Some((1, 99))).is_none());
+}
