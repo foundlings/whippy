@@ -23,6 +23,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     if let Some(Expr::MethodCallExpr(call)) = negated(&expression) {
         return predicate(node, &call);
     }
+    if let Some(site) = negated_predicate_pair(node, &expression) {
+        return Some(site);
+    }
     if matches!(expression, Expr::BinExpr(_))
         && let Some(site) = de_morgan(&expression)
     {
@@ -38,6 +41,45 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let mut proof = Proof::default();
     proof.boolean(expression)?;
     proof.finish(&grouped(node), &LINT, MESSAGE)
+}
+
+// Clippy can rewrite a negated conjunction or disjunction containing one
+// negated standard predicate and one negated boolean name. The worker proves
+// predicate identity and boolean type before this prospective site is served.
+fn negated_predicate_pair(node: &SyntaxNode, expression: &Expr) -> Option<Site> {
+    let inner = negated(expression)?;
+    let (operator, left, right) = logical(&inner)?;
+    let (predicate, boolean) = if let (Some(predicate), Some(boolean)) =
+        (predicate_call(&left), negated(&right))
+    {
+        (predicate, boolean)
+    } else if let (Some(predicate), Some(boolean)) =
+        (predicate_call(&right), negated(&left))
+    {
+        (predicate, boolean)
+    } else {
+        return None;
+    };
+    if !matches!(operator, LogicOp::And | LogicOp::Or)
+        || !matches!(boolean, Expr::PathExpr(_))
+    {
+        return None;
+    }
+    let name = predicate.name_ref()?;
+    if !matches!(name.text(), "is_some" | "is_none" | "is_ok" | "is_err") {
+        return None;
+    }
+    let mut proof = Proof::default();
+    proof.require(predicate.syntax().text_range(), Want::NegatablePredicate);
+    proof.require(boolean.syntax().text_range(), Want::Boolean);
+    proof.finish(&grouped(node), &LINT, MESSAGE)
+}
+
+fn predicate_call(expression: &Expr) -> Option<ast::MethodCallExpr> {
+    let Expr::MethodCallExpr(call) = expression else {
+        return None;
+    };
+    Some(call)
 }
 
 const MESSAGE: &str = "this boolean expression can be simplified";

@@ -14,6 +14,10 @@ fn lowers_only_supported_shapes() {
         ("a && false", 0),
         ("!(a && b)", 0),
         ("!!next()", 0),
+        ("!(a.is_some() && !c)", 1),
+        ("!(a.is_some() || !c)", 1),
+        ("!(a.is_some() && c)", 0),
+        ("!(a.is_some() && !next())", 0),
     ] {
         let source = format!("fn f() {{ let _ = {expression}; }}");
         let observed = SourceFile::parse(&source, Edition::Edition2024)
@@ -24,6 +28,39 @@ fn lowers_only_supported_shapes() {
             .count();
         assert_eq!(observed, count, "{expression}");
     }
+}
+
+#[test]
+fn negated_predicate_pairs_require_standard_predicate_and_boolean_evidence() {
+    use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
+    let tree = SourceFile::parse(
+        "fn f(a: Option<u8>, c: bool) { let _ = !(a.is_some() && !c); }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let site = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .next();
+    let Some(site) = site else {
+        return;
+    };
+    let asks = site.asks().collect::<Vec<_>>();
+    assert_eq!(asks.iter().map(|ask| ask.want).collect::<Vec<_>>(), [
+        Want::NegatablePredicate,
+        Want::Boolean,
+    ]);
+    assert!(site.check(&Facts::default()).is_none());
+    let facts = asks
+        .into_iter()
+        .map(|ask| Fact {
+            ask,
+            answer: Answer::Holds(true),
+            provenance: Provenance::Source,
+        })
+        .collect::<Facts>();
+    assert!(site.check(&facts).is_some());
 }
 
 #[test]
