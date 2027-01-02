@@ -1,5 +1,8 @@
 //! Test functions written outside a `#[cfg(test)]` module.
-use ra_ap_syntax::{AstNode, HasAttrs, TextRange, ast};
+use ra_ap_syntax::{
+    AstNode, TextRange,
+    ast::{self, HasAttrs},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -44,3 +47,7 @@ fn is_cfg_test(attr: ast::Attr) -> bool {
                 && atom.ident_token().is_some_and(|ident| ident.text() == "test"))
     })
 }
+
+#[cfg(test)]
+#[path = "tests/tests_outside_test_module.rs"]
+mod tests;

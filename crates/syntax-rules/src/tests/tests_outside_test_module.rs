@@ -11,11 +11,14 @@ fn reports_only_tests_without_cfg_test_ancestry() {
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .filter_map(super::check)
+        .filter_map(|function| super::check(&function))
         .collect::<Vec<_>>();
     assert_eq!(functions.len(), 2);
     assert_eq!(
-        functions.iter().map(|candidate| candidate.range.start()).collect::<Vec<_>>(),
+        functions
+            .iter()
+            .map(|candidate| candidate.range.start())
+            .collect::<Vec<_>>(),
         vec![8.into(), 90.into()],
     );
 }
@@ -29,7 +32,7 @@ fn candidate_range_covers_the_function_without_its_attributes() {
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .find_map(super::check);
+        .find_map(|function| super::check(&function));
     assert!(candidate.is_some_and(|candidate| {
         candidate.range.start() == 8.into() && candidate.range.end() > candidate.range.start()
     }));
