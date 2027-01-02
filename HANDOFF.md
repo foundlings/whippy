@@ -2,7 +2,21 @@
 
 ## Current checkpoint
 
-### Mutable receivers and inferred pointer casts
+### Record reconstruction and redundant clones
+
+`python3 scripts/scan_ui.py --check` records 10,173 matches and 318 misses.
+The six gains came with no losses, indexed extras, level differences or failed
+scans. The 24 untracked sites, 1,329 other diagnostics and 561 gaps remain.
+
+- #1695. `python3 scripts/check-record-source.py` checks copying self,
+  updating from a boxed temporary and rebuilding a standard range.
+  The replay gained unnecessary_struct_initialization.rs lines 37, 62, 82
+  and 110. Other range kinds and general dereferences remain open.
+- #1696. `python3 scripts/check-clone-source.py` checks owned tuple fields
+  and PathBuf clones before a shared join. The replay gained
+  redundant_clone.rs lines 51 and 168. General liveness remains open.
+
+### Earlier mutable receivers and inferred pointer casts
 
 `python3 scripts/scan_ui.py --check` records 10,167 matches and 324 misses.
 The seven gains came with no losses, indexed extras, level differences or failed
