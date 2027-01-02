@@ -55,8 +55,7 @@ impl Site {
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
-        if function.abi().is_some()
-            && (statements.statements().next().is_some() || tail.is_some())
+        if function.abi().is_some() && (statements.statements().next().is_some() || tail.is_some())
         {
             return None;
         }
@@ -142,7 +141,9 @@ impl Site {
         if self.written == crate::written_msrv::Msrv::Unspecified {
             let supported = match configured {
                 Some(text) => crate::written_msrv::parse(text)? >= self.minimum,
-                None => manifest.is_none_or(|version| version >= self.minimum),
+                None => manifest.is_none_or(|version| {
+                    version >= (u64::from(self.minimum.0), u64::from(self.minimum.1))
+                }),
             };
             if !supported {
                 return None;
@@ -165,11 +166,10 @@ impl Site {
 }
 
 fn supported_abi_minimum(abi: &ast::Abi) -> Option<(u32, u32)> {
-    match abi.abi_string().map(|text| text.syntax().text().to_string()).as_deref() {
+    let token = abi.string_token();
+    match token.as_ref().map(|token| token.text()) {
         None | Some("\"C\"") => Some((1, 62)),
-        Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => {
-            Some((1, 83))
-        },
+        Some("\"C-unwind\"") | Some("\"system\"") | Some("\"system-unwind\"") => Some((1, 83)),
         _ => None,
     }
 }

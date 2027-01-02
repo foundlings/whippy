@@ -76,15 +76,20 @@ fn suggests_const_for_empty_supported_extern_abis_with_exact_versions() {
         "unsafe extern \"C\" fn explicit() {}\n#[allow(missing_abi)] extern fn implicit() {}\nextern \"C-unwind\" fn unwind() {}\npub extern \"system\" fn platform() {}\nextern \"system-unwind\" fn system_unwind() {}\nextern \"Rust\" fn rust_abi() {}\nextern \"stdcall\" fn unknown() {}\nextern \"C\" fn takes(value: u32) {}\nextern \"C\" fn runtime() { println!(\"work\"); }\nunsafe extern \"C\" { fn imported(); }\n",
     );
     assert_eq!(found.len(), 5);
-    assert!(found[0].edit(None, Some((1, 61))).is_none());
-    assert_eq!(found[0].edit(None, Some((1, 62))).map(|edit| edit.replacement), Some("const ".to_owned()));
-    assert_eq!(found[1].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
-    assert_eq!(found[2].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
-    assert_eq!(found[3].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some(" const".to_owned()));
-    assert_eq!(found[4].edit(None, Some((1, 83))).map(|edit| edit.replacement), Some("const ".to_owned()));
-    for site in found.iter().skip(1) {
-        assert!(site.edit(None, Some((1, 82))).is_none());
-        assert!(site.edit(None, Some((1, 83))).is_some());
+    for (site, (minimum, replacement)) in found.iter().zip([
+        (62, "const "),
+        (62, "const "),
+        (83, "const "),
+        (83, " const"),
+        (83, "const "),
+    ]) {
+        assert!(site.edit(None, Some((1, minimum - 1))).is_none());
+        assert_eq!(
+            site.edit(None, Some((1, minimum)))
+                .map(|e| e.replacement)
+                .as_deref(),
+            Some(replacement)
+        );
     }
 }
 
@@ -94,11 +99,17 @@ fn applies_written_and_configured_msrv_gates_to_extern_abis() {
         "#[clippy::msrv = \"1.61\"] extern \"C\" fn old_c() {}\n#[clippy::msrv = \"1.62\"] extern \"C\" fn current_c() {}\n#[clippy::msrv = \"1.82\"] extern \"system\" fn old_system() {}\n#[clippy::msrv = \"1.83\"] extern \"system\" fn current_system() {}\nextern \"C\" fn configured() {}\n",
     );
     assert_eq!(found.len(), 3);
-    assert!(found[0].edit(None, Some((1, 61))).is_none());
-    assert!(found[1].edit(None, Some((1, 62))).is_some());
-    assert!(found[2].edit(None, Some((1, 83))).is_some());
-    assert!(found[2].edit(None, Some((1, 82))).is_none());
-    assert!(found[2].edit(Some("1.82"), Some((1, 99))).is_none());
-    assert!(found[2].edit(Some("1.83"), Some((1, 1))).is_some());
-    assert!(found[2].edit(Some("not-a-version"), Some((1, 99))).is_none());
+    let [current_c, current_system, configured] = found.as_slice() else {
+        return;
+    };
+    assert!(current_c.edit(None, Some((1, 61))).is_some());
+    assert!(current_system.edit(None, Some((1, 82))).is_some());
+    assert!(configured.edit(None, Some((1, 61))).is_none());
+    assert!(configured.edit(Some("1.61"), Some((1, 99))).is_none());
+    assert!(configured.edit(Some("1.62"), Some((1, 1))).is_some());
+    assert!(
+        configured
+            .edit(Some("not-a-version"), Some((1, 99)))
+            .is_none()
+    );
 }
