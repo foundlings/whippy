@@ -155,6 +155,7 @@ impl Parameter {
 /// Return name ranges for direct, simple integer-initialized locals whose names are absent.
 ///
 /// Bodies with macros, conditional compilation, or closures are outside the syntax-only subset.
+#[must_use]
 pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
     let Some(function) = ast::Fn::cast(node.clone()) else {
         return Vec::new();
@@ -169,18 +170,14 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
     let Some(body) = function.body() else {
         return Vec::new();
     };
-    let body_syntax = body.syntax();
-    if node
-        .descendants()
-        .filter_map(ast::Attr::cast)
-        .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
-        || body_syntax.descendants().any(|part| {
-            ast::MacroCall::can_cast(part.kind()) || ast::ClosureExpr::can_cast(part.kind())
-        })
-    {
+    if function.attrs().any(|attr| {
+        !matches!(
+            attr.simple_name().as_deref(),
+            Some("allow" | "warn" | "deny" | "forbid" | "expect" | "doc" | "inline" | "must_use")
+        )
+    }) {
         return Vec::new();
     }
-
     let Some(statements) = body.stmt_list() else {
         return Vec::new();
     };
@@ -219,31 +216,63 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
         candidates.insert(spelling.to_owned(), name.syntax().text_range());
     }
 
-    for token in body_syntax
-        .descendants_with_tokens()
-        .filter_map(NodeOrToken::into_token)
-    {
-        if token.kind() != SyntaxKind::IDENT {
-            continue;
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    // Walk tokens once only for bodies with candidates. A repeated name
+    // (including a parameter or rebinding) makes the proof inconclusive.
+    for element in node.descendants_with_tokens() {
+        if candidates.is_empty() {
+            break;
         }
-        let nearest_function = token
-            .parent()
-            .and_then(|parent| parent.ancestors().find_map(ast::Fn::cast));
-        if nearest_function
-            .as_ref()
-            .is_some_and(|nested| nested.syntax().text_range() != function.syntax().text_range())
-        {
-            continue;
-        }
-        let spelling = token.text().strip_prefix("r#").unwrap_or(token.text());
-        if candidates
-            .get(spelling)
-            .is_some_and(|range| *range != token.text_range())
-        {
-            candidates.remove(spelling);
+        match element {
+            NodeOrToken::Node(part) => {
+                if ast::MacroCall::can_cast(part.kind())
+                    || ast::ClosureExpr::can_cast(part.kind())
+                    || ast::Attr::cast(part).is_some_and(|attr| {
+                        matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr"))
+                    })
+                {
+                    return Vec::new();
+                }
+            },
+            NodeOrToken::Token(token) if token.kind() == SyntaxKind::IDENT => {
+                if !token.text().is_ascii() {
+                    return Vec::new();
+                }
+                let spelling = token.text().strip_prefix("r#").unwrap_or(token.text());
+                if candidates
+                    .get(spelling)
+                    .is_some_and(|range| *range != token.text_range())
+                {
+                    candidates.remove(spelling);
+                }
+            },
+            NodeOrToken::Token(_) => {},
         }
     }
     candidates.into_values().collect()
+}
+
+#[must_use]
+pub fn local_question(range: TextRange) -> Ask {
+    Ask {
+        span: Span {
+            start: range.start().into(),
+            end: range.end().into(),
+        },
+        want: Want::WrittenIdentifierBinding,
+    }
+}
+
+#[must_use]
+pub fn local(range: TextRange, facts: &Facts) -> Option<Candidate> {
+    let ask = local_question(range);
+    facts.holds(ask.span, ask.want).then_some(Candidate {
+        lint: &LINT,
+        range,
+        message: "unused variable",
+    })
 }
 
 #[cfg(test)]

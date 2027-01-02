@@ -315,6 +315,7 @@ pub struct File {
     pub regex_sites: Vec<whippy_syntax_rules::regex_pattern::Site>,
     pub dangling_sites: Vec<whippy_syntax_rules::manual_dangling_ptr::Site>,
     pub unreferenced: Vec<TextRange>,
+    pub unused_locals: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub wildcard_imports: whippy_syntax_rules::wildcard_imports::Imports,
@@ -698,6 +699,7 @@ impl File {
         let mut mut_mutex_lock = Vec::new();
         let mut mutex_atomic = Vec::new();
         let mut iterator_steps = Vec::new();
+        let mut unused_locals = Vec::new();
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
         let mut async_functions = Vec::new();
@@ -2101,6 +2103,13 @@ impl File {
                     }
                     signatures.extend(Signature::lower(node));
                     boolean_parameters.extend(whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters::lower(node));
+                    for range in whippy_syntax_rules::unused_variables::locals(node) {
+                        if let Some(name) = parsed.text.get(usize::from(range.start())..usize::from(range.end())) {
+                            let spelling = name.strip_prefix("r#").unwrap_or(name);
+                            expression_edits.insert((whippy_syntax_rules::unused_variables::LINT.name, range), format!("_{spelling}"));
+                            unused_locals.push(range);
+                        }
+                    }
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
                 .filter_map(ast::AnyAttr::cast)
@@ -2499,6 +2508,7 @@ impl File {
             boolean_parameters,
             signatures,
             complexity,
+            unused_locals,
             parameters,
             marked_items,
             trailing_arrays,

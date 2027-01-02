@@ -247,7 +247,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unused_variables",
         status: Status::Partial {
-            gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Local bindings, methods, patterns, shadowing, assignments, expanded uses and fixes remain unchecked",
+            gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Direct immutable integer-literal locals with resolved bindings include underscore fixes. Methods, complex patterns, shadowing, assignments, expanded uses and parameter fixes remain unchecked",
         },
     },
     Lint {

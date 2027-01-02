@@ -4351,6 +4351,10 @@ fn emit<'a>(
         edit.message.clone()
     } else if let Some(edit) = projection {
         edit.message.clone()
+    } else if candidate.lint.name == whippy_syntax_rules::unused_variables::LINT.name
+        && let Some(name) = expression_edit.and_then(|text| text.strip_prefix('_'))
+    {
+        format!("unused variable: `{name}`")
     } else if let Some(message) = custom_message {
         message.to_owned()
     } else if candidate.lint.name == whippy_resolved_rules::unnecessary_cast::LINT.name
@@ -4859,6 +4863,11 @@ fn resolved_candidates(
                 item.profile != crate::profile::Profile::Nagz
                     || spelling == whippy_syntax_rules::wildcard_imports::Spelling::Relative
             }))
+            .chain(
+                file.unused_locals.iter().filter_map(|&range| {
+                    whippy_syntax_rules::unused_variables::local(range, facts)
+                }),
+            )
             .chain(
                 file.parameters
                     .iter()

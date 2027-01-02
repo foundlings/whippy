@@ -50,9 +50,9 @@ fn beware_implicit_reads_and_transformed_or_nested_bindings() {
 }
 
 #[test]
-fn local_integer_bindings_are_collected_only_when_syntactically_absent(
-) -> Result<(), Box<dyn std::error::Error>> {
-    use super::super::locals;
+fn local_integer_bindings_are_collected_only_when_syntactically_absent()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
     let source = "fn f() { let unused = 7; let used = 8; consume(used); let _quiet = 9; }";
@@ -73,9 +73,9 @@ fn local_integer_bindings_are_collected_only_when_syntactically_absent(
 }
 
 #[test]
-fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings(
-) -> Result<(), Box<dyn std::error::Error>> {
-    use super::super::locals;
+fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
     for source in [
@@ -98,12 +98,13 @@ fn local_scan_rejects_shadowing_capture_macro_and_conditional_bindings(
 }
 
 #[test]
-fn local_scan_is_scoped_to_each_function_and_integer_initializers(
-) -> Result<(), Box<dyn std::error::Error>> {
-    use super::super::locals;
+fn local_scan_is_scoped_to_each_function_and_integer_initializers()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
     use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
-    let source = "fn first() { let same = 1; let computed = 1 + 2; } fn second() { consume(same); }";
+    let source =
+        "fn first() { let same = 1; let computed = 1 + 2; } fn second() { consume(same); }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let found = tree
         .syntax()
