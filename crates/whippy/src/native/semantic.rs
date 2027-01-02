@@ -7,6 +7,10 @@ use whippy_evidence::{Answer, Ask, Facts, Type, Want};
 pub(crate) struct Plans(std::collections::BTreeMap<usize, Vec<Ask>>);
 
 impl Plans {
+    pub(super) fn contains(&self, index: usize) -> bool {
+        self.0.contains_key(&index)
+    }
+
     pub(crate) fn requests(&self) -> impl Iterator<Item = Ask> + '_ {
         self.0.values().flatten().copied()
     }

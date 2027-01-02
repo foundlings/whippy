@@ -19,6 +19,16 @@ pub struct PlanAccess {
     pub ask: extern "C" fn(NodeHandle, Query) -> Status,
 }
 
+/// Completion of a planning callback. Cancellation discards all queued requests.
+#[stabby::stabby]
+#[derive(Clone, Copy)]
+#[repr(C, u8)]
+pub enum PlanResult {
+    Submit,
+    Cancelled,
+    Failed(Status),
+}
+
 /// Add planning to a library that already exports syntax and contract callbacks.
 #[macro_export]
 macro_rules! export_semantic_plan {
@@ -27,11 +37,11 @@ macro_rules! export_semantic_plan {
         pub extern "C" fn whippy_plan_v1(
             rule: u32,
             access: $crate::semantic::PlanAccess,
-        ) -> $crate::Status {
+        ) -> $crate::semantic::PlanResult {
             match ::std::panic::catch_unwind(|| $plan(rule, access)) {
-                Ok(Ok(())) => $crate::Status::Ok,
-                Ok(Err(status)) => status,
-                Err(_) => $crate::Status::Panicked,
+                Ok(Ok(result)) => result,
+                Ok(Err(status)) => $crate::semantic::PlanResult::Failed(status),
+                Err(_) => $crate::semantic::PlanResult::Failed($crate::Status::Panicked),
             }
         }
     };

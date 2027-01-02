@@ -1,6 +1,6 @@
 //! Two independent consumers of the same written receiver and method.
 use whippy_lint_api::{
-    semantic::{PlanAccess, Query},
+    semantic::{PlanAccess, PlanResult, Query},
     syntax::SyntaxAccess,
     Baseline, Contract, Descriptor, Finding, Fix, Request, Scope, Status,
 };
@@ -36,7 +36,8 @@ fn contract(index: u32) -> Contract {
     }
 }
 
-fn plan(_: u32, access: PlanAccess) -> Result<(), Status> {
+fn plan(_: u32, access: PlanAccess) -> Result<PlanResult, Status> {
+    let mut result = PlanResult::Submit;
     let mut pending = vec![access.syntax.root];
     while let Some(handle) = pending.pop() {
         let row = (access.syntax.query)(handle);
@@ -49,6 +50,7 @@ fn plan(_: u32, access: PlanAccess) -> Result<(), Status> {
                 request(handle, Query::Definition)?;
                 request(row.first_child, Query::Type)?;
             },
+            "RETURN_EXPR" => result = PlanResult::Cancelled,
             "MACRO_EXPR" => request(handle, Query::Type)?,
             _ => (),
         }
@@ -58,7 +60,7 @@ fn plan(_: u32, access: PlanAccess) -> Result<(), Status> {
             }
         }
     }
-    Ok(())
+    Ok(result)
 }
 
 fn scan(request: Request<'_>, _: SyntaxAccess) -> Result<Vec<Finding>, Status> {

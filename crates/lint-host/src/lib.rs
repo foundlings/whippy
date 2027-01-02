@@ -16,7 +16,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
-use whippy_lint_api::semantic::PlanAccess;
+use whippy_lint_api::semantic::{PlanAccess, PlanResult};
 use whippy_lint_api::syntax::SyntaxAccess;
 use whippy_lint_api::{Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status};
 
@@ -33,7 +33,7 @@ const AUXILIARY: u64 = 8;
 const UNIT: u64 = 16;
 const WORKSPACE: u64 = 32;
 const SEMANTIC: u64 = 64;
-type PlanEntry = extern "C" fn(u32, PlanAccess) -> Status;
+type PlanEntry = extern "C" fn(u32, PlanAccess) -> PlanResult;
 const HOST_CAPABILITIES: u64 =
     3 | SYNTAX | SEMANTIC | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
@@ -70,6 +70,8 @@ pub enum Error {
     Descriptor,
     #[error("native library rejected a scan with status {0:?}")]
     ScanStatus(Status),
+    #[error("native semantic plan cancelled")]
+    PlanCancelled,
     #[error("native library output is invalid")]
     Output,
     #[error("input or output exceeds the host limit")]
@@ -153,8 +155,9 @@ impl Rule {
     pub fn plan(&self, access: PlanAccess) -> Result<(), Error> {
         let planner = self.planner.ok_or(Error::InconsistentContract)?;
         match planner(self.index, access) {
-            Status::Ok => Ok(()),
-            status => Err(Error::ScanStatus(status)),
+            PlanResult::Submit => Ok(()),
+            PlanResult::Cancelled => Err(Error::PlanCancelled),
+            PlanResult::Failed(status) => Err(Error::ScanStatus(status)),
         }
     }
 

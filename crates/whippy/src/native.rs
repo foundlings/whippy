@@ -110,7 +110,9 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 return Err(Error::Snapshot);
             };
-            if rule.needs_unit()
+            // Preparation already recorded the failure for a rejected plan.
+            if (rule.needs_semantics() && !item.plans.contains(index))
+                || rule.needs_unit()
                 || rule.inventory.is_some()
                 || (rule.auxiliary.is_some() && !self.tables.active.contains_key(&index))
             {
