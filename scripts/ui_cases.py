@@ -8,6 +8,8 @@ from oracle import Site
 
 ROOT = Path("corpus/clippy")
 MESSAGES = {
+    "this pattern matching can be expressed using `matches!`": "equatable_if_let",
+    "this function marked with `#[test]` is outside a `#[cfg(test)]` module": "tests_outside_test_module",
     "this function has too many arguments": "too_many_arguments",
     "indexing may panic": "indexing_slicing",
     "this argument is passed by value, but not consumed in the function body": "needless_pass_by_value",
@@ -19,7 +21,7 @@ def annotations(source):
     last = None
     for number, text in enumerate(source.splitlines(), 1):
         marker = re.search(r"//~(?:\[r64bit\])?([\^v|]*)\s+(?:clippy::)?(\w+)(?:: (.*))?", text)
-        if not marker or marker[2] == "HELP":
+        if not marker or marker[2] == "HELP" or (marker[1], marker[2]) == ("|", "NOTE"):
             continue
         direction, name, message = marker.groups()
         if direction != "|":

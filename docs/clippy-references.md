@@ -1,19 +1,19 @@
 # Clippy reference locations
 
-The [full test inventory](clippy-suite.md) has 1263 stderr files. The [index](../corpus/clippy/references.jsonl) attributes 10774 primary locations to 769 distinct Clippy lint names. These are expected diagnostics. See [measured results](measurements.md#retained-locations-and-independent-replay) for actual Whippy matches on the selected inputs.
+The [full test inventory](clippy-suite.md) has 1263 stderr files. The [index](../corpus/clippy/references.jsonl) attributes 10827 primary locations to 772 distinct Clippy lint names. These are expected diagnostics. See [measured results](measurements.md#retained-locations-and-independent-replay) for actual Whippy matches on the selected inputs.
 
 | Classification | Files | Errors | Warnings | Indexed occurrences |
 | --- | ---: | ---: | ---: | ---: |
-| indexed | 1012 | 10774 | 0 | 10774 |
+| indexed | 1018 | 10827 | 0 | 10827 |
 | internal | 15 | 66 | 0 | 0 |
 | unsupported revision | 75 | 1000 | 0 | 0 |
-| unmapped message | 91 | 678 | 0 | 0 |
-| annotation or path mismatch | 26 | 178 | 0 | 0 |
+| unmapped message | 88 | 657 | 0 | 0 |
+| annotation or path mismatch | 23 | 146 | 0 | 0 |
 | ambiguous attribution | 15 | 113 | 0 | 0 |
 | coded compiler error | 9 | 16 | 0 | 0 |
 | unlocated diagnostic | 11 | 70 | 0 | 0 |
 | warning present | 9 | 5 | 14 | 0 |
-| Total | 1263 | 12900 | 14 | 10774 |
+| Total | 1263 | 12900 | 14 | 10827 |
 
 Each line describes one output and its non-summary diagnostic counts. The sources map stores repeated triples of lint name, one-based line and column. All indexed locations have error severity in the upstream test harness. Default levels in the [driver catalog](clippy-catalog.md) can differ.
 
