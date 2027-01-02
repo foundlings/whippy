@@ -570,6 +570,13 @@ pub(crate) fn append<'a>(
                     site.range,
                     &whippy_resolved_rules::missing_const_for_fn::LINT,
                 )
+                && site.supported_update(
+                    item.source
+                        .physical
+                        .strip_prefix(root)
+                        .ok()
+                        .and_then(|path| observations.get(path, item.unit())),
+                )
                 && let Some(edit) = site.edit(item.package.settings.msrv.as_deref(), manifest_msrv)
             {
                 emit(

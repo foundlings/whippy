@@ -12,7 +12,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
-use whippy_lint_api::{Batch, Descriptor, Finding, Fix, Input, Row, Status};
+use whippy_lint_api::{Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status};
 
 const MAX_LIBRARIES: usize = 128;
 const MAX_RULES_PER_LIBRARY: u32 = 256;
@@ -20,9 +20,12 @@ const MAX_FINDINGS: u32 = 4096;
 const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ROW_BYTES: usize = 1024 * 1024;
 const MAX_TOTAL_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
-const HOST_CAPABILITIES: u64 = 1;
+const MAX_SELECTOR_BYTES: usize = 4096;
+const MAX_SELECTORS: usize = 64;
+const HOST_CAPABILITIES: u64 = 3;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
+type ContractEntry = extern "C" fn(u32) -> Contract;
 type ScanEntry = unsafe extern "C" fn(Input) -> Batch;
 type ReadEntry = unsafe extern "C" fn(u64, u32, *mut u8, usize) -> Row;
 type ReleaseEntry = extern "C" fn(u64) -> Status;
@@ -39,6 +42,16 @@ pub enum Error {
     Digest(PathBuf),
     #[error("native library could not be loaded or its ABI is incompatible")]
     Abi,
+    #[error("native library is missing the checked per-rule contract export")]
+    MissingContractExport,
+    #[error("native library per-rule contract has an incompatible ABI layout")]
+    WrongContractLayout,
+    #[error("native library requires unsupported contract bits {bits:#x}")]
+    UnsupportedRequiredBits { bits: u64 },
+    #[error("native library contract metadata disagrees with its descriptor")]
+    InconsistentContract,
+    #[error("native lint scope {scope:?} is not supported by the file scanner")]
+    UnsupportedScope { scope: Scope },
     #[error("native library descriptor is invalid")]
     Descriptor,
     #[error("native library rejected a scan with status {0:?}")]
@@ -60,6 +73,11 @@ pub enum Level {
 pub struct Rule {
     pub id: String,
     pub level: Level,
+    pub scope: Scope,
+    pub baseline: Baseline,
+    pub schema: u32,
+    pub inputs: Vec<String>,
+    pub groups: Vec<String>,
     options: String,
     index: u32,
     library: Arc<LoadedLibrary>,
@@ -67,6 +85,9 @@ pub struct Rule {
 
 impl Rule {
     pub fn scan(&self, path: &str, source: &str, facts: &str) -> Result<Vec<Finding>, Error> {
+        if self.scope != Scope::File {
+            return Err(Error::UnsupportedScope { scope: self.scope });
+        }
         if path.len() > MAX_INPUT_BYTES
             || source.len() > MAX_INPUT_BYTES
             || facts.len() > MAX_INPUT_BYTES
@@ -282,15 +303,17 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         };
         let first = descriptor_entry(0);
         if first.major != 1 || first.rules == 0 || first.rules > MAX_RULES_PER_LIBRARY {
-            return Err(Error::Descriptor);
+            return Err(Error::InconsistentContract);
         }
         if first.required & !HOST_CAPABILITIES != 0 {
-            return Err(Error::Descriptor);
+            return Err(Error::UnsupportedRequiredBits {
+                bits: first.required & !HOST_CAPABILITIES,
+            });
         }
         if u32::try_from(item.rules.len()).map_err(|_cause| Error::Limit)? > first.rules {
-            return Err(Error::Descriptor);
+            return Err(Error::InconsistentContract);
         }
-        let mut descriptors =
+        let mut raw_descriptors =
             Vec::with_capacity(usize::try_from(first.rules).map_err(|_cause| Error::Limit)?);
         let mut descriptor_ids = std::collections::HashSet::new();
         for index in 0..first.rules {
@@ -298,23 +321,96 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             let id = descriptor.rule.to_string();
             validate_id(&id)?;
             if descriptor.major != 1
-                || descriptor.schema != 1
                 || descriptor.rules != first.rules
-                || descriptor.required & !HOST_CAPABILITIES != 0
                 || !descriptor_ids.insert(id.clone())
             {
-                return Err(Error::Descriptor);
+                return Err(Error::InconsistentContract);
             }
-            descriptors.push((index, id));
+            if descriptor.required & !HOST_CAPABILITIES != 0 {
+                return Err(Error::UnsupportedRequiredBits {
+                    bits: descriptor.required & !HOST_CAPABILITIES,
+                });
+            }
+            raw_descriptors.push((index, id, descriptor.schema, descriptor.required));
+        }
+        let requires_contract = raw_descriptors
+            .iter()
+            .any(|(_, _, _, required)| required & 2 != 0);
+        let contract_entry = if requires_contract {
+            Some(unsafe {
+                loaded
+                    ._library
+                    .get_stabbied::<ContractEntry>(b"whippy_contract_v1")
+                    .map_err(contract_load_error)?
+            })
+        } else {
+            None
+        };
+        let mut descriptors = Vec::with_capacity(raw_descriptors.len());
+        for (index, id, descriptor_schema, required) in raw_descriptors {
+            if required & 2 == 0 {
+                if descriptor_schema != 1 {
+                    return Err(Error::InconsistentContract);
+                }
+                descriptors.push((
+                    index,
+                    id,
+                    Scope::File,
+                    Baseline::Eligible,
+                    descriptor_schema,
+                    vec!["path".to_owned(), "source".to_owned()],
+                    Vec::new(),
+                ));
+                continue;
+            }
+            let contract_entry = contract_entry
+                .as_ref()
+                .ok_or(Error::MissingContractExport)?;
+            let contract = contract_entry(index);
+            let contract_id = bounded_string(contract.id, 256)?;
+            if contract_id != id || contract.schema != descriptor_schema {
+                return Err(Error::InconsistentContract);
+            }
+            if contract.required & !HOST_CAPABILITIES != 0 {
+                return Err(Error::UnsupportedRequiredBits {
+                    bits: contract.required & !HOST_CAPABILITIES,
+                });
+            }
+            if !matches!(
+                (contract.scope, contract.schema),
+                (Scope::File, 1) | (Scope::Crate | Scope::Manifest | Scope::Workspace, 2)
+            ) {
+                return Err(Error::InconsistentContract);
+            }
+            let inputs = parse_selectors(contract.inputs, SelectorKind::Input)?;
+            let groups = parse_selectors(contract.groups, SelectorKind::Group)?;
+            descriptors.push((
+                index,
+                id,
+                contract.scope,
+                contract.baseline,
+                contract.schema,
+                inputs,
+                groups,
+            ));
         }
         for selected_rule in item.rules {
             validate_id(&selected_rule.id)?;
             if !all_ids.insert(selected_rule.id.clone()) {
                 return Err(Error::Manifest("duplicate selected rule id".into()));
             }
-            let index = descriptors
+            let metadata = descriptors
                 .iter()
-                .find_map(|(index, id)| (id == &selected_rule.id).then_some(*index))
+                .find_map(|(index, id, scope, baseline, schema, inputs, groups)| {
+                    (id == &selected_rule.id).then_some((
+                        *index,
+                        *scope,
+                        *baseline,
+                        *schema,
+                        inputs.clone(),
+                        groups.clone(),
+                    ))
+                })
                 .ok_or(Error::Descriptor)?;
             let level = match selected_rule.level.as_str() {
                 "allow" => Level::Allow,
@@ -326,8 +422,13 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             selected.push(Rule {
                 id: selected_rule.id,
                 level,
+                scope: metadata.1,
+                baseline: metadata.2,
+                schema: metadata.3,
+                inputs: metadata.4,
+                groups: metadata.5,
                 options: selected_rule.options,
-                index,
+                index: metadata.0,
                 library: Arc::clone(&loaded),
             });
         }
@@ -347,6 +448,71 @@ fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
         return Err(Error::Limit);
     }
     Ok(data)
+}
+
+fn contract_load_error(error: Box<dyn std::error::Error + Send + Sync>) -> Error {
+    match error.downcast_ref::<libloading::Error>() {
+        Some(libloading::Error::DlSym { .. } | libloading::Error::DlSymUnknown) => {
+            Error::MissingContractExport
+        },
+        #[cfg(windows)]
+        Some(
+            libloading::Error::GetProcAddress { .. } | libloading::Error::GetProcAddressUnknown,
+        ) => Error::MissingContractExport,
+        _ => Error::WrongContractLayout,
+    }
+}
+
+fn bounded_string(value: stabby::str::Str<'_>, limit: usize) -> Result<String, Error> {
+    let value = value.as_str();
+    if value.len() > limit {
+        return Err(Error::Limit);
+    }
+    Ok(value.to_owned())
+}
+
+#[derive(Clone, Copy)]
+enum SelectorKind {
+    Input,
+    Group,
+}
+
+fn parse_selectors(value: stabby::str::Str<'_>, kind: SelectorKind) -> Result<Vec<String>, Error> {
+    let value = value.as_str();
+    if value.len() > MAX_SELECTOR_BYTES {
+        return Err(Error::Limit);
+    }
+    if value.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut selectors = Vec::new();
+    for selector in value.split(',') {
+        if selectors.len() >= MAX_SELECTORS || !valid_selector(selector, kind) {
+            return Err(Error::InconsistentContract);
+        }
+        if selectors.iter().any(|existing| existing == selector) {
+            return Err(Error::InconsistentContract);
+        }
+        selectors.push(selector.to_owned());
+    }
+    Ok(selectors)
+}
+
+fn valid_selector(value: &str, kind: SelectorKind) -> bool {
+    let parts: Vec<&str> = value.split("::").collect();
+    let expected_parts = match kind {
+        SelectorKind::Input => 1,
+        SelectorKind::Group => 2,
+    };
+    parts.len() == expected_parts
+        && parts.iter().all(|part| {
+            !part.is_empty()
+                && part.bytes().all(|byte| {
+                    byte.is_ascii_lowercase()
+                        || byte.is_ascii_digit()
+                        || matches!(byte, b'_' | b'-' | b'.')
+                })
+        })
 }
 
 fn validate_id(id: &str) -> Result<(), Error> {

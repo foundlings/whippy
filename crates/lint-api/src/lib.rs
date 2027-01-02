@@ -29,6 +29,39 @@ pub struct Descriptor {
     pub minor: u16,
 }
 
+/// Per-rule metadata negotiated independently from the scan ABI.
+#[stabby::stabby]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
+pub enum Scope {
+    File,
+    Crate,
+    Manifest,
+    Workspace,
+}
+
+/// Whether a lint can participate in a baseline.
+#[stabby::stabby]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
+pub enum Baseline {
+    Eligible,
+    Protected,
+}
+
+/// Separately checked per-rule contract metadata. `inputs` and `groups` are
+/// comma-separated selectors whose storage remains owned by the library.
+#[stabby::stabby]
+pub struct Contract {
+    pub id: Str<'static>,
+    pub scope: Scope,
+    pub baseline: Baseline,
+    pub schema: u32,
+    pub required: u64,
+    pub inputs: Str<'static>,
+    pub groups: Str<'static>,
+}
+
 // Stabby cannot reflect a higher-ranked function pointer. Only this wire
 // representation erases lifetimes. Plugin code receives a scoped Request.
 #[stabby::stabby]
@@ -264,6 +297,17 @@ macro_rules! export_lints {
         #[stabby::export]
         pub extern "C" fn whippy_release_v1(handle: u64) -> $crate::Status {
             $crate::release(handle)
+        }
+    };
+}
+
+/// Export separately checked metadata for each descriptor in a lint pack.
+#[macro_export]
+macro_rules! export_contract {
+    ($contract:path) => {
+        #[stabby::export]
+        pub extern "C" fn whippy_contract_v1(index: u32) -> $crate::Contract {
+            $contract(index)
         }
     };
 }

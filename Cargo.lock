@@ -2273,6 +2273,7 @@ dependencies = [
  "libloading",
  "stabby",
  "whippy-lint-api",
+ "whippy-lint-host",
 ]
 
 [[package]]
@@ -2319,6 +2320,14 @@ dependencies = [
 
 [[package]]
 name = "whippy-fixture-bad"
+version = "0.1.0"
+dependencies = [
+ "stabby",
+ "whippy-lint-api",
+]
+
+[[package]]
+name = "whippy-fixture-contract"
 version = "0.1.0"
 dependencies = [
  "stabby",

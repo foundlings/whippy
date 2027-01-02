@@ -24,10 +24,19 @@ mod prelude { pub fn prepare() {} }
 pub mod exported { pub use crate::nested::*; }
 fn main() {
     use crate:: nested::
+        // choose the public function
         *;
     use crate::prelude::*;
     work();
     prepare();
+}
+mod lexical {
+    mod alpha { pub fn first() {} }
+    fn shadow() {
+        let first = || {};
+        use self::{alpha::*};
+        first();
+    }
 }
 """
 
