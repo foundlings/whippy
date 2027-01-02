@@ -12,7 +12,7 @@ pub static LINT: Lint<'static> = Lint {
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let module = ast::Module::cast(node.clone())?;
     module.item_list()?;
-    if has_conditional_ancestor(node) || inside_test_module(node) {
+    if has_conditional_ancestor(node) {
         return None;
     }
     Some(Candidate {
@@ -24,24 +24,15 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
 
 fn has_conditional_ancestor(node: &SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
-        ancestor.children().filter_map(ast::Attr::cast).any(|attribute| {
-            matches!(
-                attribute.meta(),
-                Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
-            )
-        })
-    })
-}
-
-fn inside_test_module(node: &SyntaxNode) -> bool {
-    node.ancestors().filter_map(ast::Module::cast).any(|module| {
-        module.attrs().any(|attribute| {
-            let Some(ast::Meta::CfgMeta(cfg)) = attribute.meta() else {
-                return false;
-            };
-            cfg.cfg_predicate()
-                .is_some_and(|predicate| predicate.syntax().text().to_string() == "test")
-        })
+        ancestor
+            .children()
+            .filter_map(ast::Attr::cast)
+            .any(|attribute| {
+                matches!(
+                    attribute.meta(),
+                    Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
+                )
+            })
     })
 }
 
