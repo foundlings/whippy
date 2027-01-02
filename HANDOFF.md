@@ -16,9 +16,11 @@ diagnostics and 561 gaps are unchanged.
 - #1623. `python3 scripts/check-native-units.py` exercises opt-in schema 2
   crate and manifest rules. File plugins use their existing ABI. Workspace
   joins, generated configuration and partial scans remain outside this path.
-- #1655. `python3 scripts/check-database.py` reached the disk census with
-  9, 9 and 16 normal questions plus another 9 in test mode. Audit the
-  individual queries before changing the expected counts.
+- #1655. `python3 scripts/check-database.py` checks 9, 9 and 16 normal
+  questions and another 9 for the test-only module. The warm disk hit
+  executes zero queries. `python3 scripts/check-query-reuse.py` verifies
+  85 reused questions on its idle two-consumer fixture. A private body
+  edit reuses 27 and still revisits both consumers.
 
 ### Previous checkpoint · Direct unused locals and indexing expectations
 

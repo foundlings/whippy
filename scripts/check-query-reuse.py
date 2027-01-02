@@ -1,6 +1,5 @@
 """Check dependency fan-out against clean Whippy reports and actual source visits."""
 from itertools import combinations
-import json
 import os
 from pathlib import Path
 import re
@@ -8,7 +7,8 @@ import subprocess
 import tempfile
 
 from edit_observations import batches, checked_report, require_questions, same_report
-from edit_workspace import (PUBLIC_CALL, PUBLIC_RETURN, INDEPENDENT, PROVIDER, CUSTOM,
+from edit_workspace import (PROVIDER_QUERIES, WRAPPED_QUERIES, question_rows,
+                            PUBLIC_CALL, PUBLIC_RETURN, INDEPENDENT, PROVIDER, CUSTOM,
                             STATES, generate, member)
 
 
@@ -57,7 +57,7 @@ def verify(directory):
               restored_normal=(), restored_test=()):
         key = (provider.read_text(), branch.read_text(), (root / "user1/Cargo.toml").read_text())
         required = {path: PUBLIC_CALL for path in consumers}
-        required[origin] = PUBLIC_RETURN * (2 if custom else 1)
+        required[origin] = WRAPPED_QUERIES if custom else PROVIDER_QUERIES
         if branch_questions:
             required[standalone] = branch_questions
         hits = {"normal": normal, "test": test}
@@ -73,7 +73,7 @@ def verify(directory):
             clean[key] = reference
         actual, metrics, sources = visit(root, cache, custom, independent)
         same_report(clean[key], actual, label)
-        require_questions(json.loads(actual)["evidence"], {**required, harness: PUBLIC_CALL})
+        require_questions(question_rows(actual), {**required, harness: PUBLIC_CALL})
         possible_hits = []
         for mode, files in requests.items():
             size = len(files)
@@ -120,7 +120,7 @@ def verify(directory):
     branch.write_text(original)
     check("restored byte-identical query", all_normal, provider_chain, restored_test=independent_test)
     branch.write_text(original.replace(INDEPENDENT, "pub fn read() -> u8 { 0 }\n"))
-    check("only documentation questions", provider_chain, provider_chain, branch_questions=PUBLIC_RETURN)
+    check("literal return questions", provider_chain, provider_chain, branch_questions=PUBLIC_RETURN)
     branch.write_text(original)
     check("restored call questions", provider_chain, provider_chain, restored_normal=(standalone,), restored_test=independent_test)
     branch.write_text(original.replace("x: Option", "y: Option").replace("x.unwrap", "y.unwrap"))

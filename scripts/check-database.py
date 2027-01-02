@@ -7,8 +7,8 @@ import signal
 import subprocess
 import tempfile
 
-from edit_observations import batches, response, same_report
-from edit_workspace import PUBLIC_CALL, PUBLIC_RETURN, CUSTOM, PROVIDER, USER, generate, require_disk_census
+from edit_observations import batches, response, same_report, require_questions
+from edit_workspace import PUBLIC_CALL, DATABASE_QUERIES, question_rows, CUSTOM, PROVIDER, USER, generate, require_disk_census
 from benchmark import canonical_json
 
 BINARY = Path("target/release/whippy").resolve()
@@ -122,6 +122,25 @@ def check(directory):
     original = manifest.read_text()
     provider.write_text(PUBLIC)
     baseline = reference(root)
+    # Independent observation inventory for the public-provider control.
+    # Keep parameterized wants distinct, including the alias threshold.
+    expected = {
+        "independent/src/lib.rs": PUBLIC_CALL,
+        "independent/src/checks.rs": PUBLIC_CALL,
+        "user0/src/lib.rs": PUBLIC_CALL,
+        "provider/src/lib.rs": DATABASE_QUERIES,
+    }
+    evidence = question_rows(baseline)
+    require_questions(evidence, expected)
+    # A same-size substitution must fail even if every shard total matches.
+    changed_kind = json.loads(json.dumps(evidence))
+    changed_kind["provider/src/lib.rs"][0]["ask"]["want"] = "unexpected_question"
+    try:
+        require_questions(changed_kind, expected)
+    except ValueError:
+        pass
+    else:
+        raise ValueError("accepted an unexpected query of equal size")
     with stream(root) as scan:
         scan("first", baseline, "cold")
         scan("idle", baseline, "reused")
@@ -163,7 +182,7 @@ def check(directory):
     # The independent library and its test survive a provider edit. The
     # provider exports two functions and its consumer contributes one call.
     independent = {"normal": len(PUBLIC_CALL), "test": 2 * len(PUBLIC_CALL)}
-    full = {mode: count + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
+    full = {mode: count + len(DATABASE_QUERIES) + len(PUBLIC_CALL)
             for mode, count in independent.items()}
     cache = directory / "cache"
     modes = ("normal", "test")
