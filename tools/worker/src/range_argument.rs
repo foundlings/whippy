@@ -1,6 +1,6 @@
 //! Prove range arguments keep iterator semantics when made inclusive.
-use ra_ap_hir::{HirFileId, LangItem, ModuleDef, PathResolution, Trait};
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::{HasArgList, HasGenericArgs, HasName}};
+use ra_ap_hir::{HirFileId, ModuleDef, PathResolution};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasGenericArgs};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{definition, extraction::Sema, iterator_argument};
@@ -57,11 +57,7 @@ fn call_argument(range: &ast::RangeExpr) -> Option<(ast::Expr, usize)> {
     Some((call, index))
 }
 
-fn vec_drain(
-    sema: &Sema<'_>,
-    call: &ast::MethodCallExpr,
-    index: usize,
-) -> Result<bool, Reason> {
+fn vec_drain(sema: &Sema<'_>, call: &ast::MethodCallExpr, index: usize) -> Result<bool, Reason> {
     if index != 0
         || call.generic_arg_list().is_some()
         || call.name_ref().is_none_or(|name| name.text() != "drain")
@@ -81,11 +77,7 @@ fn vec_drain(
     ))
 }
 
-fn iterator_function(
-    sema: &Sema<'_>,
-    call: &ast::CallExpr,
-    index: usize,
-) -> Result<bool, Reason> {
+fn iterator_function(sema: &Sema<'_>, call: &ast::CallExpr, index: usize) -> Result<bool, Reason> {
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
         return Ok(false);
     };
@@ -100,16 +92,29 @@ fn iterator_function(
     {
         return Ok(false);
     }
-    let Some(PathResolution::Def(ModuleDef::Function(function))) = sema.resolve_path(&path) else {
+    let PathResolution::Def(ModuleDef::Function(function)) =
+        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
         return Ok(false);
     };
-    if function.self_param(sema.db).is_some() {
+    if index != 0 || function.self_param(sema.db).is_some() {
         return Ok(false);
     }
     let Some(definition) = sema.source(function) else {
         return Err(Reason::NoNode);
     };
-    if !matches!(definition.file_id, HirFileId::FileId(_)) {
+    if !matches!(definition.file_id, HirFileId::FileId(_))
+        || definition.value.ret_type().is_some()
+        || definition
+            .value
+            .param_list()
+            .is_none_or(|list| list.params().count() != 1)
+        || definition
+            .value
+            .syntax()
+            .parent()
+            .is_some_and(|node| ast::AssocItemList::can_cast(node.kind()))
+    {
         return Ok(false);
     }
     let Some(parameter) = definition
@@ -123,17 +128,13 @@ fn iterator_function(
     let Some(bound) = iterator_argument::named_bound(&definition.value, &parameter, None) else {
         return Ok(false);
     };
-    if !is_iterator_bound(sema, function, &bound) {
+    if !is_iterator_bound(sema, &bound) {
         return Ok(false);
     }
     Ok(primitive_iterator_item(sema, &bound))
 }
 
-fn is_iterator_bound(
-    sema: &Sema<'_>,
-    function: ra_ap_hir::Function,
-    bound: &ast::TypeBound,
-) -> bool {
+fn is_iterator_bound(sema: &Sema<'_>, bound: &ast::TypeBound) -> bool {
     if bound.for_binder().is_some()
         || bound.question_mark_token().is_some()
         || bound.const_token().is_some()
@@ -151,8 +152,8 @@ fn is_iterator_bound(
     let Some(PathResolution::Def(ModuleDef::Trait(resolved))) = sema.resolve_path(&path) else {
         return false;
     };
-    let krate = function.module(sema.db).krate(sema.db);
-    Trait::lang(sema.db, krate, LangItem::Iterator) == Some(resolved)
+    definition::builtin_path(sema.db, ModuleDef::Trait(resolved)).as_deref()
+        == Some("iter::traits::iterator::Iterator")
 }
 
 fn primitive_iterator_item(sema: &Sema<'_>, bound: &ast::TypeBound) -> bool {

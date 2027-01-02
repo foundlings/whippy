@@ -685,6 +685,8 @@ pub enum Want {
     FormatClone,
     /// Defining sysroot crate and canonical path for a direct std reexport.
     StdReexport,
+    /// Whether the call also accepts the inclusive range argument.
+    InclusiveRangeArgument,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -16,9 +16,31 @@ pub(crate) enum Offset {
     MinusOne,
 }
 
+enum Use {
+    Ordinary(Context),
+    Argument(String),
+}
+
+fn argument(node: &SyntaxNode) -> Option<()> {
+    let mut current = node.clone();
+    loop {
+        let parent = current.parent()?;
+        if ast::ArgList::can_cast(parent.kind()) {
+            return Some(());
+        }
+        let list = ast::StmtList::cast(parent)?;
+        if list.tail_expr()?.syntax() != &current {
+            return None;
+        }
+        current = ast::BlockExpr::cast(list.syntax().parent()?)?
+            .syntax()
+            .clone();
+    }
+}
+
 pub struct RangeOffset {
     pub range: TextRange,
-    context: Context,
+    context: Use,
     operand: Option<TextRange>,
     offset: Offset,
 }
@@ -36,7 +58,7 @@ fn one(expr: &Expr) -> bool {
 impl RangeOffset {
     pub(crate) fn lower(node: &SyntaxNode, offset: Offset) -> Option<Self> {
         let range = ast::RangeExpr::cast(node.clone())?;
-        range.start()?;
+        let start = range.start()?;
         let Expr::BinExpr(binary) = unparen(range.end()?)? else {
             return None;
         };
@@ -59,11 +81,32 @@ impl RangeOffset {
             },
             _ => return None,
         };
-        let context = Context::of(node);
-        if matches!(context, Context::Other) {
-            return None;
-        }
         let operand = unparen(operand)?;
+        let context = match Context::of(node) {
+            Context::Other => {
+                if !matches!(offset, Offset::PlusOne)
+                    || !matches!(start, Expr::Literal(_))
+                    || !matches!(operand, Expr::Literal(_))
+                {
+                    return None;
+                }
+                argument(node)?;
+                integer(&start)?;
+                integer(&operand)?;
+                if node
+                    .descendants_with_tokens()
+                    .any(|el| el.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+                {
+                    return None;
+                }
+                Use::Argument(format!(
+                    "{}..={}",
+                    start.syntax().text(),
+                    operand.syntax().text()
+                ))
+            },
+            other => Use::Ordinary(other),
+        };
         let requested = integer(&operand)
             .is_none()
             .then(|| operand.syntax().text_range());
@@ -78,10 +121,21 @@ impl RangeOffset {
     pub fn asks(&self) -> impl Iterator<Item = Ask> {
         [
             self.operand.map(|range| ask(range, Want::Type)),
-            self.context.index_question(),
+            match &self.context {
+                Use::Argument(_) => Some(ask(self.range, Want::InclusiveRangeArgument)),
+                Use::Ordinary(context) => context.index_question(),
+            },
         ]
         .into_iter()
         .flatten()
+    }
+
+    #[must_use]
+    pub fn replacement(&self) -> Option<&str> {
+        match &self.context {
+            Use::Argument(text) => Some(text),
+            Use::Ordinary(_) => None,
+        }
     }
 
     #[must_use]
@@ -102,8 +156,17 @@ impl RangeOffset {
         {
             return None;
         }
-        if matches!(self.context, Context::Index(_)) && !self.context.is_builtin_index(facts) {
-            return None;
+        match &self.context {
+            Use::Argument(_) => {
+                let query = ask(self.range, Want::InclusiveRangeArgument);
+                if !facts.holds(query.span, query.want) {
+                    return None;
+                }
+            },
+            Use::Ordinary(context @ Context::Index(_)) if !context.is_builtin_index(facts) => {
+                return None;
+            },
+            Use::Ordinary(_) => (),
         }
         Some(Candidate {
             lint: self.lint(),

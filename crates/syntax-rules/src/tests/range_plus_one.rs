@@ -33,15 +33,24 @@ fn arguments_require_positive_call_evidence() {
         }",
         Edition::Edition2024,
     );
-    let sites: Vec<_> = source.tree().syntax().descendants()
-        .filter_map(|node| super::lower(&node)).collect();
+    let sites: Vec<_> = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::lower(&node))
+        .collect();
     assert_eq!(sites.len(), 3);
     for site in sites {
         assert!(site.check(&Facts::default()).is_none());
         for holds in [false, true] {
-            let facts = site.asks().map(|ask| Fact {
-                ask, answer: Answer::Holds(holds), provenance: Provenance::Source
-            }).collect();
+            let facts = site
+                .asks()
+                .map(|ask| Fact {
+                    ask,
+                    answer: Answer::Holds(holds),
+                    provenance: Provenance::Source,
+                })
+                .collect();
             assert_eq!(site.check(&facts).is_some(), holds);
         }
     }

@@ -299,6 +299,7 @@ pub fn answer(
         Want::PublicUnderscoreField(policy) => {
             crate::public_underscore_field::of(sema, source, ask.span, policy)
         },
+        Want::InclusiveRangeArgument => crate::range_argument::of(sema, source, ask.span),
         Want::StdReexport => crate::written_types::std_reexport(sema, source, ask.span),
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::StandardTrait(standard) => {

@@ -98,6 +98,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BoxedClone
                 | Want::PrintDbg
                 | Want::FormatClone
+                | Want::InclusiveRangeArgument
                 | Want::StdReexport
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)

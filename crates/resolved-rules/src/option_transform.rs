@@ -409,6 +409,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BoxedClone
                 | Want::PrintDbg
                 | Want::FormatClone
+                | Want::InclusiveRangeArgument
                 | Want::StdReexport
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)

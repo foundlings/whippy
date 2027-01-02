@@ -3805,7 +3805,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::range_plus_one",
         status: Status::Partial {
-            gap: "Written exclusive ranges ending in addition by a literal one, consumed directly by for loops, selected range methods or builtin indexing. Arbitrary call arguments, expansion and fixes remain unchecked",
+            gap: "Written exclusive ranges ending in addition by a literal one, consumed directly by for loops, selected range methods or builtin indexing. Literal arguments to standard Vec::drain and selected independent Iterator parameters include inclusive edits. Other call arguments, expansion and other fixes remain unchecked",
         },
     },
     Lint {
