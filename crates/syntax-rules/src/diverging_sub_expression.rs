@@ -65,6 +65,25 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let right = binary.rhs()?;
+    if let ast::Expr::BreakExpr(outer_break) = &right
+        && let Some(ast::Expr::BlockExpr(value_block)) = outer_break.expr()
+        && value_block.label().is_some()
+        && let Some(body) = value_block.stmt_list()
+    {
+        let mut statements = body.statements();
+        if let Some(ast::Stmt::ExprStmt(statement)) = statements.next()
+            && statements.next().is_none()
+            && body.tail_expr().is_none()
+            && let Some(ast::Expr::BreakExpr(_)) = statement.expr()
+        {
+            let nested_break = statement.expr()?;
+            return Some(Candidate {
+                lint: &LINT,
+                range: nested_break.syntax().text_range(),
+                message: "sub-expression diverges",
+            });
+        }
+    }
     let exit = if let ast::Expr::BlockExpr(block) = &right {
         let body = block.stmt_list()?;
         let mut statements = body.statements();

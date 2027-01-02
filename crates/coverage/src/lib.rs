@@ -1015,7 +1015,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::diverging_sub_expression",
         status: Status::Partial {
-            gap: "Written short-circuit right operands beginning with return or continue, containing panic, or consisting directly of a call or method call proven to return never by worker type evidence. Block-wrapped calls, call arguments, other expressions, expansions and fixes remain unchecked",
+            gap: "Written short-circuit right operands beginning with return or continue, containing panic, or consisting directly of a call or method call proven to return never by worker type evidence. Also checks a single break statement inside a labelled block used as a break value. Block-wrapped calls, call arguments, other expressions, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -3295,7 +3295,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::no_effect",
         status: Status::Partial {
-            gap: "Written scalar and aggregate expressions with literal operands. Constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
+            gap: "Written scalar and aggregate expressions with literal operands, including local primitive union literals. General constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
         },
     },
     Lint {
