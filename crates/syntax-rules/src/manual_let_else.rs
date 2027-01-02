@@ -2,7 +2,7 @@
 use crate::{msrv, pattern_sites, tail_position::unparenthesized};
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
-    ast::{self, HasName},
+    ast::{self, HasLoopBody, HasName},
 };
 use std::collections::BTreeSet;
 use whippy_candidate::Candidate;
@@ -23,6 +23,7 @@ pub static QUESTION_MARK: Lint<'static> = Lint {
 pub struct Binding {
     pub range: TextRange,
     never_spans: Vec<Span>,
+    early_exits: Vec<Span>,
     question_mark: bool,
     match_variants: Vec<Ask>,
 }
@@ -93,6 +94,7 @@ impl Binding {
         }
         Some(Self {
             range: pattern_sites::local_range(&local)?,
+            early_exits: early_exits(&failure),
             never_spans,
             question_mark,
             match_variants,
@@ -107,6 +109,7 @@ impl Binding {
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
         self.never_spans
             .iter()
+            .chain(&self.early_exits)
             .copied()
             .map(|span| Ask {
                 span,
@@ -121,6 +124,10 @@ impl Binding {
             .never_spans
             .iter()
             .all(|span| matches!(facts.type_of(*span), Some(Type::Never)))
+            && !self
+                .early_exits
+                .iter()
+                .any(|span| matches!(facts.type_of(*span), Some(Type::Never)))
         {
             return None;
         }
@@ -324,6 +331,41 @@ fn collect_bindings(pattern: ast::Pat, names: &mut BTreeSet<String>) -> bool {
             true
         }),
     }
+}
+
+// A never-typed statement before the tail is sufficient on its own.
+// Keep the original tail proof independent, including all branches it needs.
+fn early_exits(failure: &ast::Expr) -> Vec<Span> {
+    let ast::Expr::BlockExpr(block) = failure else {
+        return Vec::new();
+    };
+    if block.label().is_some() || block.async_token().is_some() {
+        return Vec::new();
+    }
+    let Some(list) = block.stmt_list() else {
+        return Vec::new();
+    };
+    let mut exits = Vec::new();
+    for statement in list.statements() {
+        let ast::Stmt::ExprStmt(statement) = statement else {
+            break;
+        };
+        let Some(expr @ (ast::Expr::CallExpr(_) | ast::Expr::MacroExpr(_))) = statement.expr()
+        else {
+            break;
+        };
+        exits.push(pattern_sites::span(expr.syntax().text_range()));
+    }
+    // Only the first loop statement is unconditional. An earlier branch
+    // could break out of the loop before the diverging expression.
+    if let Some(ast::Expr::LoopExpr(looping)) = list.tail_expr()
+        && let Some(body) = looping.loop_body().and_then(|body| body.stmt_list())
+        && let Some(ast::Stmt::ExprStmt(first)) = body.statements().next()
+        && let Some(expr @ (ast::Expr::CallExpr(_) | ast::Expr::MacroExpr(_))) = first.expr()
+    {
+        exits.push(pattern_sites::span(expr.syntax().text_range()));
+    }
+    exits
 }
 
 fn diverges(expr: &ast::Expr, never_spans: &mut Vec<Span>) -> bool {
