@@ -3559,7 +3559,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_struct_initialization",
         status: Status::Partial {
-            gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
+            gap: "Written local record reconstruction from one source, copied self, selected boxed record temporaries and half-open ranges rebuilt from one owned standard range. Other dereferences, range kinds and macros remain incomplete",
         },
     },
     Lint {

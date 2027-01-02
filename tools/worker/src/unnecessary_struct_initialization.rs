@@ -5,7 +5,10 @@ use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{definition, extraction::Sema};
 
-fn local_source<'db>(sema: &Sema<'db>, expr: &ast::Expr) -> Result<Option<ra_ap_hir::Local<'db>>, Reason> {
+fn local_source<'db>(
+    sema: &Sema<'db>,
+    expr: &ast::Expr,
+) -> Result<Option<ra_ap_hir::Local<'db>>, Reason> {
     let ast::Expr::PathExpr(path) = expr else {
         return Ok(None);
     };
@@ -36,8 +39,12 @@ fn range_source(sema: &Sema<'_>, expression: &ast::RangeExpr) -> Result<Answer, 
     let ast::Expr::FieldExpr(end_field) = end else {
         return Ok(Answer::Holds(false));
     };
-    if !start_field.name_ref().is_some_and(|name| name.text() == "start")
-        || !end_field.name_ref().is_some_and(|name| name.text() == "end")
+    if !start_field
+        .name_ref()
+        .is_some_and(|name| name.text() == "start")
+        || !end_field
+            .name_ref()
+            .is_some_and(|name| name.text() == "end")
     {
         return Ok(Answer::Holds(false));
     }
@@ -60,10 +67,14 @@ fn range_source(sema: &Sema<'_>, expression: &ast::RangeExpr) -> Result<Answer, 
         .type_of_expr(&ast::Expr::RangeExpr(expression.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    Ok(Answer::Holds(standard_type(sema, &ty, "ops::range::Range")))
+    Ok(Answer::Holds(ty == source_type && !ty.contains_unknown()))
 }
 
-fn boxed_temporary(sema: &Sema<'_>, expression: &ast::Expr, ty: &ra_ap_hir::Type<'_>) -> Result<bool, Reason> {
+fn boxed_temporary(
+    sema: &Sema<'_>,
+    expression: &ast::Expr,
+    ty: &ra_ap_hir::Type<'_>,
+) -> Result<bool, Reason> {
     let ast::Expr::PrefixExpr(deref) = expression else {
         return Ok(false);
     };
@@ -71,16 +82,18 @@ fn boxed_temporary(sema: &Sema<'_>, expression: &ast::Expr, ty: &ra_ap_hir::Type
         return Ok(false);
     }
     let value = deref.expr().ok_or(Reason::NoNode)?;
-    let ast::Expr::CallExpr(call) = value else {
+    let ast::Expr::CallExpr(call) = &value else {
         return Ok(false);
     };
     let Some(whippy_evidence::Definition::Method {
-        owner: whippy_evidence::Owner::Inherent {
-            origin: whippy_evidence::Origin::Builtin,
-            path,
-        },
+        owner:
+            whippy_evidence::Owner::Inherent {
+                origin: whippy_evidence::Origin::Builtin,
+                path,
+            },
         name,
-    }) = definition::call(sema, &call) else {
+    }) = definition::call(sema, call)
+    else {
         return Ok(false);
     };
     if path != "boxed::Box" || name != "new" {
@@ -128,7 +141,8 @@ pub fn same_type(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         let ast::Expr::FieldExpr(projection) = field.expr().ok_or(Reason::NoNode)? else {
             return Ok(Answer::Holds(false));
         };
-        if projection.name_ref().map(|name| name.text()) != field.name_ref().map(|name| name.text()) {
+        if projection.name_ref().map(|name| name.text()) != field.name_ref().map(|name| name.text())
+        {
             return Ok(Answer::Holds(false));
         }
         let source = projection.expr().ok_or(Reason::NoNode)?;
@@ -155,18 +169,24 @@ pub fn same_type(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         if let ast::Expr::PrefixExpr(deref) = &base
             && deref.op_kind() == Some(ast::UnaryOp::Deref)
             && let Some(ast::Expr::PathExpr(path)) = deref.expr()
-            && path.path().is_some_and(|written| written.to_string() == "self")
+            && path
+                .path()
+                .is_some_and(|written| written.to_string() == "self")
         {
             let base_ty = sema
                 .type_of_expr(&base)
                 .ok_or(Reason::UnknownType)?
                 .original;
-            let function = record.syntax().ancestors().find_map(ast::Fn::cast);
-            let receiver = function
-                .and_then(|function| sema.to_def(&function))
-                .and_then(|function| function.self_param(sema.db));
+            let receiver = sema
+                .type_of_expr(&ast::Expr::PathExpr(path))
+                .ok_or(Reason::UnknownType)?
+                .original;
             return Ok(Answer::Holds(
-                base_ty == ty && base_ty.is_copy(sema.db) && receiver.is_some(),
+                base_ty == ty
+                    && base_ty.is_copy(sema.db)
+                    && receiver
+                        .as_reference()
+                        .is_some_and(|(target, _)| target == ty),
             ));
         }
         if sema

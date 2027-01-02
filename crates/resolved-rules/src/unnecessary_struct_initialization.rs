@@ -1,5 +1,8 @@
 //! Rebuilding a local record from its own unchanged fields.
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasAttrs, RangeItem}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasAttrs, RangeItem},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
 
@@ -25,7 +28,36 @@ impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if let Some(record) = ast::RecordExpr::cast(node.clone()) {
             let list = record.record_expr_field_list()?;
-            let mut source = list.spread().map(|expr| expr.syntax().text().to_string());
+            let mut source = match list.spread() {
+                Some(ast::Expr::PrefixExpr(deref)) => {
+                    if list.fields().next().is_some() || deref.op_kind()? != ast::UnaryOp::Deref {
+                        return None;
+                    }
+                    match deref.expr()? {
+                        ast::Expr::PathExpr(path)
+                            if path.syntax().text().eq("self")
+                                && record.path()?.syntax().text().eq("Self")
+                                && !ast::RefExpr::can_cast(node.parent()?.kind()) =>
+                        {
+                            ()
+                        },
+                        ast::Expr::CallExpr(call)
+                            if ast::RefExpr::cast(node.parent()?)?.mut_token().is_some()
+                                && matches!(
+                                    call.arg_list()?.args().next()?,
+                                    ast::Expr::RecordExpr(_)
+                                )
+                                && call.arg_list()?.args().count() == 1 =>
+                        {
+                            ()
+                        },
+                        _ => return None,
+                    }
+                    Some(deref.syntax().text().to_string())
+                },
+                Some(expr) => Some(source_name(&expr)?),
+                None => None,
+            };
             for field in list.fields() {
                 if field.attrs().next().is_some() {
                     return None;
@@ -37,11 +69,6 @@ impl Site {
                     return None;
                 }
                 let base = source_name(&projection.expr()?)?;
-                if let Some(spread) = list.spread() {
-                    if source_name(&spread)? != base {
-                        return None;
-                    }
-                }
                 if source.as_ref().is_some_and(|value| value != &base) {
                     return None;
                 }
