@@ -1,5 +1,8 @@
 use crate::too_many_arguments::Signature;
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasAttrs};
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, SyntaxNode, TextRange,
+    ast::{self, HasArgList, HasAttrs, HasName},
+};
 use whippy_candidate::Candidate;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -40,22 +43,34 @@ pub fn parameter(
 #[must_use]
 pub fn slice_accessor(node: &SyntaxNode) -> Option<TextRange> {
     let function = ast::Fn::cast(node.clone())?;
-    if !matches!(node.parent()?.kind(), SyntaxKind::SOURCE_FILE | SyntaxKind::ITEM_LIST)
-        || function.abi().is_some()
+    if !matches!(
+        node.parent()?.kind(),
+        SyntaxKind::SOURCE_FILE | SyntaxKind::ITEM_LIST
+    ) || function.abi().is_some()
     {
         return None;
     }
-    let attrs: Vec<_> = function.attrs().collect();
-    if attrs.is_empty()
-        || attrs.iter().any(|attr| {
-            !matches!(
-                attr.simple_name().as_deref(),
-                Some("expect" | "allow" | "warn" | "deny" | "forbid")
-            )
-        })
-        || !attrs.iter().any(|attr| {
-            attr.simple_name().as_deref() == Some("expect")
-                && attr.syntax().text().to_string().contains("clippy::indexing_slicing")
+    let mut expected = false;
+    for attr in function.attrs() {
+        match attr.simple_name().as_deref() {
+            Some("expect") => expected = true,
+            Some("allow" | "warn" | "deny" | "forbid" | "doc") => {},
+            _ => return None,
+        }
+    }
+    // The caller checks the exact pending lint name. Indexing in a
+    // signature or const argument could also satisfy the expectation.
+    if !expected
+        || node.descendants().any(|part| {
+            ast::IndexExpr::can_cast(part.kind())
+                || ast::MacroCall::can_cast(part.kind())
+                || ast::ClosureExpr::can_cast(part.kind())
+                || ast::Attr::cast(part).is_some_and(|attr| {
+                    matches!(
+                        attr.simple_name().as_deref(),
+                        Some("cfg" | "cfg_attr" | "test")
+                    )
+                })
         })
     {
         return None;
@@ -66,9 +81,7 @@ pub fn slice_accessor(node: &SyntaxNode) -> Option<TextRange> {
         let ast::Type::RefType(reference) = param.ty()? else {
             continue;
         };
-        if reference.mut_token().is_some()
-            || !matches!(reference.ty()?, ast::Type::SliceType(_))
-        {
+        if reference.mut_token().is_some() || !matches!(reference.ty()?, ast::Type::SliceType(_)) {
             continue;
         }
         let ast::Pat::IdentPat(binding) = param.pat()? else {
@@ -77,51 +90,53 @@ pub fn slice_accessor(node: &SyntaxNode) -> Option<TextRange> {
         if binding.at_token().is_some()
             || binding.ref_token().is_some()
             || binding.mut_token().is_some()
-            || receiver.replace(binding.name()?.text().to_owned()).is_some()
+            || receiver
+                .replace(binding.name()?.text().to_owned())
+                .is_some()
         {
             return None;
         }
     }
     let receiver = receiver?;
-    let body = function.body()?;
-    let statements: Vec<_> = body.stmt_list()?.statements().collect();
-    let expression = match (body.tail_expr(), statements.as_slice()) {
-        (Some(expression), []) => expression,
-        (None, [ast::Stmt::ExprStmt(statement)]) => statement.expr()?,
+    let body = function.body()?.stmt_list()?;
+    let mut statements = body.statements();
+    let expression = match (body.tail_expr(), statements.next(), statements.next()) {
+        (Some(expression), None, None) => expression,
+        (None, Some(ast::Stmt::ExprStmt(statement)), None) => statement.expr()?,
         _ => return None,
     };
-    let call = ast::MethodCallExpr::cast(expression.syntax().clone())?;
-    if !ast::PathExpr::cast(call.receiver()?.syntax().clone()).is_some_and(|path| {
-        path.path()
-            .and_then(|path| path.as_single_name_ref())
-            .is_some_and(|name| name.text() == receiver)
-    }) {
+    let ast::Expr::MethodCallExpr(call) = expression else {
+        return None;
+    };
+    let ast::Expr::PathExpr(path) = call.receiver()? else {
+        return None;
+    };
+    if path.path()?.as_single_name_ref()?.text() != receiver {
         return None;
     }
-    let method = call.name_ref()?.text();
-    let args: Vec<_> = call.arg_list()?.args().collect();
-    let valid_argument = match (method, args.as_slice()) {
-        ("first", []) => true,
-        ("get", [arg]) => {
-            ast::PathExpr::cast(arg.syntax().clone())
-                .and_then(|path| path.path())
-                .and_then(|path| path.as_single_name_ref())
-                .is_some()
-                || ast::Expr::Literal(ast::LiteralExpr::cast(arg.syntax().clone())?)
-                    .literal_kind()
-                    == Some(ast::LiteralKind::IntNumber)
-        }
-        _ => false,
-    };
-    valid_argument.then(|| {
-        TextRange::new(node.text_range().start(), crate::item_span(node)?.start())
-    })?
+    let args = call.arg_list()?;
+    let mut args = args.args();
+    match (call.name_ref()?.text(), args.next(), args.next()) {
+        ("first", None, None) => {},
+        ("get", Some(ast::Expr::PathExpr(arg)), None) => {
+            arg.path()?.as_single_name_ref()?;
+        },
+        ("get", Some(ast::Expr::Literal(arg)), None)
+            if matches!(arg.kind(), ast::LiteralKind::IntNumber(_)) => {},
+        _ => return None,
+    }
+    Some(TextRange::new(
+        node.text_range().start(),
+        crate::item_span(node)?.start(),
+    ))
 }
 
 #[must_use]
 pub fn indexing(name: &str, range: TextRange, accessors: &[TextRange]) -> Option<Candidate> {
     (name == "clippy::indexing_slicing"
-        && accessors.iter().any(|accessor| accessor.contains_range(range)))
+        && accessors
+            .iter()
+            .any(|accessor| accessor.contains_range(range)))
     .then(|| unfulfilled(range))
 }
 

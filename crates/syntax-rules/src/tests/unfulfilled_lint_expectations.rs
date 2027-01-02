@@ -98,13 +98,24 @@ fn indexing_expectation_requires_matching_direct_accessor_evidence() {
         .syntax()
         .descendants()
         .filter_map(ast::Attr::cast)
-        .find(|attr| attr.syntax().text().to_string().contains("clippy::indexing_slicing"))
+        .find(|attr| {
+            attr.syntax()
+                .text()
+                .to_string()
+                .contains("clippy::indexing_slicing")
+        })
         .map(|attr| attr.syntax().text_range());
-    let accessor = tree.syntax().descendants().find_map(|node| slice_accessor(&node));
+    let accessor = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| slice_accessor(&node));
     let matching = attribute.zip(accessor).is_some_and(|(range, accessor)| {
         indexing("clippy::indexing_slicing", range, &[accessor]).is_some()
             && indexing("clippy::indexing_slicing", range, &[]).is_none()
             && indexing("clippy::all", range, &[accessor]).is_none()
     });
-    assert!(matching, "recognized expectation must match only its direct accessor evidence");
+    assert!(
+        matching,
+        "recognized expectation must match only its direct accessor evidence"
+    );
 }
