@@ -29,7 +29,7 @@ pub struct Binding {
 
 enum Failure {
     Diverges,
-    Type(Span),
+    Types(Vec<Span>),
 }
 
 impl Binding {
@@ -92,12 +92,11 @@ impl Binding {
         if !msrv::supports_at(node, (1, 65)) || !identity(&binding, &pattern, success) {
             return None;
         }
-        let failure = if diverges(&failure) {
+        let mut never_spans = Vec::new();
+        let failure = if diverges(&failure, &mut never_spans) {
             Failure::Diverges
         } else {
-            Failure::Type(pattern_sites::span(
-                diverging_tail(failure)?.syntax().text_range(),
-            ))
+            Failure::Types(never_spans)
         };
         Some(Self {
             range: pattern_sites::local_range(&local)?,
@@ -113,25 +112,28 @@ impl Binding {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.failure_question()
+        self.failure_questions()
             .into_iter()
             .chain(self.match_variants.iter().copied())
     }
 
-    fn failure_question(&self) -> Option<Ask> {
-        match self.failure {
-            Failure::Diverges => None,
-            Failure::Type(span) => Some(Ask {
-                span,
-                want: Want::Type,
-            }),
+    fn failure_questions(&self) -> Vec<Ask> {
+        match &self.failure {
+            Failure::Diverges => Vec::new(),
+            Failure::Types(spans) => spans
+                .iter()
+                .copied()
+                .map(|span| Ask { span, want: Want::Type })
+                .collect(),
         }
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if let Some(ask) = self.failure_question()
-            && !matches!(facts.type_of(ask.span), Some(Type::Never))
+        if let Failure::Types(spans) = &self.failure
+            && !spans.iter().all(|span| {
+                matches!(facts.type_of(*span), Some(Type::Never))
+            })
         {
             return None;
         }
@@ -155,23 +157,6 @@ fn else_expr(branch: ast::ElseBranch) -> ast::Expr {
         ast::ElseBranch::Block(block) => ast::Expr::BlockExpr(block),
         ast::ElseBranch::IfExpr(branch) => ast::Expr::IfExpr(branch),
     }
-}
-
-fn diverging_tail(expression: ast::Expr) -> Option<ast::Expr> {
-    let expression = unparenthesized(expression)?;
-    if let ast::Expr::BlockExpr(block) = &expression
-        && block.label().is_none()
-        && block.async_token().is_none()
-    {
-        let list = block.stmt_list()?;
-        if let Some(tail) = list.tail_expr() {
-            return diverging_tail(tail);
-        }
-        if let Some(ast::Stmt::ExprStmt(last)) = list.statements().last() {
-            return diverging_tail(last.expr()?);
-        }
-    }
-    Some(expression)
 }
 
 pub(crate) fn irrefutable_syntax(pattern: &ast::Pat) -> bool {
@@ -354,7 +339,7 @@ fn collect_bindings(pattern: ast::Pat, names: &mut BTreeSet<String>) -> bool {
     }
 }
 
-fn diverges(expr: &ast::Expr) -> bool {
+fn diverges(expr: &ast::Expr, never_spans: &mut Vec<Span>) -> bool {
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "other expressions require evidence of the never type"
@@ -365,38 +350,72 @@ fn diverges(expr: &ast::Expr) -> bool {
             let Some(list) = block.stmt_list() else {
                 return false;
             };
-            list.tail_expr().is_some_and(|tail| diverges(&tail))
-                || list.statements().any(|statement| {
-                    let ast::Stmt::ExprStmt(statement) = statement else {
-                        return false;
-                    };
-                    statement.expr().is_some_and(|expr| diverges(&expr))
-                })
+            if let Some(tail) = list.tail_expr() {
+                return diverges(&tail, never_spans);
+            }
+            if let Some(ast::Stmt::ExprStmt(last)) = list.statements().last() {
+                return last.expr().is_some_and(|expr| diverges(&expr, never_spans));
+            }
+            false
         },
-        ast::Expr::ParenExpr(expr) => expr.expr().is_some_and(|expr| diverges(&expr)),
+        ast::Expr::ParenExpr(expr) => expr.expr().is_some_and(|expr| diverges(&expr, never_spans)),
         ast::Expr::IfExpr(branch) => {
-            branch.condition().is_some_and(|expr| diverges(&expr))
-                || (branch
-                    .then_branch()
-                    .is_some_and(|block| diverges(&ast::Expr::BlockExpr(block)))
-                    && branch
-                        .else_branch()
-                        .is_some_and(|other| diverges(&else_expr(other))))
+            let Some(condition) = branch.condition() else {
+                return false;
+            };
+            let Some(then_branch) = branch.then_branch() else { return false; };
+            let Some(other) = branch.else_branch() else {
+                never_spans.push(pattern_sites::span(condition.syntax().text_range()));
+                return true;
+            };
+            let mut then_spans = Vec::new();
+            let then_diverges = diverges(&ast::Expr::BlockExpr(then_branch), &mut then_spans);
+            let mut else_spans = Vec::new();
+            let else_diverges = diverges(&else_expr(other), &mut else_spans);
+            if then_diverges && else_diverges {
+                never_spans.extend(then_spans);
+                never_spans.extend(else_spans);
+                true
+            } else {
+                false
+            }
         },
         ast::Expr::MatchExpr(matching) => {
-            if matching.expr().is_some_and(|expr| diverges(&expr)) {
-                return true;
-            }
+            let Some(scrutinee) = matching.expr() else {
+                return false;
+            };
             let Some(arms) = pattern_sites::complete_arms(matching) else {
                 return false;
             };
-            arms.arms().next().is_some()
-                && arms.arms().all(|arm| {
-                    !pattern_sites::conditional(&arm)
-                        && arm.expr().is_some_and(|expr| diverges(&expr))
-                })
+            let mut arm_spans = Vec::new();
+            let mut saw_arm = false;
+            let mut all_arms_diverge = true;
+            for arm in arms.arms() {
+                saw_arm = true;
+                if pattern_sites::conditional(&arm) {
+                    all_arms_diverge = false;
+                    break;
+                }
+                let Some(body) = arm.expr() else {
+                    all_arms_diverge = false;
+                    break;
+                };
+                if !diverges(&body, &mut arm_spans) {
+                    all_arms_diverge = false;
+                    break;
+                }
+            }
+            if saw_arm && all_arms_diverge {
+                never_spans.extend(arm_spans);
+            } else {
+                never_spans.push(pattern_sites::span(scrutinee.syntax().text_range()));
+            }
+            true
         },
-        _ => false,
+        _ => {
+            never_spans.push(pattern_sites::span(expr.syntax().text_range()));
+            true
+        },
     }
 }
 
