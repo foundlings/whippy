@@ -40,16 +40,17 @@ fn plan(_: u32, access: PlanAccess) -> Result<(), Status> {
     let mut pending = vec![access.syntax.root];
     while let Some(handle) = pending.pop() {
         let row = (access.syntax.query)(handle);
-        let query = match row.kind_name()? {
-            "METHOD_CALL_EXPR" => Some(Query::Definition),
-            "PATH_EXPR" | "TOKEN_TREE" => Some(Query::Type),
-            _ => None,
+        let request = |node, query| match (access.ask)(node, query) {
+            Status::Ok => Ok(()),
+            status => Err(status),
         };
-        if let Some(query) = query {
-            match (access.ask)(handle, query) {
-                Status::Ok => (),
-                status => return Err(status),
-            }
+        match row.kind_name()? {
+            "METHOD_CALL_EXPR" => {
+                request(handle, Query::Definition)?;
+                request(row.first_child, Query::Type)?;
+            },
+            "MACRO_EXPR" => request(handle, Query::Type)?,
+            _ => (),
         }
         for next in [row.first_child, row.next_sibling] {
             if next.index != u32::MAX {

@@ -46,7 +46,7 @@ def revisions(folder, manifest):
     root.mkdir()
     (root / "Cargo.toml").write_text('[workspace]\nresolver="3"\nmembers=["provider","user"]\n')
     provider = member(root, "provider", "")
-    source = "pub fn read() { let _ = provider::get().unwrap(); }\n"
+    source = "#![deny(clippy::unwrap_used)]\npub fn read() { let _ = provider::get().unwrap(); }\n"
     member(root, "user", source, provider=True)
     (root / "Cargo.lock").write_text(
         'version = 4\n[[package]]\nname="provider"\nversion="0.1.0"\n'
