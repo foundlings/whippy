@@ -120,30 +120,116 @@ impl Site {
         let ast::Pat::IdentPat(binding) = statement.pat()? else {
             return None;
         };
-        if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some()
+        if binding.ref_token().is_some() || binding.pat().is_some()
         {
             return None;
         }
         let name = binding.name()?;
-        let next = statement.syntax().next_sibling()?;
-        let mut expression = if let Some(stmt) = ast::ExprStmt::cast(next.clone()) {
-            stmt.expr()?
-        } else {
-            ast::Expr::cast(next)?
+        let block = statement
+            .syntax()
+            .ancestors()
+            .find_map(ast::BlockExpr::cast)?;
+        let paths = block
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .filter(|path| {
+                path.path()
+                    .and_then(|path| path.as_single_name_ref())
+                    .is_some_and(|found| found.text() == name.text())
+            })
+            .collect::<Vec<_>>();
+        let [path] = paths.as_slice() else {
+            return None;
         };
-        // Walk only the receiver chain of the adjacent statement or block tail.
-        let consumer = loop {
-            let ast::Expr::MethodCallExpr(method) = expression else {
+        let consumer = ast::MethodCallExpr::cast(path.syntax().parent()?)?;
+        if !consumer
+            .receiver()
+            .is_some_and(|receiver| receiver.syntax() == path.syntax())
+        {
+            return None;
+        }
+        let header_loop = path.syntax().ancestors().find_map(|ancestor| {
+            let (loop_syntax, condition) = if let Some(loop_) = ast::ForExpr::cast(ancestor.clone()) {
+                (loop_.syntax().clone(), loop_.iterable())
+            } else if let Some(loop_) = ast::WhileExpr::cast(ancestor.clone()) {
+                (loop_.syntax().clone(), loop_.condition())
+            } else {
                 return None;
             };
-            expression = method.receiver()?;
-            if let ast::Expr::PathExpr(path) = &expression {
-                if path.path()?.as_single_name_ref()?.text() != name.text() {
-                    return None;
-                }
-                break method;
+            condition
+                .filter(|condition| {
+                    condition
+                        .syntax()
+                        .text_range()
+                        .contains_range(consumer.syntax().text_range())
+                })
+                .map(|_| loop_syntax)
+        });
+        let use_statement = if let Some(loop_syntax) = header_loop {
+            if loop_syntax.next_sibling().is_some()
+                || consumer.name_ref().is_none_or(|method| method.text() != "len")
+            {
+                return None;
             }
+            loop_syntax
+        } else {
+            if consumer.name_ref().is_none_or(|method| {
+                !matches!(method.text(), "len" | "is_empty" | "contains" | "into_iter")
+            })
+                || path
+                    .syntax()
+                    .ancestors()
+                    .filter(|ancestor| {
+                        ast::ForExpr::can_cast(ancestor.kind())
+                            || ast::WhileExpr::can_cast(ancestor.kind())
+                            || ast::LoopExpr::can_cast(ancestor.kind())
+                    })
+                    .count()
+                    > 1
+            {
+                return None;
+            }
+            consumer
+                .syntax()
+                .ancestors()
+                .find(|ancestor| {
+                    ancestor.parent().is_some_and(|parent| parent == block.syntax())
+                        && (ast::ExprStmt::can_cast(ancestor.kind())
+                            || ast::IfExpr::can_cast(ancestor.kind()))
+                })?
         };
+        if consumer.name_ref().is_some_and(|method| method.text() != "contains")
+            && statement.syntax().next_sibling().as_ref() != Some(&use_statement)
+        {
+            return None;
+        }
+        let mut sibling = statement.syntax().next_sibling()?;
+        while sibling != use_statement {
+            let intervening = ast::LetStmt::cast(sibling.clone())?;
+            let ast::Expr::MethodCallExpr(other_collect) = intervening.initializer()? else {
+                return None;
+            };
+            if !other_collect
+                .name_ref()
+                .is_some_and(|method| method.text() == "collect")
+                || !other_collect.receiver().is_some_and(|other_iterator| {
+                    call.receiver().is_some_and(|iterator| {
+                        iterator.syntax().text() == other_iterator.syntax().text()
+                    })
+                })
+            {
+                return None;
+            }
+            sibling = sibling.next_sibling()?;
+        }
+        if block.syntax().descendants().any(|node| {
+            ast::MacroExpr::cast(node).is_some_and(|macro_call| {
+                macro_call.syntax().text().to_string().contains(name.text())
+            })
+        }) {
+            return None;
+        }
         let method_name = consumer.name_ref()?;
         let method = method_name.text();
         let iterator = call.receiver()?;

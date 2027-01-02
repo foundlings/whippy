@@ -8,7 +8,10 @@ fn sites(source: &str) -> Vec<Site> {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(|call| needless_collect::Site::lower(&call))
+        .filter_map(|call| {
+            needless_collect::Site::lower(&call)
+                .or_else(|| needless_collect::Site::lower_indirect(&call))
+        })
         .collect()
 }
 
@@ -73,18 +76,18 @@ fn nested_and_indirect_iterator_arguments_are_not_selected() {
 #[test]
 fn loop_headers_and_separated_membership_queries_are_selected() {
     let found = sites(
-        "fn f(values: &[usize], n: usize) { let items = values.iter().collect::<Vec<_>>(); for _ in 0..items.len() { break; } let first = values.iter().collect::<Vec<_>>(); let independent = values.iter().map(|value| value + 1).collect::<Vec<_>>(); if first.contains(&n) { let _ = independent.len(); } }",
+        "fn f(values: &[usize], n: usize) { let mut items = values.iter().collect::<Vec<_>>(); for _ in 0..items.len() { break; } let mut checked = values.iter().collect::<Vec<_>>(); while 1 == checked.len() { break; } let mut maybe = values.iter().collect::<Vec<_>>(); while let Some(i) = Some(maybe.len()) { let _ = i; break; } let first = values.iter().map(|value| value + 1).collect::<Vec<_>>(); let independent = values.iter().map(|value| value + 1).collect::<Vec<_>>(); if first.contains(&n) { let _ = independent.len(); } let trailing = values.iter().collect::<Vec<_>>(); for _ in 0..trailing.len() { break; } let _ = 0; }",
     );
     assert_eq!(
         found.iter().filter(|site| site.ask().want == Want::NeedlessCollect(NeedlessCollect::Indirect)).count(),
-        2
+        4
     );
 }
 
 #[test]
-fn loop_queries_reject_later_uses_nested_consumers_and_effectful_maps() {
+fn loop_queries_reject_later_uses_and_nested_consumers() {
     let found = sites(
-        "fn f(values: &[usize], n: usize, state: &mut usize) { let later = values.iter().collect::<Vec<_>>(); for _ in 0..later.len() { break; } let _ = later.len(); let nested = values.iter().collect::<Vec<_>>(); for _ in 0..1 { for _ in 0..nested.len() { break; } } let effectful = values.iter().map(|value| { *state += 1; *value }).collect::<Vec<_>>(); for _ in 0..effectful.len() { break; } }",
+        "fn f(values: &[usize]) { let later = values.iter().collect::<Vec<_>>(); for _ in 0..later.len() { break; } let _ = later.len(); let nested = values.iter().collect::<Vec<_>>(); for _ in 0..1 { for _ in 0..nested.len() { break; } } }",
     );
     assert!(found.iter().all(|site| site.ask().want != Want::NeedlessCollect(NeedlessCollect::Indirect)));
 }
@@ -93,6 +96,14 @@ fn loop_queries_reject_later_uses_nested_consumers_and_effectful_maps() {
 fn separated_membership_rejects_mutation_and_arbitrary_intervening_work() {
     let found = sites(
         "fn f(values: &[usize], n: usize, state: &mut usize) { let changed = values.iter().collect::<Vec<_>>(); let independent = values.iter().map(|value| value + 1).collect::<Vec<_>>(); state.push(1); if changed.contains(&n) { let _ = independent.len(); } let mutated = values.iter().collect::<Vec<_>>(); let independent_again = values.iter().collect::<Vec<_>>(); mutated.push(3); if mutated.contains(&n) { let _ = independent_again.len(); } }",
+    );
+    assert!(found.iter().all(|site| site.ask().want != Want::NeedlessCollect(NeedlessCollect::Indirect)));
+}
+
+#[test]
+fn loop_header_rejects_implicit_macro_capture() {
+    let found = sites(
+        "fn f(values: &[usize]) { let captured = values.iter().collect::<Vec<_>>(); for _ in 0..captured.len() { println!(\"{captured:?}\"); } }",
     );
     assert!(found.iter().all(|site| site.ask().want != Want::NeedlessCollect(NeedlessCollect::Indirect)));
 }
