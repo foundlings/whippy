@@ -2902,6 +2902,25 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.std_reexport {
+                if item.includes(site.range)
+                    && item.enabled(site.range, site.lint())
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.implicit_hashers {
                 if item.includes(site.range)
                     && let Some((candidate, edits)) = site.check(facts)

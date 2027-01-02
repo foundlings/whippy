@@ -61,6 +61,7 @@ pub struct File {
     pub empty_referents: Vec<whippy_resolved_rules::uninhabited_references::Site>,
     pub get_unwrap: Vec<whippy_resolved_rules::get_unwrap::Site>,
     pub ref_option: Vec<whippy_resolved_rules::ref_option::Site>,
+    pub std_reexport: Vec<whippy_resolved_rules::std_reexport::Site>,
     pub implicit_hashers: Vec<whippy_resolved_rules::implicit_hasher::Site>,
     pub debug_fields: Vec<whippy_resolved_rules::missing_fields_in_debug::Site>,
     pub guard_lifetimes: Vec<whippy_resolved_rules::significant_drop_tightening::Site>,
@@ -451,6 +452,7 @@ impl Extract for File {
         let mut empty_referents = Vec::new();
         let mut get_unwrap = Vec::new();
         let mut ref_option = Vec::new();
+        let mut std_reexport = Vec::new();
         let mut implicit_hashers = Vec::new();
         let mut debug_fields = Vec::new();
         let mut guard_lifetimes = Vec::new();
@@ -1154,6 +1156,7 @@ impl Extract for File {
                     empty_referents.extend(whippy_resolved_rules::uninhabited_references::Site::lower(node));
                     get_unwrap.extend(whippy_resolved_rules::get_unwrap::Site::lower(node));
                     ref_option.extend(whippy_resolved_rules::ref_option::Site::lower(node));
+                    std_reexport.extend(whippy_resolved_rules::std_reexport::Site::lower(node));
                     implicit_hashers.extend(whippy_resolved_rules::implicit_hasher::Site::lower(node));
                     debug_fields.extend(whippy_resolved_rules::missing_fields_in_debug::Site::lower(node));
                     guard_lifetimes.extend(whippy_resolved_rules::significant_drop_tightening::Site::lower(node));
@@ -2258,6 +2261,7 @@ impl Extract for File {
             empty_referents,
             get_unwrap,
             ref_option,
+            std_reexport,
             implicit_hashers,
             debug_fields,
             guard_lifetimes,

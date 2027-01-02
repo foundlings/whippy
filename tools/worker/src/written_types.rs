@@ -169,3 +169,46 @@ pub fn large_result_alias(
     let layout = error.layout(db).map_err(|_| Reason::UnknownLayout)?;
     Ok(Answer::Holds(layout.size() >= bytes))
 }
+
+pub fn std_reexport(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let path = node::<ast::Path>(source, span).ok_or(Reason::NoNode)?;
+    let root = path
+        .qualifier()
+        .and_then(|module| module.qualifier())
+        .ok_or(Reason::NoNode)?;
+    let PathResolution::Def(ModuleDef::Module(module)) =
+        sema.resolve_path(&root).ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Listed(None));
+    };
+    let db = sema.db;
+    let krate = module.krate(db);
+    if module.parent(db).is_some()
+        || !krate.is_builtin(db)
+        || krate
+            .display_name(db)
+            .is_none_or(|name| name.canonical_name().as_str() != "std")
+    {
+        return Ok(Answer::Listed(None));
+    }
+    let PathResolution::Def(item @ (ModuleDef::Adt(_) | ModuleDef::TypeAlias(_))) =
+        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Listed(None));
+    };
+    let Some(canonical) = crate::definition::builtin_path(db, item) else {
+        return Ok(Answer::Listed(None));
+    };
+    let origin = item
+        .module(db)
+        .and_then(|m| m.krate(db).display_name(db))
+        .ok_or(Reason::Unresolved)?;
+    Ok(Answer::Listed(Some(format!(
+        "{}::{canonical}",
+        origin.canonical_name().as_str()
+    ))))
+}

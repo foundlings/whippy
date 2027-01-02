@@ -401,6 +401,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Expansion
                 | Want::Listed
                 | Want::StandardTrait(_)
+                | Want::StdReexport
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)
                 | Want::CopyArgumentSize
