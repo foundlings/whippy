@@ -14,10 +14,10 @@ fn lowered(source: &str) -> Vec<String> {
 }
 
 #[test]
-fn identifies_copy_self_box_temporaries_and_owned_standard_range() {
+fn lowers_record_dereferences_and_range_endpoint_rebuilds() {
     let results = lowered(
         r#"
-        #[derive(Copy, Clone)] struct Point { x: u8 }
+        #[derive(Copy)] struct Point { x: u8 }
         struct Entry { value: String }
         impl Clone for Point { fn clone(&self) -> Self { Self { ..*self } } }
         fn accepted() {
@@ -32,7 +32,7 @@ fn identifies_copy_self_box_temporaries_and_owned_standard_range() {
 }
 
 #[test]
-fn rejects_non_copy_self_borrowed_boxes_mixed_ranges_and_custom_sources() {
+fn lowers_semantic_exclusions_for_worker_evidence() {
     let results = lowered(
         r#"
         struct Entry { value: String }
@@ -46,5 +46,5 @@ fn rejects_non_copy_self_borrowed_boxes_mixed_ranges_and_custom_sources() {
         }
         "#,
     );
-    assert!(results.is_empty());
+    assert_eq!(results.len(), 4);
 }

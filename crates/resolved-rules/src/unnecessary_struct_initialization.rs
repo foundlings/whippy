@@ -1,5 +1,5 @@
 //! Rebuilding a local record from its own unchanged fields.
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasAttrs};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasAttrs, RangeItem}};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
 
@@ -14,7 +14,7 @@ pub struct Site {
     replacement: String,
 }
 
-fn binding(expr: ast::Expr) -> Option<String> {
+fn source_name(expr: &ast::Expr) -> Option<String> {
     let ast::Expr::PathExpr(path) = expr else {
         return None;
     };
@@ -23,33 +23,53 @@ fn binding(expr: ast::Expr) -> Option<String> {
 
 impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        if !ast::RecordExpr::can_cast(node.kind()) {
+        if let Some(record) = ast::RecordExpr::cast(node.clone()) {
+            let list = record.record_expr_field_list()?;
+            let mut source = list.spread().map(|expr| expr.syntax().text().to_string());
+            for field in list.fields() {
+                if field.attrs().next().is_some() {
+                    return None;
+                }
+                let ast::Expr::FieldExpr(projection) = field.expr()? else {
+                    return None;
+                };
+                if projection.name_ref()?.text() != field.name_ref()?.text() {
+                    return None;
+                }
+                let base = source_name(&projection.expr()?)?;
+                if let Some(spread) = list.spread() {
+                    if source_name(&spread)? != base {
+                        return None;
+                    }
+                }
+                if source.as_ref().is_some_and(|value| value != &base) {
+                    return None;
+                }
+                source = Some(base);
+            }
+            return Some(Self {
+                range: node.text_range(),
+                replacement: source?,
+            });
+        }
+        let range = ast::RangeExpr::cast(node.clone())?;
+        if range.op_kind()? != ast::RangeOp::Exclusive {
             return None;
         }
-        let list = ast::RecordExpr::cast(node.clone())?.record_expr_field_list()?;
-        let mut source = match list.spread() {
-            Some(expr) => Some(binding(expr)?),
-            None => None,
+        let ast::Expr::FieldExpr(start) = range.start()? else {
+            return None;
         };
-        for field in list.fields() {
-            if field.attrs().next().is_some() {
-                return None;
-            }
-            let ast::Expr::FieldExpr(projection) = field.expr()? else {
-                return None;
-            };
-            if projection.name_ref()?.text() != field.name_ref()?.text() {
-                return None;
-            }
-            let base = binding(projection.expr()?)?;
-            if source.as_ref().is_some_and(|s| s != &base) {
-                return None;
-            }
-            source = Some(base);
+        let ast::Expr::FieldExpr(end) = range.end()? else {
+            return None;
+        };
+        if start.name_ref()?.text() != "start" || end.name_ref()?.text() != "end" {
+            return None;
         }
-        Some(Self {
+        let first = source_name(&start.expr()?)?;
+        let second = source_name(&end.expr()?)?;
+        (first == second).then_some(Self {
             range: node.text_range(),
-            replacement: source?,
+            replacement: first,
         })
     }
 
