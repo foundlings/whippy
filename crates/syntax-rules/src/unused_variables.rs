@@ -1,6 +1,6 @@
 //! Ask about a parameter only when its spelling is absent or an identity
 //! function could prove an unfulfilled expectation.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ra_ap_syntax::{
     AstNode, NodeOrToken, SyntaxKind, SyntaxNode, TextRange,
     ast::{self, HasAttrs, HasName},
@@ -156,7 +156,10 @@ impl Parameter {
 ///
 /// Bodies with macros, conditional compilation, or closures are outside the syntax-only subset.
 #[must_use]
-pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
+pub fn locals(
+    node: &SyntaxNode,
+    function_cache: &mut BTreeMap<TextRange, BTreeSet<String>>,
+) -> Vec<TextRange> {
     let Some(function) = ast::Fn::cast(node.clone()) else {
         return Vec::new();
     };
@@ -181,6 +184,30 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
     let Some(statements) = body.stmt_list() else {
         return Vec::new();
     };
+    let Some(parent) = node.parent() else {
+        return Vec::new();
+    };
+    let functions = function_cache.entry(parent.text_range()).or_insert_with(|| {
+        parent
+            .children()
+            .filter_map(ast::Fn::cast)
+            .filter_map(|defined| {
+                let name = defined.name()?.text().to_string();
+                let ast::Type::PathType(return_type) = defined.ret_type()?.ty()? else {
+                    return None;
+                };
+                let path = return_type.path()?;
+                (path.as_single_name_ref()?.text() == "u8").then_some(name)
+            })
+            .collect()
+    });
+    let shadowed_functions = node
+        .descendants()
+        .filter_map(ast::IdentPat::cast)
+        .filter_map(|binding| binding.name())
+        .filter(|name| functions.contains(name.text()))
+        .map(|name| name.text().to_string())
+        .collect::<BTreeSet<_>>();
     let mut candidates = BTreeMap::<String, TextRange>::new();
     for statement in statements.statements() {
         let ast::Stmt::LetStmt(local) = statement else {
@@ -202,10 +229,25 @@ pub fn locals(node: &SyntaxNode) -> Vec<TextRange> {
         let Some(name) = binding.name() else {
             continue;
         };
-        let Some(ast::Expr::Literal(literal)) = local.initializer() else {
+        let Some(initializer) = local.initializer() else {
             continue;
         };
-        if !matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) {
+        let eligible = match initializer {
+            ast::Expr::Literal(literal) => {
+                matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
+            },
+            ast::Expr::CallExpr(call) => {
+                let Some(ast::Expr::PathExpr(path)) = call.expr() else {
+                    continue;
+                };
+                let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+                    continue;
+                };
+                functions.contains(name.text()) && !shadowed_functions.contains(name.text())
+            },
+            _ => false,
+        };
+        if !eligible {
             continue;
         }
         let raw = name.syntax().text().to_string();
