@@ -124,10 +124,6 @@ impl Rule {
         self.scan_input(path, source, facts, None)
     }
 
-    #[expect(
-        unsafe_code,
-        reason = "Invoke checked entries with synchronous borrowed inputs"
-    )]
     pub fn scan_with_syntax(
         &self,
         path: &str,
@@ -458,7 +454,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         let mut descriptors = Vec::with_capacity(raw_descriptors.len());
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
-                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY) != 0 {
+                if descriptor_schema != 1 || required & (SYNTAX | AUXILIARY | UNIT) != 0 {
                     return Err(Error::InconsistentContract);
                 }
                 descriptors.push((
@@ -533,17 +529,19 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             let metadata = descriptors
                 .iter()
-                .find_map(|(index, id, scope, baseline, schema, inputs, groups, unit)| {
-                    (id == &selected_rule.id).then_some((
-                        *index,
-                        *scope,
-                        *baseline,
-                        *schema,
-                        inputs.clone(),
-                        groups.clone(),
-                        *unit,
-                    ))
-                })
+                .find_map(
+                    |(index, id, scope, baseline, schema, inputs, groups, unit)| {
+                        (id == &selected_rule.id).then_some((
+                            *index,
+                            *scope,
+                            *baseline,
+                            *schema,
+                            inputs.clone(),
+                            groups.clone(),
+                            *unit,
+                        ))
+                    },
+                )
                 .ok_or(Error::Descriptor)?;
             let level = match selected_rule.level.as_str() {
                 "allow" => Level::Allow,

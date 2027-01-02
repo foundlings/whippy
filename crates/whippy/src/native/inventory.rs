@@ -1,12 +1,10 @@
 //! Source inventory rules observe whole files, independently of Cargo reachability.
 use std::{collections::BTreeSet, path::Path};
 use ra_ap_syntax::Edition;
-use whippy_lint_api::{Finding, Fix};
+use super::output::diagnostic;
 use whippy_lint_host::{Level, RustEdition, inventory};
 use crate::{
-    diagnostic::{
-        Applicability, Code, Diagnostic, Edit, Position, Severity, Site, SourceRange, Suggestion,
-    },
+    diagnostic::{Code, Diagnostic, Severity},
     facts::File,
     policy::Gap,
 };
@@ -73,8 +71,10 @@ impl Native {
                             .map(|rows| (rows, &snapshot.source))
                     });
                 match result {
-                    Ok((rows, source)) => diagnostics
-                        .extend(rows.iter().map(|row| diagnostic(code, path, source, row))),
+                    Ok((rows, source)) => diagnostics.extend(
+                        rows.iter()
+                            .map(|row| diagnostic(code, path, source, row, "", "", "inventory")),
+                    ),
                     Err(error) => {
                         gaps.insert(Gap::NativeLint {
                             path: path.to_owned(),
@@ -84,44 +84,5 @@ impl Native {
                 }
             }
         }
-    }
-}
-
-fn diagnostic(code: Code, path: &Path, source: &str, row: &Finding) -> Diagnostic {
-    let start = || Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.start)));
-    let end = Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.end)));
-    let range = || SourceRange {
-        path: path.to_owned(),
-        start: start(),
-        end_line: end.line,
-        end_column: end.column,
-    };
-    let applicability = match row.fix {
-        Fix::None => None,
-        Fix::MaybeIncorrect => Some(Applicability::MaybeIncorrect),
-        Fix::MachineApplicable => Some(Applicability::MachineApplicable),
-    };
-    Diagnostic {
-        code,
-        message: row.message.clone(),
-        site: Some(Site {
-            path: path.to_owned(),
-            package: String::new(),
-            target: String::new(),
-            module: String::new(),
-            mode: "inventory",
-            position: Some(start()),
-        }),
-        primary_spans: vec![range()],
-        suggestions: applicability
-            .into_iter()
-            .map(|applicability| Suggestion {
-                applicability,
-                edits: vec![Edit {
-                    source: range(),
-                    replacement: row.replacement.clone(),
-                }],
-            })
-            .collect(),
     }
 }

@@ -2,6 +2,8 @@
 //! observe only the relative path, edition-keyed source, derived facts and declared auxiliary inputs.
 mod auxiliary;
 mod syntax;
+pub(crate) mod units;
+mod output;
 #[cfg(unix)]
 mod inventory;
 use std::{collections::HashMap, io::Write, path::Path, rc::Rc};
@@ -11,11 +13,18 @@ use whippy_lint_host::{Level as Selected, Rule};
 use whippy_source::SyntaxKey;
 use crate::source_policy::Active;
 
+#[derive(PartialEq, Eq, Hash)]
+enum CacheKey {
+    File(usize, String, SyntaxKey, Option<auxiliary::Key>),
+    Unit(usize, blake3::Hash),
+}
+
 #[derive(Default)]
 pub(crate) struct Native {
     rules: Vec<(Rule, &'static Lint<'static>)>,
     tables: auxiliary::Tables,
-    cache: HashMap<(usize, String, SyntaxKey, Option<auxiliary::Key>), Rc<[Finding]>>,
+    graph: whippy_discovery::cache::GraphCache,
+    cache: HashMap<CacheKey, Rc<[Finding]>>,
     bytes: usize,
     callbacks: usize,
 }
@@ -81,7 +90,8 @@ impl Native {
             let Some((rule, lint)) = self.rules.get(index) else {
                 return Err(Error::Snapshot);
             };
-            if rule.inventory.is_some()
+            if rule.needs_unit()
+                || rule.inventory.is_some()
                 || (rule.auxiliary.is_some() && !self.tables.active.contains_key(&index))
             {
                 continue;
@@ -107,7 +117,7 @@ impl Native {
         if identity.is_some() != rule.auxiliary.is_some() {
             return Err(Error::Snapshot);
         }
-        let key = (index, path.to_owned(), source_key, identity);
+        let key = CacheKey::File(index, path.to_owned(), source_key, identity);
         let rows = if let Some(cached) = self.cache.get(&key) {
             Rc::clone(cached)
         } else {
@@ -131,27 +141,30 @@ impl Native {
                 rule.scan(path, &snapshot.source, facts)?
             }
             .into();
-            let size = rows.iter().fold(
-                path.len()
-                    .saturating_add(std::mem::size_of_val(rows.as_ref())),
-                |total, r| {
-                    total
-                        .saturating_add(r.message.capacity())
-                        .saturating_add(r.replacement.capacity())
-                },
-            );
-            const LIMIT: usize = 32 * 1024 * 1024;
-            if size <= LIMIT {
-                if self.cache.len() >= 32768 || self.bytes.saturating_add(size) > LIMIT {
-                    self.cache.clear();
-                    self.bytes = 0;
-                }
-                self.cache.insert(key, Rc::clone(&rows));
-                self.bytes = self.bytes.saturating_add(size);
-            }
+            self.remember(key, &rows, path.len());
             rows
         };
         Ok(rows)
+    }
+
+    fn remember(&mut self, key: CacheKey, rows: &Rc<[Finding]>, path_len: usize) {
+        let size = rows.iter().fold(
+            path_len.saturating_add(std::mem::size_of_val(rows.as_ref())),
+            |total, r| {
+                total
+                    .saturating_add(r.message.capacity())
+                    .saturating_add(r.replacement.capacity())
+            },
+        );
+        const LIMIT: usize = 32 * 1024 * 1024;
+        if size <= LIMIT {
+            if self.cache.len() >= 32768 || self.bytes.saturating_add(size) > LIMIT {
+                self.cache.clear();
+                self.bytes = 0;
+            }
+            self.cache.insert(key, Rc::clone(rows));
+            self.bytes = self.bytes.saturating_add(size);
+        }
     }
 
     pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {

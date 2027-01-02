@@ -2,7 +2,25 @@
 
 ## Current checkpoint
 
-### Direct unused locals and indexing expectations
+### Typed exits and native units
+
+`python3 scripts/scan_ui.py --check` records 10,129 matches, 362 misses,
+zero extras, level differences or failed inputs. The indexed replay gained
+redundant_else.rs lines 289 and 304. The 24 untracked sites, 1,327 other
+diagnostics and 561 gaps are unchanged.
+
+- #1652. `python3 scripts/check-never-branches.py` compares both profiles,
+  a missing worker and a served Add::Output edit and reversal. A written
+  type alias change refreshes the semantic database. Both Clippy suggestion
+  groups are still missing.
+- #1623. `python3 scripts/check-native-units.py` exercises opt-in schema 2
+  crate and manifest rules. File plugins use their existing ABI. Workspace
+  joins, generated configuration and partial scans remain outside this path.
+- #1655. `python3 scripts/check-database.py` reached the disk census with
+  9, 9 and 16 normal questions plus another 9 in test mode. Audit the
+  individual queries before changing the expected counts.
+
+### Previous checkpoint · Direct unused locals and indexing expectations
 
 `python3 scripts/scan_ui.py --check` records 10,127 indexed Clippy
 matches, 364 misses and zero extras, level differences or failed inputs.
@@ -16,8 +34,6 @@ complete fixtures and three isolated functions from macro-dependent files.
 - #1647. `python3 scripts/check-index-expect.py` checks stale expectations
   on direct slice first and get calls, fulfilled indexing and suppression.
   A ban on all string-key map indexing goes beyond the pinned Clippy rule.
-- Next, #1652 targets never-returning branches. #1623 covers native crate
-  and manifest units. The file callback still refuses those scopes.
 
 ### Previous checkpoint · Declared plugin inputs and early returns
 

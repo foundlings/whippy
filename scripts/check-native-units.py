@@ -53,8 +53,13 @@ def exercise(folder):
             fresh = subprocess.run(args, capture_output=True, timeout=180, env=env)
             assert report == json.loads(fresh.stdout), report
             assert not (root / APP / "EXECUTED").exists() and not (root / "target").exists()
+            if main == "invalid-lock":
+                assert report["outcome"] == "failed" and [r["code"] for r in report["diagnostics"]] == ["metadata"]
+                assert "--locked" in report["diagnostics"][0]["message"]
+                return
+            assert report["outcome"] != "failed", report["diagnostics"]
             counts = json.loads(metrics.read_text().splitlines()[-1])
-            assert counts["callbacks"] == callbacks, (counts, callbacks, report)
+            assert counts["callbacks"] == callbacks, (counts, callbacks, report.get("configuration_gaps"))
             gaps = [g for g in report["configuration_gaps"] if g["kind"] == "native_lint"]
             rows = [r for r in report["diagnostics"] if r["code"].startswith(PREFIX)]
             if main is None:
@@ -91,12 +96,14 @@ def exercise(folder):
                 (MANIFESTS[1], FILES[MANIFESTS[1]] + "# member\n", 8, "main"),
                 (MANIFESTS[2], FILES[MANIFESTS[2]].replace("main.rs", "other.rs"), 8, "other"),
                 ("Cargo.lock", FILES["Cargo.lock"] + "# lock\n", 8, "main"),
-                ("rust-toolchain.toml", '[toolchain]\nchannel="stable"\n', 8, "main"),
+                ("rust-toolchain.toml", Path("rust-toolchain.toml").read_text(), 8, "main"),
                 (MANIFESTS[1], FILES[MANIFESTS[1]].replace("default=[]", 'default=["extra"]'), 8, "main"),
                 (".cargo/config.toml", '[build]\nrustflags=["--cfg","unit_probe"]\n', 8, "main"),
                 (".cargo/config.toml", FILES[".cargo/config.toml"] + "# config\n", 8, "main"),
-                ("Cargo.lock", "version=4\n", 0, None),
+                (MANIFESTS[0], FILES[MANIFESTS[0]].replace("nested/app", "*/app"), 0, None),
+                ("Cargo.lock", "version=4\n", 0, "invalid-lock"),
             ]:
+                print(name, count, main, flush=True)
                 path = root / name
                 path.write_text(data)
                 scan(count, main)
