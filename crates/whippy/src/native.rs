@@ -79,8 +79,14 @@ impl Native {
                 Rc::clone(cached)
             } else {
                 self.callbacks = self.callbacks.saturating_add(1);
-                let rows: Rc<[Finding]> =
-                    rule.scan(path, &snapshot.source, &snapshot.facts)?.into();
+                let rows: Rc<[Finding]> = if rule.needs_syntax() {
+                    syntax::with_tree(&snapshot.tree, |access| {
+                        rule.scan_with_syntax(path, &snapshot.source, &snapshot.facts, Some(access))
+                    })?
+                } else {
+                    rule.scan(path, &snapshot.source, &snapshot.facts)?
+                }
+                .into();
                 let size = rows.iter().fold(
                     path.len()
                         .saturating_add(std::mem::size_of_val(rows.as_ref())),
@@ -108,7 +114,7 @@ impl Native {
         Ok(())
     }
 
-    pub(crate) fn finish(&mut self) -> std::io::Result<()> {
+    pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {
         let callbacks = std::mem::take(&mut self.callbacks);
         if self.enabled()
             && let Some(path) = std::env::var_os("WHIPPY_PLUGIN_METRICS")
@@ -117,7 +123,10 @@ impl Native {
                 .create(true)
                 .append(true)
                 .open(path)?;
-            writeln!(file, "{{\"callbacks\":{callbacks}}}")?;
+            writeln!(
+                file,
+                "{{\"callbacks\":{callbacks},\"syntax_parses\":{syntax_parses}}}"
+            )?;
         }
         Ok(())
     }

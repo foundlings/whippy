@@ -96,12 +96,13 @@ fn requires_standard_constructor_evidence_for_empty_string_and_vectors() {
     );
     assert_eq!(found.len(), 4);
     assert_eq!(
-        found.iter().map(Site::questions).flatten().map(|ask| ask.want).collect::<Vec<_>>(),
+        found
+            .iter()
+            .filter_map(Site::questions)
+            .map(|ask| ask.want)
+            .collect::<Vec<_>>(),
         vec![
             Want::StandardItem(StandardItem::StringNew),
-            Want::StandardItem(StandardItem::VecNew),
-            Want::StandardItem(StandardItem::StringNew),
-            Want::StandardItem(StandardItem::VecNew),
             Want::StandardItem(StandardItem::VecNew),
             Want::StandardItem(StandardItem::VecNew),
         ]

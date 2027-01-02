@@ -2,7 +2,11 @@ use super::*;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 fn root(text: &str) -> GreenNode {
-    SourceFile::parse(text, Edition::Edition2024).tree().syntax().green().into_owned()
+    SourceFile::parse(text, Edition::Edition2024)
+        .tree()
+        .syntax()
+        .green()
+        .to_owned()
 }
 
 #[test]
@@ -16,17 +20,32 @@ fn compares_complete_tree_including_trivia_and_utf8() -> Result<(), Error> {
         while let Some(handle) = pending.pop() {
             let row = (access.query)(handle);
             assert_eq!(row.status, Status::Ok);
-            actual.push((row.kind_name().map_err(Error::ScanStatus)?.to_owned(),
-                row.start, row.end, row.token, row.text(source).map_err(Error::ScanStatus)?.to_owned()));
+            actual.push((
+                row.kind_name().map_err(Error::ScanStatus)?.to_owned(),
+                row.start,
+                row.end,
+                row.token,
+                row.text(source).map_err(Error::ScanStatus)?.to_owned(),
+            ));
             for next in [row.next_sibling, row.first_child] {
-                if next.index != u32::MAX { pending.push(next); }
+                if next.index != u32::MAX {
+                    pending.push(next);
+                }
             }
         }
-        let reference = expected.descendants_with_tokens().map(|item| {
-            let range = item.text_range();
-            (format!("{:?}", item.kind()), u32::from(range.start()), u32::from(range.end()),
-             u8::from(item.as_token().is_some()), item.to_string())
-        }).collect::<Vec<_>>();
+        let reference = expected
+            .descendants_with_tokens()
+            .map(|item| {
+                let range = item.text_range();
+                (
+                    format!("{:?}", item.kind()),
+                    u32::from(range.start()),
+                    u32::from(range.end()),
+                    u8::from(item.as_token().is_some()),
+                    item.to_string(),
+                )
+            })
+            .collect::<Vec<_>>();
         assert_eq!(actual, reference);
         Ok(())
     })
@@ -37,12 +56,21 @@ fn invalid_foreign_and_expired_handles() -> Result<(), Error> {
     let tree = root("fn f() {}");
     let old = with_tree(&tree, Ok)?;
     assert_eq!((old.query)(old.root).status, Status::Expired);
-    with_tree(&tree, |current| {
+    let result = with_tree(&tree, |current| {
         assert_eq!((current.query)(old.root).status, Status::Invalid);
-        assert_eq!((current.query)(NodeHandle { index: 999, ..current.root }).status, Status::Invalid);
+        assert_eq!(
+            (current.query)(NodeHandle {
+                index: 999,
+                ..current.root
+            })
+            .status,
+            Status::Invalid
+        );
         assert_eq!((current.query)(current.root).status, Status::Ok);
         Ok(())
-    })
+    });
+    assert!(matches!(result, Err(Error::ScanStatus(Status::Invalid))));
+    Ok(())
 }
 
 #[test]
@@ -61,7 +89,9 @@ fn limits_unique_queries_even_when_plugin_ignores_failure() {
             assert_eq!((access.query)(handle).status, Status::Ok);
             visited += 1;
             for next in [row.next_sibling, row.first_child] {
-                if next.index != u32::MAX { pending.push(next); }
+                if next.index != u32::MAX {
+                    pending.push(next);
+                }
             }
         }
         assert_eq!(visited, 128);
@@ -74,11 +104,30 @@ fn limits_unique_queries_even_when_plugin_ignores_failure() {
 fn every_parser_kind_has_a_wire_name() -> Result<(), Error> {
     for raw in 0..u16::from(SyntaxKind::__LAST) {
         let kind = SyntaxKind::from(raw);
-        if matches!(kind, SyntaxKind::TOMBSTONE | SyntaxKind::EOF | SyntaxKind::ERROR) { continue; }
+        if matches!(
+            kind,
+            SyntaxKind::TOMBSTONE | SyntaxKind::EOF | SyntaxKind::ERROR
+        ) {
+            continue;
+        }
         let name = format!("{kind:?}");
-        let end = NodeHandle {request: 0, index: u32::MAX};
-        let mut row = SyntaxRow {status:Status::Ok, kind:[0;64], start:0, end:0, token:0, first_child:end, next_sibling:end};
-        row.kind.get_mut(..name.len()).ok_or(Error::Limit)?.copy_from_slice(name.as_bytes());
+        let end = NodeHandle {
+            request: 0,
+            index: u32::MAX,
+        };
+        let mut row = SyntaxRow {
+            status: Status::Ok,
+            kind: [0; 64],
+            start: 0,
+            end: 0,
+            token: 0,
+            first_child: end,
+            next_sibling: end,
+        };
+        row.kind
+            .get_mut(..name.len())
+            .ok_or(Error::Limit)?
+            .copy_from_slice(name.as_bytes());
         assert_eq!(row.kind_name().map_err(Error::ScanStatus)?, name);
     }
     Ok(())

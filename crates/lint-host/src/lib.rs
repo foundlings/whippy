@@ -12,6 +12,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
+use whippy_lint_api::syntax::SyntaxAccess;
 use whippy_lint_api::{Baseline, Batch, Contract, Descriptor, Finding, Fix, Input, Row, Scope, Status};
 
 const MAX_LIBRARIES: usize = 128;
@@ -22,7 +23,9 @@ const MAX_ROW_BYTES: usize = 1024 * 1024;
 const MAX_TOTAL_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SELECTOR_BYTES: usize = 4096;
 const MAX_SELECTORS: usize = 64;
-const HOST_CAPABILITIES: u64 = 3;
+const SYNTAX: u64 = 4;
+const HOST_CAPABILITIES: u64 = 3 | SYNTAX;
+type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
 type ContractEntry = extern "C" fn(u32) -> Contract;
@@ -81,10 +84,30 @@ pub struct Rule {
     options: String,
     index: u32,
     library: Arc<LoadedLibrary>,
+    syntax: Option<SyntaxEntry>,
 }
 
 impl Rule {
+    #[must_use]
+    pub fn needs_syntax(&self) -> bool {
+        self.syntax.is_some()
+    }
+
     pub fn scan(&self, path: &str, source: &str, facts: &str) -> Result<Vec<Finding>, Error> {
+        self.scan_with_syntax(path, source, facts, None)
+    }
+
+    #[expect(
+        unsafe_code,
+        reason = "Invoke checked entries with synchronous borrowed inputs"
+    )]
+    pub fn scan_with_syntax(
+        &self,
+        path: &str,
+        source: &str,
+        facts: &str,
+        access: Option<SyntaxAccess>,
+    ) -> Result<Vec<Finding>, Error> {
         if self.scope != Scope::File {
             return Err(Error::UnsupportedScope { scope: self.scope });
         }
@@ -95,8 +118,15 @@ impl Rule {
         {
             return Err(Error::Limit);
         }
-        self.library
-            .scan(self.index, path, source, &self.options, facts)
+        let input = Input::new(self.index, path, source, &self.options, facts);
+        // SAFETY: The checked entry and every borrowed buffer remain live
+        // through this synchronous invocation. Node handles are opaque IDs.
+        let batch = match (self.syntax, access) {
+            (Some(entry), Some(access)) => unsafe { entry(input, access) },
+            (None, None) => unsafe { (self.library.scan)(input) },
+            _ => return Err(Error::ScanStatus(Status::Unsupported)),
+        };
+        self.library.finish(batch, source)
     }
 }
 
@@ -110,18 +140,8 @@ struct LoadedLibrary {
 
 impl LoadedLibrary {
     #[expect(unsafe_code, reason = "Invoke only the checked native v1 exports")]
-    fn scan(
-        &self,
-        index: u32,
-        path: &str,
-        source: &str,
-        options: &str,
-        facts: &str,
-    ) -> Result<Vec<Finding>, Error> {
-        let (scan, read, release) = (self.scan, self.read, self.release);
-        // SAFETY: Input owns only borrowed pointer-length pairs. All buffers live
-        // until the synchronous exported callback returns.
-        let batch = unsafe { scan(Input::new(index, path, source, options, facts)) };
+    fn finish(&self, batch: Batch, source: &str) -> Result<Vec<Finding>, Error> {
+        let (read, release) = (self.read, self.release);
         if batch.status != Status::Ok {
             return Err(Error::ScanStatus(batch.status));
         }
@@ -333,6 +353,21 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             raw_descriptors.push((index, id, descriptor.schema, descriptor.required));
         }
+        let syntax_entry = if raw_descriptors
+            .iter()
+            .any(|(_, _, _, required)| required & SYNTAX != 0)
+        {
+            // SAFETY: Stabby checks the full operation signature and each
+            // selected rule retains the library mapping.
+            Some(unsafe {
+                *loaded
+                    ._library
+                    .get_stabbied::<SyntaxEntry>(b"whippy_scan_syntax_v1")
+                    .map_err(|_cause| Error::Abi)?
+            })
+        } else {
+            None
+        };
         let requires_contract = raw_descriptors
             .iter()
             .any(|(_, _, _, required)| required & 2 != 0);
@@ -349,7 +384,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
         let mut descriptors = Vec::with_capacity(raw_descriptors.len());
         for (index, id, descriptor_schema, required) in raw_descriptors {
             if required & 2 == 0 {
-                if descriptor_schema != 1 {
+                if descriptor_schema != 1 || required & SYNTAX != 0 {
                     return Err(Error::InconsistentContract);
                 }
                 descriptors.push((
@@ -383,6 +418,15 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 return Err(Error::InconsistentContract);
             }
             let inputs = parse_selectors(contract.inputs, SelectorKind::Input)?;
+            let syntax = required & SYNTAX != 0;
+            if syntax != (contract.required & SYNTAX != 0)
+                || syntax != inputs.iter().any(|input| input == "syntax")
+                || (syntax
+                    && (contract.required & 2 == 0 || contract.scope != Scope::File
+                        || !inputs.iter().any(|input| input == "source")))
+            {
+                return Err(Error::InconsistentContract);
+            }
             let groups = parse_selectors(contract.groups, SelectorKind::Group)?;
             descriptors.push((
                 index,
@@ -425,6 +469,11 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
                 scope: metadata.1,
                 baseline: metadata.2,
                 schema: metadata.3,
+                syntax: if metadata.4.iter().any(|input| input == "syntax") {
+                    syntax_entry
+                } else {
+                    None
+                },
                 inputs: metadata.4,
                 groups: metadata.5,
                 options: selected_rule.options,

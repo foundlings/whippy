@@ -2,7 +2,7 @@
 //! stay behind a batch handle until release on the scanning thread.
 use stabby::str::Str;
 pub mod syntax;
-use syntax::{SyntaxAccess, SyntaxRow};
+use syntax::SyntaxAccess;
 use std::{
     cell::RefCell,
     sync::atomic::{AtomicU64, Ordering},
@@ -175,7 +175,6 @@ pub struct Request<'a> {
     pub rule: u32,
 }
 
-
 #[stabby::stabby]
 #[derive(Clone, Copy)]
 pub struct Batch {
@@ -317,7 +316,6 @@ pub fn read(handle: u64, index: u32, output: &mut [u8]) -> Row {
         },
     }
 }
-
 
 /// Reconstitute the host output slice at the native ABI boundary.
 ///

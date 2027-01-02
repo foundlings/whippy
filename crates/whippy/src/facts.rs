@@ -361,6 +361,7 @@ pub struct File {
 }
 
 pub struct Snapshot {
+    pub tree: ra_ap_syntax::GreenNode,
     pub source: String,
     pub facts: String,
 }
@@ -388,6 +389,7 @@ fn snapshot(parsed: &Parsed<'_>) -> Snapshot {
         })
         .collect::<Vec<_>>();
     Snapshot {
+        tree: parsed.file.syntax().green().to_owned(),
         source: parsed.text.to_owned(),
         facts: serde_json::json!({"attributes":attributes}).to_string(),
     }
