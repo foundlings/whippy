@@ -257,6 +257,7 @@ nice -n 15 python3 scripts/check-discarded-read.py
 nice -n 15 python3 scripts/check-array-matches.py
 nice -n 15 python3 scripts/check-print.py
 nice -n 15 python3 scripts/check-ranges.py
+nice -n 15 python3 scripts/check-range-arguments.py
 nice -n 15 python3 scripts/check-returns.py
 nice -n 15 python3 scripts/check-signatures.py
 nice -n 15 python3 scripts/check-strings.py

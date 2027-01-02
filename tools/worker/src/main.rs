@@ -9,6 +9,7 @@ mod same_boolean_constructor;
 mod diverging_call;
 mod ascii_receiver;
 mod pointer_pairs;
+mod range_argument;
 mod wrapped_pointer;
 mod eager_transmute;
 mod pointers;
