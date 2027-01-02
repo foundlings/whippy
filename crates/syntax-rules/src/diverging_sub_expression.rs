@@ -10,6 +10,27 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+// The driver starts a new visit at each statement. Closure bodies and
+// function tails do not by themselves start an expression visit.
+fn visited_from_statement(call: &SyntaxNode) -> bool {
+    for parent in call.ancestors().skip(1) {
+        let kind = parent.kind();
+        if ast::ExprStmt::can_cast(kind) || ast::LetStmt::can_cast(kind) {
+            return true;
+        }
+        if ast::ClosureExpr::can_cast(kind)
+            || ast::StmtList::can_cast(kind)
+            || ast::IfExpr::can_cast(kind)
+            || ast::LoopExpr::can_cast(kind)
+            || ast::WhileExpr::can_cast(kind)
+            || ast::ForExpr::can_cast(kind)
+        {
+            return false;
+        }
+    }
+    false
+}
+
 pub struct Site {
     pub range: TextRange,
     ask: Ask,
@@ -25,7 +46,9 @@ impl Site {
             }
             let arguments = ast::ArgList::cast(invocation.syntax().parent()?)?;
             let parent_call = ast::CallExpr::cast(arguments.syntax().parent()?)?;
-            if parent_call.arg_list()?.syntax() != arguments.syntax() {
+            if parent_call.arg_list()?.syntax() != arguments.syntax()
+                || !visited_from_statement(parent_call.syntax())
+            {
                 return None;
             }
             let range = invocation.syntax().text_range();

@@ -90,7 +90,7 @@ fn reports_only_never_typed_direct_panic_macro_arguments() {
          fn b() { other(panic!(\"stop\")); }\n\
          fn c() { consume(todo!()); }\n\
          fn d() { consume(1); }\n\
-         fn e() { let _later = || panic!(); }\n\
+         fn e() { let _later = || Some(panic!()); } fn tail() -> Option<u8> { Some(panic!()) }\n\
          fn f() { consume(local::panic!()); }\n",
         Edition::Edition2024,
     );
