@@ -650,3 +650,52 @@ fn validate_id(id: &str) -> Result<(), Error> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod unit_contract_tests {
+    use super::{unit_contract_is_valid, Scope};
+
+    #[test]
+    fn crate_unit_requires_exact_inputs_and_both_capability_bits() {
+        assert!(unit_contract_is_valid(
+            Scope::Crate,
+            18,
+            18,
+            &["sources", "graph", "path", "source"],
+        ));
+        assert!(!unit_contract_is_valid(
+            Scope::Crate,
+            18,
+            2,
+            &["path", "source", "graph", "sources"],
+        ));
+        assert!(!unit_contract_is_valid(
+            Scope::Crate,
+            18,
+            18,
+            &["path", "source", "graph", "sources", "syntax"],
+        ));
+    }
+
+    #[test]
+    fn manifest_unit_requires_its_exact_input_set() {
+        assert!(unit_contract_is_valid(
+            Scope::Manifest,
+            18,
+            18,
+            &["graph", "source", "path"],
+        ));
+        assert!(!unit_contract_is_valid(
+            Scope::Manifest,
+            18,
+            18,
+            &["graph", "source", "path", "sources"],
+        ));
+        assert!(!unit_contract_is_valid(
+            Scope::Manifest,
+            18,
+            18,
+            &["graph", "source"],
+        ));
+    }
+}
