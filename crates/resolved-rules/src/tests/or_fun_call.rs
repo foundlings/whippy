@@ -78,7 +78,8 @@ fn lowers_ordinary_blocks_and_additions_but_not_deferred_fallbacks() {
 }
 
 #[test]
-fn accepts_unsafe_tail_calls_and_preserves_the_unsafe_block_in_lazy_edits() -> Result<(), &'static str> {
+fn accepts_unsafe_tail_calls_and_preserves_the_unsafe_block_in_lazy_edits()
+-> Result<(), &'static str> {
     let source = SourceFile::parse(
         r#"
         unsafe fn read(p: *const i32, offset: usize) -> i32 { *p.add(offset) }
@@ -102,14 +103,16 @@ fn accepts_unsafe_tail_calls_and_preserves_the_unsafe_block_in_lazy_edits() -> R
         .iter()
         .filter_map(|call| super::Site::lower(call).map(|site| (call, site)))
         .collect::<Vec<_>>();
-    assert_eq!(direct.len(), 2);
+    let [(first, _), (second, _)] = direct.as_slice() else {
+        return Err("expected exactly two unsafe fallbacks");
+    };
     assert_eq!(
-        super::nested_edit(direct[0].0).as_deref(),
+        super::nested_edit(first).as_deref(),
         Some("unwrap_or_else(|| unsafe { read(pointer, 1) })")
     );
     assert_eq!(
-        super::nested_edit(direct[1].0).as_deref(),
-        Some("unwrap_or_else(|| unsafe { read(pointer, 2) })")
+        super::nested_edit(second).as_deref(),
+        Some("unwrap_or_else(|| unsafe { read(pointer,  2) })")
     );
     Ok(())
 }

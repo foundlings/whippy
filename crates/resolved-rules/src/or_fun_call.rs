@@ -93,6 +93,8 @@ impl Site {
             && !matches!(method, Method::UnwrapOr | Method::MapOr))
             || (matches!(fallback, ast::Expr::MethodCallExpr(_))
                 && !matches!(method, Method::UnwrapOr))
+            || (matches!(&fallback, ast::Expr::BlockExpr(block) if block.unsafe_token().is_some())
+                && !matches!(method, Method::UnwrapOr))
             || (!eligible_fallback(&fallback) && indexed_base.is_none())
             || fallback
                 .syntax()
@@ -209,7 +211,16 @@ fn unsafe_tail_call(block: &ast::BlockExpr) -> bool {
     let Some(body) = block.stmt_list() else {
         return false;
     };
-    if body.statements().next().is_some() {
+    if body.statements().next().is_some()
+        || body.syntax().descendants().any(|node| {
+            ast::ReturnExpr::can_cast(node.kind())
+                || ast::ClosureExpr::can_cast(node.kind())
+                || ast::TryExpr::can_cast(node.kind())
+                || ast::AwaitExpr::can_cast(node.kind())
+                || ast::BreakExpr::can_cast(node.kind())
+                || ast::ContinueExpr::can_cast(node.kind())
+        })
+    {
         return false;
     }
     matches!(body.tail_expr(), Some(ast::Expr::CallExpr(call))
