@@ -557,9 +557,7 @@ fn vec_new_call(value: &ast::Expr) -> Option<ast::CallExpr> {
     let ast::Expr::CallExpr(call) = value else {
         return None;
     };
-    if call.arg_list()?.args().next().is_some()
-        || call.expr()?.syntax().text().to_string() != "Vec::new"
-    {
+    if call.arg_list()?.args().next().is_some() || call.expr()?.syntax().text() != "Vec::new" {
         return None;
     }
     Some(call.clone())

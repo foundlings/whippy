@@ -156,7 +156,11 @@ impl WalkState<'_> {
         let read_limit = MAX_SOURCE_BYTES.min(remaining).saturating_add(1);
         let mut bytes = Vec::new();
         file.by_ref()
-            .take(u64::try_from(read_limit).map_err(|_cause| Error::LimitExceeded { limit: "source bytes" })?)
+            .take(
+                u64::try_from(read_limit).map_err(|_cause| Error::LimitExceeded {
+                    limit: "source bytes",
+                })?,
+            )
             .read_to_end(&mut bytes)
             .map_err(|source| Error::Io {
                 path: relative.to_path_buf(),

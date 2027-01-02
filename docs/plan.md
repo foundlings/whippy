@@ -1,9 +1,15 @@
 # Plan
 
+## Source inventory and Result matches
+
+- [x] #1622, Qew `047anyjfa`. Select immutable inventory sources independently of Cargo reachability on Unix.
+- [x] #1641, Qew `047ar499r`. Check discarded Result assignments and diverging blocks. Placeholder suggestions remain open.
+- [x] #1642, Qew `047ar4947`. Compare byte-slice Result edits with standard method and variant evidence.
+
 ## Syntax visitors and constructor eligibility
 
-- [x] #1621, Qew `047anyjmx`. Share the cached parse through bounded, callback-scoped syntax queries. Check two independent visitors and fail closed on invalid requests.
-- [x] #1637, Qew `047aq1s9g`. Resolve empty String and Vec constructors and recover three indexed sites. Keep general const evaluation open.
+- [x] #1621, PRs #1639 and #1640, Qew `047anyjmx`. Share the cached parse through bounded, callback-scoped syntax queries. Check two independent visitors and fail closed on invalid requests.
+- [x] #1637, PR #1638, Qew `047aq1s9g`. Resolve empty String and Vec constructors and recover three indexed sites. Keep general const evaluation open.
 
 ## Local imports, constant functions and plugin contracts
 
@@ -12,7 +18,7 @@
 - [x] #1620, PR #1634, Qew `047anyjc4`. Negotiate per-rule contracts and retain legacy admission.
 - [x] #1630, PR #1635, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
 - [x] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
-- [ ] #1619 and #1622 through #1627. Track auxiliary inputs, inventories, wider scopes, joins, reports, policy and semantic queries separately.
+- [ ] #1619 and #1623 through #1627. Track auxiliary inputs, wider scopes, joins, reports, policy and semantic queries separately.
 
 ## Annotations, collections and equality
 

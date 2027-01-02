@@ -55,7 +55,7 @@ impl Cursor {
         if self.queried >= NODE_LIMIT {
             return Err(Status::Limit);
         }
-        self.queried += 1;
+        self.queried = self.queried.saturating_add(1);
         let element = &entry.element;
         if element.kind() == SyntaxKind::ERROR {
             return Err(Status::Unsupported);

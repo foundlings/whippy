@@ -79,7 +79,10 @@ fn checks_selective(source: &str, never_snippets: &[&str]) -> bool {
         return false;
     };
     let facts = site.questions().map(|ask| {
-        let expression = source.get(ask.span.start as usize..ask.span.end as usize);
+        let expression = source.get(
+            usize::from(ra_ap_syntax::TextSize::from(ask.span.start))
+                ..usize::from(ra_ap_syntax::TextSize::from(ask.span.end)),
+        );
         let answer = if expression.is_some_and(|text| never_snippets.contains(&text)) {
             Type::Never
         } else {
@@ -161,13 +164,18 @@ fn lowers_discarded_result_matches_with_diverging_fallbacks() {
             return;
         };
         assert!(site.questions().any(|ask| {
-            source.get(ask.span.start as usize..ask.span.end as usize) == Some("Ok(x)")
+            source.get(
+                usize::from(ra_ap_syntax::TextSize::from(ask.span.start))
+                    ..usize::from(ra_ap_syntax::TextSize::from(ask.span.end)),
+            ) == Some("Ok(x)")
         }));
         let facts = site.questions().map(|ask| Fact {
             ask,
-            answer: match ask.want {
-                whippy_evidence::Want::StandardVariant(_) => Answer::Holds(true),
-                _ => Answer::Type(Type::Never),
+            answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+                Answer::Holds(true)
+            } else {
+                assert_eq!(ask.want, whippy_evidence::Want::Type);
+                Answer::Type(Type::Never)
             },
             provenance: Provenance::Source,
         });
@@ -207,9 +215,11 @@ fn rejects_non_identity_or_non_result_discarded_matches() {
         };
         let facts = site.questions().map(|ask| Fact {
             ask,
-            answer: match ask.want {
-                whippy_evidence::Want::StandardVariant(_) => Answer::Holds(true),
-                _ => Answer::Type(Type::Integer("i32".to_owned())),
+            answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+                Answer::Holds(true)
+            } else {
+                assert_eq!(ask.want, whippy_evidence::Want::Type);
+                Answer::Type(Type::Integer("i32".to_owned()))
             },
             provenance: Provenance::Source,
         });
@@ -240,9 +250,11 @@ fn custom_ok_and_err_names_need_standard_result_variant_evidence() {
     };
     let facts = site.questions().map(|ask| Fact {
         ask,
-        answer: match ask.want {
-            whippy_evidence::Want::StandardVariant(_) => Answer::Holds(false),
-            _ => Answer::Type(Type::Never),
+        answer: if matches!(ask.want, whippy_evidence::Want::StandardVariant(_)) {
+            Answer::Holds(false)
+        } else {
+            assert_eq!(ask.want, whippy_evidence::Want::Type);
+            Answer::Type(Type::Never)
         },
         provenance: Provenance::Source,
     });
@@ -251,7 +263,16 @@ fn custom_ok_and_err_names_need_standard_result_variant_evidence() {
 
 #[test]
 fn constant_unit_arm_is_not_a_bound_payload() {
-    let tree = SourceFile::parse("fn f(r: Result<(), ()>) { _ = match r { Ok(()) => (), Err(_) => panic!() }; }", Edition::Edition2024);
+    let tree = SourceFile::parse(
+        "fn f(r: Result<(), ()>) { _ = match r { Ok(()) => (), Err(_) => panic!() }; }",
+        Edition::Edition2024,
+    );
     assert!(tree.errors().is_empty());
-    assert!(!tree.tree().syntax().descendants().any(|node| super::Binding::lower(&node).is_some()));
+    assert!(
+        !tree
+            .tree()
+            .syntax()
+            .descendants()
+            .any(|node| super::Binding::lower(&node).is_some())
+    );
 }

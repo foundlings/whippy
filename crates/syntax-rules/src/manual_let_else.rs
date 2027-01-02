@@ -200,7 +200,7 @@ fn lower_discarded_match(node: &SyntaxNode) -> Option<Binding> {
         ),
     ];
     Some(Binding {
-        range: statement.syntax().text_range(),
+        range: assignment.syntax().text_range(),
         early_exits: early_exits(&failure_expr),
         never_spans,
         question_mark: false,
@@ -239,10 +239,7 @@ fn discard_identity(arm: &ast::MatchArm) -> Option<bool> {
                 && binding.name()?.text() == path.path()?.as_single_name_ref()?.text(),
         );
     }
-    Some(
-        matches!(pattern, ast::Pat::TuplePat(unit) if unit.fields().next().is_none())
-            && matches!(value, ast::Expr::TupleExpr(tuple) if tuple.fields().next().is_none()),
-    )
+    Some(false)
 }
 
 fn else_expr(branch: ast::ElseBranch) -> ast::Expr {

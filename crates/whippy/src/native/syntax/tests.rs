@@ -78,7 +78,7 @@ fn limits_unique_queries_even_when_plugin_ignores_failure() {
     let tree = root(&"fn f() {} ".repeat(100));
     let result = with_tree(&tree, |access| {
         let mut pending = vec![access.root];
-        let mut visited = 0;
+        let mut visited = 0usize;
         while let Some(handle) = pending.pop() {
             let row = (access.query)(handle);
             if visited == 128 {
@@ -87,7 +87,7 @@ fn limits_unique_queries_even_when_plugin_ignores_failure() {
             }
             assert_eq!(row.status, Status::Ok);
             assert_eq!((access.query)(handle).status, Status::Ok);
-            visited += 1;
+            visited = visited.saturating_add(1);
             for next in [row.next_sibling, row.first_child] {
                 if next.index != u32::MAX {
                     pending.push(next);

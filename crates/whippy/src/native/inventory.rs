@@ -85,8 +85,8 @@ impl Native {
 }
 
 fn diagnostic(code: Code, path: &Path, source: &str, row: &Finding) -> Diagnostic {
-    let start = || Position::at(source, row.start as usize);
-    let end = Position::at(source, row.end as usize);
+    let start = || Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.start)));
+    let end = Position::at(source, usize::from(ra_ap_syntax::TextSize::from(row.end)));
     let range = || SourceRange {
         path: path.to_owned(),
         start: start(),
