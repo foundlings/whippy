@@ -235,3 +235,26 @@ fn arithmetic_tails_require_integer_evidence() {
         assert!(!site.supported_update(Some(&whippy_evidence::Facts::default())));
     }
 }
+
+#[test]
+fn array_returns_need_copy_evidence_and_an_in_bounds_literal() {
+    let found = sites(
+        r#"
+        fn first<T: Copy>(a: [T; 1]) -> T { a[0] }
+        fn last<A: Copy>(a: [A; 4]) -> A { a[3] }
+        fn empty<T: Copy>(a: [T; 0]) -> T { a[0] }
+        fn past<T: Copy>(a: [T; 2]) -> T { a[2] }
+        fn dynamic<T: Copy>(a: [T; 4]) -> T { a[index()] }
+        fn other<T: Copy>(a: [T; 1]) -> T { b[0] }
+        fn generic<T: Copy, const N: usize>(a: [T; N]) -> T { a[0] }
+        fn custom<T: Copy>(a: Custom<T>) -> T { a[0] }
+        fn unbounded<T>(a: [T; 1]) -> T { a[0] }
+    "#,
+    );
+    assert_eq!(found.len(), 2);
+    for site in found {
+        assert_eq!(site.questions().map(|q| q.want), Some(Want::CopyValue));
+        assert!(!site.supported_update(None));
+        assert!(!site.supported_update(Some(&whippy_evidence::Facts::default())));
+    }
+}
