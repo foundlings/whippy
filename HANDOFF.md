@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Macro and indirect MSRV checks
+
+PRs #1605 and #1606 add four indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,100 matches, 391 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 804 partial lints, 28 untracked and zero exact.
+
+- `python3 scripts/check-msrv-macro.py` checks assertion arguments and selected declarative macro templates.
+- `python3 scripts/check-msrv-indirect.py` checks local function items in const calls and runtime exclusions.
+
+Nested expansions, function pointers and inherited stability remain incomplete.
+
+The replay records one additional unanswered query in `ui/manual_is_multiple_of.rs`.
+Allowing only `incompatible_msrv` on the unresolved `proc_macros::external!` invocation removes that gap in an isolated replay. Whippy never runs the procedural macro.
+
 ### Standard library stability
 
 PRs #1599, #1600 and #1602 add 15 indexed matches.

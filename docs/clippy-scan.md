@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,096 | 0 | 395 | 0 | 0 |
+| 10,100 | 0 | 391 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -84,7 +84,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unanswered` | 252 |
+| `unanswered` | 253 |
 | `unchecked_expectation` | 159 |
 | `unexpanded` | 72 |
 | `untracked` | 40 |
@@ -290,7 +290,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::implied_bounds_in_impls` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::impossible_comparisons` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::imprecise_flops` | yes | 34 | 0 | 0 | 0 | 0 |
-| `clippy::incompatible_msrv` | yes | 15 | 0 | 4 | 0 | 0 |
+| `clippy::incompatible_msrv` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::inconsistent_digit_grouping` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::inconsistent_struct_constructor` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::index_refutable_slice` | yes | 10 | 0 | 0 | 0 | 0 |
