@@ -91,3 +91,28 @@ within one session and applies source policy on each scan.
 
 After building Whippy and the two synthetic libraries, run
 `python3 scripts/check-native-lints.py`. The full gate builds these fixtures.
+
+## Borrowed syntax queries
+
+For file rules that need the parsed tree, set required bits 1 and 2 (value 6)
+in both the descriptor and contract. Include `source,syntax` in the inputs.
+Use `export_syntax_lints!` and `export_contract!` as in
+`tools/lint-conformance/syntax`. The loader checks the additional Stabby
+entry `whippy_scan_syntax_v1` before invoking the library.
+
+Start at `SyntaxAccess.root`. Call `query` on the callback thread and follow
+`first_child` and `next_sibling` in source order, including trivia. An index of
+`u32::MAX` ends a chain. Read `kind_name()` and use `text(request.source.as_str())`
+for the half-open UTF-8 byte range. Numeric parser discriminants and tree
+pointers never cross the boundary.
+
+Handles expire at callback return. Foreign or invalid handles invalidate
+the result. Propagate unknown kinds as unsupported. Each invocation permits
+128 distinct queries, including tokens. Repeated reads of the same handle
+are free. Exceeding the limit reports a gap and skips caching the result.
+This limit suits small fixtures and targeted visits. A full walk of a large
+file will exceed it.
+
+Run `python3 scripts/check-native-syntax.py` after building the release CLI
+and the debug `whippy-fixture-syntax` library. Set `WHIPPY_PLUGIN_METRICS` to
+a JSONL path to observe callbacks and host parses per scan.

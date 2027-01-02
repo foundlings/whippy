@@ -100,7 +100,10 @@ fn scan(request: Request<'_>, access: SyntaxAccess) -> Result<Vec<Finding>, Stat
         return Err(Status::Invalid);
     }
     if request.source.as_str().contains("// probe foreign handle") {
-        let foreign = NodeHandle { request: access.root.request.wrapping_add(1), ..access.root };
+        let foreign = NodeHandle {
+            request: access.root.request.wrapping_add(1),
+            ..access.root
+        };
         if (access.query)(foreign).status != Status::Invalid {
             return Err(Status::Unsupported);
         }

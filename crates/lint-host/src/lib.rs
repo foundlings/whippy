@@ -422,7 +422,8 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             if syntax != (contract.required & SYNTAX != 0)
                 || syntax != inputs.iter().any(|input| input == "syntax")
                 || (syntax
-                    && (contract.required & 2 == 0 || contract.scope != Scope::File
+                    && (contract.required & 2 == 0
+                        || contract.scope != Scope::File
                         || !inputs.iter().any(|input| input == "source")))
             {
                 return Err(Error::InconsistentContract);

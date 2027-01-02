@@ -307,6 +307,7 @@ nice -n 15 python3 scripts/check-macro-map-fallback.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-empty-const.py
+nice -n 15 python3 scripts/check-const-empty.py
 nice -n 15 python3 scripts/check-empty-enums.py
 nice -n 15 python3 scripts/check-closure-err.py
 nice -n 15 python3 scripts/check-result-aliases.py

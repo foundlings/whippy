@@ -88,8 +88,8 @@ extern "C" fn query(handle: NodeHandle) -> SyntaxRow {
         let mut slot = slot.try_borrow_mut().map_err(|_cause| Status::Busy)?;
         let cursor = slot.as_mut().ok_or(Status::Expired)?;
         let result = cursor.get(handle);
-        if let Err(status @ (Status::Limit | Status::Unsupported)) = result {
-            cursor.failure = Some(status);
+        if let Err(status) = result {
+            cursor.failure.get_or_insert(status);
         }
         result
     });

@@ -82,14 +82,10 @@ impl Site {
             (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, Some(ast::Expr::CallExpr(_))) if !in_impl && parameter.is_none() => {
-                if constructors.is_none() {
-                    return None;
-                }
+                constructors?;
             },
             (Some(ast::Stmt::LetStmt(_)), Some(ast::Expr::RecordExpr(_))) if in_impl => {
-                if constructors.is_none() {
-                    return None;
-                }
+                constructors?;
             },
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
@@ -197,19 +193,31 @@ impl Site {
             replacement,
             written: crate::written_msrv::inherited(node)?,
             minimum,
-            question: update.map(|range| crate::ask(range, Want::Type)).or(constructors),
+            question: update
+                .map(|range| crate::ask(range, Want::Type))
+                .or(constructors),
         })
     }
 
     #[must_use]
-    pub fn questions(&self) -> Option<Ask> { self.question }
+    pub fn questions(&self) -> Option<Ask> {
+        self.question
+    }
 
     #[must_use]
     pub fn supported_update(&self, facts: Option<&whippy_evidence::Facts>) -> bool {
-        self.question.is_none_or(|q| facts.is_some_and(|facts| match q.want {
-            Want::Type => matches!(facts.type_of(q.span), Some(whippy_evidence::Type::Integer(_))),
-            want => facts.holds(q.span, want),
-        }))
+        self.question.is_none_or(|q| {
+            facts.is_some_and(|facts| {
+                if q.want == Want::Type {
+                    matches!(
+                        facts.type_of(q.span),
+                        Some(whippy_evidence::Type::Integer(_))
+                    )
+                } else {
+                    facts.holds(q.span, q.want)
+                }
+            })
+        })
     }
 
     #[must_use]
@@ -284,27 +292,43 @@ fn integer_mut_update(function: &ast::Fn) -> bool {
 }
 
 fn binding_name(pattern: ast::Pat) -> Option<ast::Name> {
-    let ast::Pat::IdentPat(binding) = pattern else { return None };
-    if binding.ref_token().is_some() || binding.mut_token().is_some() || binding.at_token().is_some() {
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return None;
+    };
+    if binding.ref_token().is_some()
+        || binding.mut_token().is_some()
+        || binding.at_token().is_some()
+    {
         return None;
     }
     binding.name()
 }
 
 fn empty_call(expr: ast::Expr, item: StandardItem) -> Option<Ask> {
-    let ast::Expr::CallExpr(call) = expr else { return None };
-    let ast::Expr::PathExpr(path) = call.expr()? else { return None };
-    let path = path.path()?;
-    let owner = match item {
-        StandardItem::StringNew => "String",
-        StandardItem::VecNew => "Vec",
-        _ => return None,
+    let ast::Expr::CallExpr(call) = expr else {
+        return None;
     };
-    if call.arg_list()?.args().next().is_some() || path.segment()?.name_ref()?.text() != "new"
-        || path.qualifier()?.segment()?.name_ref()?.text() != owner {
+    let ast::Expr::PathExpr(path) = call.expr()? else {
+        return None;
+    };
+    let path = path.path()?;
+    let owner = if item == StandardItem::StringNew {
+        "String"
+    } else if item == StandardItem::VecNew {
+        "Vec"
+    } else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some()
+        || path.segment()?.name_ref()?.text() != "new"
+        || path.qualifier()?.segment()?.name_ref()?.text() != owner
+    {
         return None;
     }
-    Some(crate::ask(call.syntax().text_range(), Want::StandardItem(item)))
+    Some(crate::ask(
+        call.syntax().text_range(),
+        Want::StandardItem(item),
+    ))
 }
 
 fn empty_constructor(function: &ast::Fn, in_impl: bool) -> Option<Ask> {
@@ -315,33 +339,50 @@ fn empty_constructor(function: &ast::Fn, in_impl: bool) -> Option<Ask> {
     if !in_impl {
         return empty_call(tail, StandardItem::StringNew);
     }
-    let ast::Expr::RecordExpr(record) = tail else { return None };
+    let ast::Expr::RecordExpr(record) = tail else {
+        return None;
+    };
     let implementation = ast::Impl::cast(function.syntax().parent()?.parent()?)?;
     let fields = record.record_expr_field_list()?;
-    if implementation.trait_().is_some() || implementation.where_clause().is_some()
-        || params.self_param().is_some() || fields.dotdot_token().is_some()
+    if implementation.trait_().is_some()
+        || implementation.where_clause().is_some()
+        || params.self_param().is_some()
+        || fields.dotdot_token().is_some()
         || function.ret_type()?.ty()?.syntax().text() != "Self"
-        || record.path()?.syntax().text() != "Self" {
+        || record.path()?.syntax().text() != "Self"
+    {
         return None;
     }
     let mut fields = fields.fields();
     let first = fields.next()?;
     let Some(statement) = statements.next() else {
-        if params.params().next().is_some() || fields.next().is_some() { return None; }
+        if params.params().next().is_some() || fields.next().is_some() {
+            return None;
+        }
         return empty_call(first.expr()?, StandardItem::VecNew);
     };
-    let ast::Stmt::LetStmt(local) = statement else { return None };
+    let ast::Stmt::LetStmt(local) = statement else {
+        return None;
+    };
     let second = fields.next()?;
-    if local.let_else().is_some() || statements.next().is_some() || fields.next().is_some()
-        || first.colon_token().is_some() || second.colon_token().is_some() {
+    if local.let_else().is_some()
+        || statements.next().is_some()
+        || fields.next().is_some()
+        || first.colon_token().is_some()
+        || second.colon_token().is_some()
+    {
         return None;
     }
     let parameter = binding_name(params.params().next()?.pat()?)?;
     let bound = binding_name(local.pat()?)?;
     let a = first.syntax().text();
     let b = second.syntax().text();
-    if parameter.text() == bound.text() || !((a == parameter.text() && b == bound.text())
-        || (b == parameter.text() && a == bound.text())) { return None; }
+    if parameter.text() == bound.text()
+        || !((a == parameter.text() && b == bound.text())
+            || (b == parameter.text() && a == bound.text()))
+    {
+        return None;
+    }
     empty_call(local.initializer()?, StandardItem::VecNew)
 }
 

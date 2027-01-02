@@ -1,5 +1,10 @@
 # Plan
 
+## Syntax visitors and constructor eligibility
+
+- [x] #1621, Qew `047anyjmx`. Share the cached parse through bounded, callback-scoped syntax queries. Check two independent visitors and fail closed on invalid requests.
+- [x] #1637, Qew `047aq1s9g`. Resolve empty String and Vec constructors and recover three indexed sites. Keep general const evaluation open.
+
 ## Local imports, constant functions and plugin contracts
 
 - [x] #1629, PR #1632, Qew `047ao3803`. Check resolved function-local glob leaves and their replacements.
@@ -7,7 +12,7 @@
 - [x] #1620, PR #1634, Qew `047anyjc4`. Negotiate per-rule contracts and retain legacy admission.
 - [x] #1630, PR #1635, Qew `047aoqo4n`. Validate empty native output buffers before slice construction.
 - [x] #1631, Qew `047ap252k`. Check early diverging statements in fallback blocks.
-- [ ] #1619 and #1621 through #1627. Track auxiliary inputs, syntax, inventories, wider scopes, joins, reports, policy and semantic queries separately.
+- [ ] #1619 and #1622 through #1627. Track auxiliary inputs, inventories, wider scopes, joins, reports, policy and semantic queries separately.
 
 ## Annotations, collections and equality
 

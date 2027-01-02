@@ -2,6 +2,7 @@
 use super::Status;
 
 /// Opaque identity for a node in one host-owned syntax tree.
+/// A child or sibling index of `u32::MAX` marks an absent link. Never query it.
 #[stabby::stabby]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NodeHandle {
@@ -411,10 +412,6 @@ const NAMES: &[&str] = &[
 ];
 
 #[cfg(test)]
-#[allow(
-    clippy::indexing_slicing,
-    reason = "Fixture names fit and one byte is deliberately damaged"
-)]
 mod controls {
     #![allow(
         clippy::unwrap_used,

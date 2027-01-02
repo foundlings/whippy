@@ -2,14 +2,29 @@
 
 ## Current checkpoint
 
-### Diverging statements
+### Shared syntax and empty constructors
+
+`python3 scripts/scan_ui.py --check` records 10,119 matches and 372 misses.
+The full replay added only could_be_const.rs lines 38, 175 and 187 with
+zero extras, wrong levels or failed inputs. Run `python3 scripts/check-const-empty.py`
+for the 1.46 threshold, resolved constructors, shadowing and edits (#1637).
+
+For #1621, build the debug whippy-fixture-syntax library and run
+`python3 scripts/check-native-syntax.py`. The two visitors share the cached
+tree. Repeats require no callbacks or parses. Invalid handles and requests
+beyond 128 distinct nodes or tokens fail the rule. See docs/lint-abi.md.
+Continue with the source inventory and remaining indexed differences.
+The default gate checks formatting and saved inventories. Broader Clippy
+checks still fail in the resolved rules crate.
+
+### Previous checkpoint · Diverging statements
 
 `python3 scripts/scan_ui.py --check` records 10,116 matches and 375 misses with zero extras, wrong levels or failed inputs.
 The full replay recovered four sites in manual_let_else_unfixable.rs and retained all 10,112 previous matches.
 `python3 scripts/check-early-never.py` checks calls, loop exits, suppression and a later shadow macro.
 It matches five diagnostics. Clippy has five suggestion groups and Whippy has none.
 Run `python3 scripts/check-nested-divergence.py` for prior controls.
-Continue with #1621 and the remaining indexed differences.
+
 
 ### Local globs, mutable updates and native contracts
 

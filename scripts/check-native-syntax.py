@@ -42,6 +42,7 @@ def main():
         original = "#![warn(clippy::dbg_macro)]\n" + SOURCE.replace("let raw", "dbg!(42); let raw")
         changed = original.replace("1 + 2", "123")
         malformed = "mod broken { fn f( {"
+        foreign = "// probe foreign handle\nfn f() {}"
         enormous = "fn f() {\n" + "let _ = 1;\n" * 80 + "}"
         with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, env=env) as child:
@@ -50,27 +51,46 @@ def main():
                     (original, 1, 2), (original, 0, 0), (changed, 1, 2),
                     (changed, 0, 0), (original, 1, 0),
                     (malformed, 1, 0), (malformed, 1, 0),
-                    (enormous, 1, 2), (enormous, 0, 2), (original, 1, 0),
+                    (enormous, 1, 1), (enormous, 0, 1),
+                    (foreign, 1, 1), (foreign, 0, 1), (original, 1, 0),
                 ]:
                     source.write_text(text)
                     child.stdin.write(b"scan\n")
                     child.stdin.flush()
                     report = json.loads(response(child.stdout, 180))
                     latest = json.loads(metrics.read_text().splitlines()[-1])
-                    assert latest == {"syntax_parses": parses, "callbacks": callbacks}, latest
+                    assert latest == {"syntax_parses": parses, "callbacks": callbacks}, (text[:30], latest, parses, callbacks)
                     fresh = subprocess.run(args, capture_output=True, timeout=180,
                                            env=dict(os.environ, WHIPPY_CACHE_DIR=""))
                     assert report == json.loads(fresh.stdout), report
-                    if text in (malformed, enormous):
-                        assert report["outcome"] in ("failed", "incomplete"), report
+                    if text == malformed:
+                        assert report["outcome"] == "findings"
+                        assert {row["code"] for row in report["diagnostics"]} == {"parse"}
+                        continue
+                    if text in (enormous, foreign):
+                        assert report["outcome"] == "incomplete", report["outcome"]
+                        status = "Limit" if text == enormous else "Invalid"
+                        gap, = [g for g in report["configuration_gaps"] if g["kind"] == "native_lint"]
+                        assert Path(gap["path"]) == source and gap["message"].endswith(status), gap
+                        assert [row["code"] for row in report["diagnostics"]] == ["dead_code"]
                         continue
                     rows = report["diagnostics"]
                     assert any(d["code"] == "clippy::dbg_macro" for d in rows), rows
                     selected = [d for d in rows if d["code"] in (ITEM, BINARY_EXPR)]
-                    expected = [(ITEM, 5, 5)]
+                    line = text.splitlines()[4]
+                    # The parser attaches the preceding comment to the function.
+                    expected = [(ITEM, 4, 5, 5, len(line) + 1)]
                     if text == original:
-                        expected.append((BINARY_EXPR, 5, text.splitlines()[4].index("1 + 2") + 1))
-                    assert [(d["code"], d["line"], d["column"]) for d in selected] == expected, selected
+                        start = line.index("1 + 2") + 1
+                        expected.insert(0, (BINARY_EXPR, 5, start, 5, start + 5))
+                    actual = []
+                    for row in selected:
+                        span, = row["primary_spans"]
+                        assert row["severity"] == "warning" and span["path"] == "main.rs"
+                        assert (row["line"], row["column"]) == (span["line"], span["column"])
+                        actual.append((row["code"], span["line"], span["column"],
+                                       span["end_line"], span["end_column"]))
+                    assert actual == expected, (actual, expected)
             finally:
                 child.stdin.close()
                 child.wait(timeout=180)
