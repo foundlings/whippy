@@ -84,6 +84,7 @@ fi
 nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/check-parameters.py
 nice -n 15 python3 scripts/check-unused-local.py
+nice -n 15 python3 scripts/check-call-local.py
 nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-decision-guards.py
