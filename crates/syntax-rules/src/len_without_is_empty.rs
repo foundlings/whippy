@@ -58,6 +58,7 @@ fn shape(
 pub struct LengthMethod {
     pub candidate: Candidate,
     pub declaration: TextRange,
+    pub name: String,
 }
 
 #[must_use]
@@ -71,15 +72,23 @@ pub fn check(
         return None;
     }
     let node = implementation.syntax();
-    let declaration = types.declaration(node, name)?;
+    let declaration = if let Some(target) = types.alias_target(node, name) {
+        types.declaration(node, target)?
+    } else {
+        types.declaration(node, name)?
+    };
     if !declaration.exported {
         return None;
     }
     let receiver = only_receiver(function)?;
     let length = shape(&output(function)?, node, types, builtin_integer)?;
-    let emptiness = types
-        .implementations(node, name)
+    let implementation_names = types.alias_target(node, name).map_or_else(
+        || vec![name.to_owned()],
+        |target| vec![name.to_owned(), target.to_owned()],
+    );
+    let emptiness = implementation_names
         .iter()
+        .flat_map(|implementation_name| types.implementations(node, implementation_name))
         .filter(|implementation| implementation.trait_().is_none())
         .filter_map(ast::Impl::assoc_item_list)
         .flat_map(|items| methods(&items))
@@ -120,6 +129,7 @@ pub fn check(
             message,
         },
         declaration: declaration.range,
+        name: name.to_owned(),
     })
 }
 
@@ -133,8 +143,8 @@ fn methods(items: &ast::AssocItemList) -> impl Iterator<Item = ast::Fn> + use<> 
 }
 
 #[must_use]
-pub fn check_trait(trait_item: &ast::Trait) -> Option<Candidate> {
-    if !exportable(trait_item) || trait_item.type_bound_list().is_some() {
+pub fn check_trait(trait_item: &ast::Trait, types: &WrittenTypes) -> Option<Candidate> {
+    if !exportable(trait_item) {
         return None;
     }
     let list = trait_item.assoc_item_list()?;
@@ -153,11 +163,70 @@ pub fn check_trait(trait_item: &ast::Trait) -> Option<Candidate> {
             }
         }
     }
-    length.then_some(Candidate {
+    if !length || inherited_is_empty(trait_item, types, &mut Vec::new()) {
+        return None;
+    }
+    Some(Candidate {
         lint: &LINT,
         range: item_span(trait_item.syntax())?,
         message: "trait has a `len` method but no `is_empty` method",
     })
+}
+
+fn inherited_is_empty(
+    trait_item: &ast::Trait,
+    types: &WrittenTypes,
+    visited: &mut Vec<String>,
+) -> bool {
+    let Some(name) = trait_item.name().map(|name| name.text().to_string()) else {
+        return false;
+    };
+    if visited.iter().any(|visited_name| visited_name == &name) {
+        return false;
+    }
+    visited.push(name);
+    let has_method = |item: &ast::Trait| {
+        item.assoc_item_list().is_some_and(|list| {
+            methods(&list).any(|function| {
+                function.name().is_some_and(|found| found.text() == "is_empty")
+                    && function.param_list().is_some_and(|parameters| {
+                        parameters.self_param().is_some() && parameters.params().next().is_none()
+                    })
+            })
+        })
+    };
+    let bounds = trait_item
+        .type_bound_list()
+        .into_iter()
+        .flat_map(|list| list.bounds());
+    for bound in bounds {
+        let Some(ty) = bound.ty() else {
+            continue;
+        };
+        let ast::Type::PathType(path_type) = ty else {
+            continue;
+        };
+        let Some(path) = path_type.path() else {
+            continue;
+        };
+        let Some(super_name) = path.segment().and_then(|segment| segment.name_ref()) else {
+            continue;
+        };
+        if path.qualifier().is_some()
+            || path
+                .syntax()
+                .descendants()
+                .any(|node| ast::GenericArgList::can_cast(node.kind()))
+        {
+            continue;
+        }
+        if let Some(super_trait) = types.trait_item(trait_item.syntax(), super_name.text())
+            && (has_method(&super_trait) || inherited_is_empty(&super_trait, types, visited))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]

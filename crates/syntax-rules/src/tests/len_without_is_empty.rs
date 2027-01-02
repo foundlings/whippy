@@ -51,3 +51,54 @@ fn checks_written_syntax() {
         .count();
     assert_eq!(findings, 3);
 }
+
+#[test]
+fn checks_aliases_and_local_supertraits() {
+    let source = r#"
+        pub trait Empty { fn is_empty(&self) -> bool; }
+        pub trait HasEmpty: Empty { fn len(&self) -> usize; }
+        pub trait Missing: Sized { fn len(&mut self) -> usize; }
+        pub struct Bag;
+        pub type BagAlias = Bag;
+        impl BagAlias { pub fn len(&self) -> usize { 0 } }
+        pub struct Clear;
+        pub type ClearAlias = Clear;
+        impl Clear { pub fn is_empty(&self) -> bool { true } }
+        impl ClearAlias { pub fn len(&self) -> usize { 0 } }
+    "#;
+    let file = SourceFile::parse(source, Edition::Edition2024);
+    assert!(file.errors().is_empty());
+    let tree = file.tree();
+    let mut types = crate::method_types::WrittenTypes::default();
+    for node in tree.syntax().descendants() {
+        types.observe(&node);
+    }
+    let traits = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Trait::cast)
+        .filter_map(|item| super::check_trait(&item, &types))
+        .count();
+    assert_eq!(traits, 1);
+    let findings = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Impl::cast)
+        .filter_map(|implementation| {
+            let name = crate::method_signature::bare_name(&implementation.self_ty()?)?;
+            let function = implementation
+                .assoc_item_list()?
+                .assoc_items()
+                .find_map(|item| match item {
+                    ast::AssocItem::Fn(function)
+                        if function.name().is_some_and(|name| name.text() == "len") =>
+                    {
+                        Some(function)
+                    },
+                    _ => None,
+                })?;
+            super::check(&function, &implementation, &name, &types)
+        })
+        .count();
+    assert_eq!(findings, 1);
+}
