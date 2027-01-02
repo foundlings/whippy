@@ -69,13 +69,15 @@ def revisions(folder, manifest):
     with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           env=dict(env, WHIPPY_PLUGIN_METRICS=str(metrics))) as child:
         try:
-            for width, parses in [(8, 2), (8, 0), (16, 1), (8, 1)]:
+            for width, parses, plans, scans in [(8, 2, 4, 4), (8, 0, 0, 0), (16, 1, 2, 4), (8, 1, 0, 0)]:
                 provider.write_text(f"pub fn get() -> Option<u{width}> {{ Some(1) }}\n")
                 child.stdin.write(b"scan\n")
                 child.stdin.flush()
                 report = json.loads(response(child.stdout, 180))
                 counts = json.loads(metrics.read_text().splitlines()[-1])
                 assert counts["syntax_parses"] == parses, (width, counts)
+                assert counts.get("planning_callbacks") == plans, (width, counts, plans)
+                assert counts["callbacks"] == scans, (width, counts, scans)
                 assert any(d["code"] == "clippy::unwrap_used" for d in report["diagnostics"])
                 reference = clean(args)
                 assert report == reference, [k for k in report if report[k] != reference.get(k)]

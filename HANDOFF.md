@@ -2,6 +2,16 @@
 
 ## Current checkpoint
 
+### Native planning cache
+
+#1582, Qew `047aewney`. The release run of
+`python3 scripts/check-native-semantic.py` recorded 4, 0, 2, 0 planning
+callbacks and 4, 0, 4, 0 scan callbacks on initial load, repeat, dependency
+signature edit and reversal. Each mode kept 16 worker questions.
+`python3 scripts/check-native-branches.py` switches a disposable Git project
+between two branches, including a file rename. Restart the host after
+changing trusted plugin selections or options.
+
 ### Projected Item bounds
 
 #1718, Qew `047b7wecs`. Run `python3 scripts/check-projected-item.py` to
@@ -27,7 +37,7 @@ type and method definition through the existing worker. Run
 and worker and debug fixture. Compare clean and served reports with a
 built-in rule, dependency edits and reversals. Cancellation, missing
 answers and unsupported macros must report gaps on every attempt.
-Planning still runs per scan. Only the findings are memoized by answer.
+The session now reuses successful syntax plans separately from findings.
 
 ### Private glob imports through reexports
 
@@ -342,7 +352,7 @@ PR #1615 adds the [v1 contract](docs/lint-abi.md).
 `python3 scripts/check-lint-abi.py` checks unchanged synthetic libraries against two host versions.
 PRs #1616, #1617 and #1618 add trusted file rules to CLI and served scans.
 `python3 scripts/check-native-lints.py` checks selection, PID, suppression, fixes, rejected inputs and warm reuse.
-#1582 remains open for semantic and wider dependency coverage and forced eviction.
+See #1582 for semantic reuse, invalidation and forced eviction controls.
 Keep private adoption details and evidence in their own ledger.
 
 ### Floating-point constants
