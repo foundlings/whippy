@@ -42,6 +42,9 @@ pub struct Site {
     decimal_signs: Result<(Signs, Signs), std::num::ParseFloatError>,
 }
 
+#[path = "tests/modulo_arithmetic.rs"]
+mod tests;
+
 impl Site {
     pub(crate) fn lower(binary: &ast::BinExpr, lhs: &Expr, rhs: &Expr) -> Self {
         let left_range = lhs.syntax().text_range();
@@ -78,6 +81,10 @@ impl Site {
             return None;
         }
         if let whippy_evidence::Type::Float(width) = left {
+            if matches!(width.as_str(), "f16" | "f128") {
+                // Do not infer signs by rounding literals through f32 or f64.
+                return self.candidate(Signs::Runtime);
+            }
             // The literal checker reports invalid spellings. Do not infer a runtime sign for them.
             let Ok(&(single, double)) = self.decimal_signs.as_ref() else {
                 return None;
