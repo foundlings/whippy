@@ -1,5 +1,8 @@
 //! Classify the outer expression of a discarded statement once per scan.
-use std::{cell::OnceCell, collections::HashSet};
+use std::{
+    cell::OnceCell,
+    collections::{HashSet, HashMap},
+};
 
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
@@ -13,7 +16,12 @@ pub enum Discard {
 }
 
 #[derive(Default)]
-pub struct Constructors(OnceCell<HashSet<String>>);
+pub struct Constructors(OnceCell<HashMap<String, Constructor>>);
+
+enum Constructor {
+    Aggregate,
+    Union,
+}
 
 impl Constructors {
     fn contains(&self, path: &ast::Path) -> bool {
@@ -27,28 +35,29 @@ impl Constructors {
             return false;
         };
         let names = self.0.get_or_init(|| local_constructors(&root));
-        names.contains(&path.syntax().text().to_string())
-            && !path.syntax().ancestors().any(|node| {
-                ast::Module::can_cast(node.kind())
-                    || (ast::StmtList::can_cast(node.kind())
-                        && node.children().any(|child| {
-                            if ast::Use::can_cast(child.kind()) {
-                                return true;
-                            }
-                            ast::Adt::cast(child.clone())
-                                .and_then(|item| item.name())
-                                .or_else(|| {
-                                    ast::TypeAlias::cast(child).and_then(|item| item.name())
-                                })
-                                .is_some_and(|local| local.text() == name.text())
-                        }))
-            })
+        let Some(kind) = names.get(&path.syntax().text().to_string()) else {
+            return false;
+        };
+        !path.syntax().ancestors().any(|node| {
+            ast::Module::can_cast(node.kind())
+                || (matches!(kind, Constructor::Union)
+                    && ast::StmtList::can_cast(node.kind())
+                    && node.children().any(|child| {
+                        if ast::Use::can_cast(child.kind()) {
+                            return true;
+                        }
+                        ast::Adt::cast(child.clone())
+                            .and_then(|item| item.name())
+                            .or_else(|| ast::TypeAlias::cast(child).and_then(|item| item.name()))
+                            .is_some_and(|local| local.text() == name.text())
+                    }))
+        })
     }
 }
 
 // Limit the syntax-only proof to constructors with simple fields. A local Drop
 // implementation rules out the enclosing type, including each enum variant.
-fn local_constructors(root: &SyntaxNode) -> HashSet<String> {
+fn local_constructors(root: &SyntaxNode) -> HashMap<String, Constructor> {
     let mut dropped = HashSet::new();
     for item in root.children().filter_map(ast::Impl::cast) {
         if let Some(ast::Type::PathType(trait_path)) = item.trait_()
@@ -66,21 +75,21 @@ fn local_constructors(root: &SyntaxNode) -> HashSet<String> {
             dropped.insert(name.text().to_owned());
         }
     }
-    let mut names = HashSet::new();
+    let mut names = HashMap::new();
     for item in root.children() {
         if let Some(def) = ast::Struct::cast(item.clone())
             && let Some(name) = def.name()
             && !dropped.contains(name.text())
             && def.field_list().as_ref().is_some_and(simple_fields)
         {
-            names.insert(name.text().to_owned());
+            names.insert(name.text().to_owned(), Constructor::Aggregate);
         } else if let Some(def) = ast::Union::cast(item.clone())
             && let Some(name) = def.name()
             && !dropped.contains(name.text())
             && let Some(fields) = def.record_field_list()
             && simple_fields(&ast::FieldList::RecordFieldList(fields))
         {
-            names.insert(name.text().to_owned());
+            names.insert(name.text().to_owned(), Constructor::Union);
         } else if let Some(def) = ast::Enum::cast(item)
             && let Some(name) = def.name()
             && !dropped.contains(name.text())
@@ -90,7 +99,10 @@ fn local_constructors(root: &SyntaxNode) -> HashSet<String> {
                 if let Some(variant_name) = variant.name()
                     && variant.field_list().as_ref().is_some_and(simple_fields)
                 {
-                    names.insert(format!("{}::{}", name.text(), variant_name.text()));
+                    names.insert(
+                        format!("{}::{}", name.text(), variant_name.text()),
+                        Constructor::Aggregate,
+                    );
                 }
             }
         }
