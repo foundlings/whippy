@@ -39,6 +39,18 @@ pub(crate) fn of(
         .value;
     let mut seen = false;
     for nested in root.descendants().filter_map(ast::MacroCall::cast) {
+        // An argument forwarded into another token tree is invisible to this
+        // expansion's expression walk. It may require the original collection.
+        if nested.token_tree().is_some_and(|tree| {
+            tree.syntax()
+                .descendants_with_tokens()
+                .filter_map(|part| part.into_token())
+                .any(|token| {
+                    token.kind() == ra_ap_syntax::SyntaxKind::IDENT && token.text() == expected
+                })
+        }) {
+            return Ok(Answer::Holds(false));
+        }
         let Some(mapped) = sema.original_range_opt(nested.syntax()) else {
             continue;
         };
