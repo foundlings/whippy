@@ -48,6 +48,26 @@ fn rejects_macros_and_unsupported_generic_bounds() {
 }
 
 #[test]
+fn suggests_const_for_shared_borrowed_array_identity_methods_only() {
+    let found = sites(
+        "struct Reader; impl Reader { fn borrow<'a, T, const N: usize>(&self, data: &'a [T; N]) -> &'a [T; N] { data } pub fn bytes<'a, const N: usize>(&self, data: &'a [u8; N]) -> &'a [u8; N] { data } fn noisy<'a, T, const N: usize>(&self, data: &'a [T; N]) -> &'a [T; N] { println!(\"read\"); data } fn changed<'a, T, const N: usize>(&self, data: &'a [T; N]) -> &'a [T; N] { &data[0..] } fn mutable<'a, T, const N: usize>(&mut self, data: &'a [T; N]) -> &'a [T; N] { data } } trait Read { fn get<'a, const N: usize>(&self, data: &'a [u8; N]) -> &'a [u8; N]; } impl Read for Reader { fn get<'a, const N: usize>(&self, data: &'a [u8; N]) -> &'a [u8; N] { data } }",
+    );
+    assert_eq!(found.len(), 2);
+    assert_eq!(
+        found
+            .iter()
+            .map(|site| site.edit(None, Some((1, 51))).map(|edit| edit.replacement))
+            .collect::<Vec<_>>(),
+        vec![Some("const ".to_owned()), Some(" const".to_owned())]
+    );
+    assert!(
+        found
+            .iter()
+            .all(|site| site.edit(None, Some((1, 50))).is_none())
+    );
+}
+
+#[test]
 fn respects_configuration_and_manifest_before_emitting_const() {
     let found = sites("unsafe fn raw() -> u32 { 8 }");
     assert_eq!(found.len(), 1);

@@ -26,7 +26,10 @@ impl Site {
         let in_impl = node
             .ancestors()
             .any(|item| ast::Impl::can_cast(item.kind()));
-        let minimum = if in_impl {
+        let array_identity = in_impl && borrowed_array_identity_method(&function).is_some();
+        let minimum = if array_identity {
+            (1, 51)
+        } else if in_impl {
             crate::const_record::minimum(&function)?
         } else {
             function
@@ -41,7 +44,7 @@ impl Site {
             || has_excluded_ancestor(node)
             || has_test_attribute(&function)
             || has_procedural_macro_attribute(&function)
-            || !simple_generics(&function)
+            || (!simple_generics(&function) && !array_identity)
         {
             return None;
         }
@@ -62,11 +65,13 @@ impl Site {
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
+
         if function.abi().is_some() && (statements.statements().next().is_some() || tail.is_some())
         {
             return None;
         }
         match (statements.statements().next(), tail) {
+            (None, Some(ast::Expr::PathExpr(_))) if array_identity => {},
             (None, Some(ast::Expr::RecordExpr(_))) if in_impl => {},
             (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
@@ -193,6 +198,62 @@ fn simple_generics(function: &ast::Fn) -> bool {
         ast::GenericParam::LifetimeParam(_) => true,
         ast::GenericParam::ConstParam(_) => false,
     }) && function.where_clause().is_none()
+}
+
+fn borrowed_array_identity_method(function: &ast::Fn) -> Option<()> {
+    let implementation = ast::Impl::cast(function.syntax().parent()?.parent()?)?;
+    let inputs = function.param_list()?;
+    let receiver = inputs.self_param()?;
+    if implementation.trait_().is_some()
+        || implementation.where_clause().is_some()
+        || function.abi().is_some()
+        || function.unsafe_token().is_some()
+        || function.where_clause().is_some()
+        || receiver.amp_token().is_none()
+        || receiver.mut_token().is_some()
+        || receiver.ty().is_some()
+    {
+        return None;
+    }
+    let argument = inputs.params().next()?;
+    let ast::Type::RefType(reference) = argument.ty()? else {
+        return None;
+    };
+    let ast::Type::ArrayType(array) = reference.ty()? else {
+        return None;
+    };
+    let ast::Pat::IdentPat(binding) = argument.pat()? else {
+        return None;
+    };
+    let body = function.body()?.stmt_list()?;
+    let ast::Expr::PathExpr(returned) = body.tail_expr()? else {
+        return None;
+    };
+    if body.statements().next().is_some()
+        || reference.mut_token().is_some()
+        || returned.path()?.as_single_name_ref()?.text() != binding.name()?.text()
+        || function.ret_type()?.ty()?.syntax().text().to_string()
+            != reference.syntax().text().to_string()
+    {
+        return None;
+    }
+    let mut length = None;
+    for param in function.generic_param_list()?.generic_params() {
+        match param {
+            ast::GenericParam::LifetimeParam(_) => {},
+            ast::GenericParam::TypeParam(ty)
+                if ty.type_bound_list().is_none() && ty.default_type().is_none() => {},
+            ast::GenericParam::ConstParam(value)
+                if length.is_none()
+                    && value.default_val().is_none()
+                    && value.ty()?.syntax().text() == "usize" =>
+            {
+                length = Some(value.name()?)
+            },
+            _ => return None,
+        }
+    }
+    (array.const_arg()?.syntax().text() == length?.text()).then_some(())
 }
 
 fn has_test_attribute(function: &ast::Fn) -> bool {

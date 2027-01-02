@@ -161,6 +161,8 @@
 - [x] #1535, PR #1537, Qew `047a58w4b`. Inspect inherited and aliased length APIs.
 - [x] #1538, PR #1540, Qew `047a65f5d`. Detect temporary guards in match assignments.
 - [x] #1539, PR #1541, Qew `047a65nas`. Generalize hashers in trait implementations.
+- [x] #1542, PR #1544, Qew `047a6we7x`. Suggest const for borrowed array identities.
+- [x] #1543, PR #1545, Qew `047a6wmg5`. Preserve lazy Option fallbacks.
 
 ## Result branches and floating-point expressions
 

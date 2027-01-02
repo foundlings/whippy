@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Array borrows and lazy fallbacks
+
+PRs #1544 and #1545 add two indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,015 matches, 423 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 796 partial lints, 36 untracked and zero exact.
+
+- `python3 scripts/check-array-borrow.py` compares both const insertions.
+- `python3 scripts/check-lazy-option.py` checks that fallback calls remain lazy.
+
+General const evaluation, complex fallback blocks and generated expressions remain incomplete.
+
 ### Guard assignments and implicit hashers
 
 PRs #1540 and #1541 add eleven indexed matches.
