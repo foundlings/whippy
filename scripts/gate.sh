@@ -387,6 +387,7 @@ nice -n 15 python3 scripts/check-trait-duplication-in-bounds.py
 nice -n 15 python3 scripts/check-multiple-unsafe-ops-per-block.py
 nice -n 15 python3 scripts/check-implicit-return-loop-returns.py
 nice -n 15 python3 scripts/check-assigning-clones.py
+nice -n 15 python3 scripts/check-deref-clone.py
 nice -n 15 python3 scripts/check-clone-move.py
 nice -n 15 python3 scripts/check-async-io-amount.py
 nice -n 15 python3 scripts/check-needless-borrows-for-generic-args-temporary.py
