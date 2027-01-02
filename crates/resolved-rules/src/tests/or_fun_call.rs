@@ -302,9 +302,15 @@ fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str
 fn builds_lazy_map_or_edits_for_literal_string_length_casts() -> Result<(), &'static str> {
     let source = SourceFile::parse(
         r#"
-        fn cases(option: Option<i32>, result: Result<i32, ()>) {
+        struct Custom;
+        impl Custom { fn map_or(self, _: i32, _: impl FnOnce() -> i32) {} }
+        fn cases(option: Option<i32>, result: Result<i32, ()>, custom: Custom, name: &str) {
             option.map_or("asd".to_string().len() as i32, |_| 0);
             result.map_or("asd".to_string().len() as i32, |_| 0);
+            option.map_or("asd".to_string().len() as i64, |_| 0);
+            option.map_or(name.to_string().len() as i32, |_| 0);
+            option.map_or("asd".to_string().capacity() as i32, |_| 0);
+            custom.map_or("asd".to_string().len() as i32, || 0);
         }
         "#,
         Edition::Edition2024,
@@ -316,8 +322,8 @@ fn builds_lazy_map_or_edits_for_literal_string_length_casts() -> Result<(), &'st
         .filter_map(ast::MethodCallExpr::cast)
         .filter_map(|call| super::Site::lower(&call))
         .collect::<Vec<_>>();
-    let [option_site, result_site] = calls.as_slice() else {
-        return Err("expected Option and Result cast sites");
+    let [option_site, result_site, custom_site] = calls.as_slice() else {
+        return Err("expected two standard and one custom cast site");
     };
 
     let edit_for = |site: &super::Site, path: &str| {
@@ -351,5 +357,8 @@ fn builds_lazy_map_or_edits_for_literal_string_length_casts() -> Result<(), &'st
         edit_for(result_site, "result::Result").as_deref(),
         Some("map_or_else(|_| \"asd\".to_string().len() as i32, |_| 0)")
     );
+    let missing: Facts = Vec::new();
+    assert!(option_site.cast_edit(&missing).is_none());
+    assert!(edit_for(custom_site, "custom::Custom").is_none());
     Ok(())
 }
