@@ -2347,7 +2347,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_let_else",
         status: Status::Partial {
-            gap: "Direct identity branches and common diverging fallbacks. Complex control flow and pattern resolution are incomplete",
+            gap: "Identity branches including nested divergent conditions and match arms. Placeholder rewrites, arbitrary control flow and pattern resolution remain incomplete",
         },
     },
     Lint {
@@ -3451,7 +3451,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::or_fun_call",
         status: Status::Partial {
-            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums. General constant evaluation, entry APIs, indexing, outer method chains, macros and other nested expressions remain incomplete",
+            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
         },
     },
     Lint {

@@ -16,6 +16,7 @@ pub struct Site {
     pub range: TextRange,
     call: TextRange,
     fallback: TextRange,
+    indexed_base: Option<TextRange>,
     method: Method,
     nested: bool,
 }
@@ -78,9 +79,19 @@ impl Site {
             return None;
         }
         let fallback = crate::extraction::ungroup(fallback)?;
+        let indexed_base = match &fallback {
+            ast::Expr::IndexExpr(index)
+                if matches!(method, Method::UnwrapOr)
+                    && matches!(index.index()?, ast::Expr::RefExpr(_)) =>
+            {
+                Some(index.base()?.syntax().text_range())
+            },
+            _ => None,
+        };
         if (!matches!(fallback, ast::Expr::CallExpr(_))
+            && indexed_base.is_none()
             && !matches!(method, Method::UnwrapOr | Method::MapOr))
-            || !eligible_fallback(&fallback)
+            || (!eligible_fallback(&fallback) && indexed_base.is_none())
             || fallback
                 .syntax()
                 .descendants()
@@ -95,6 +106,7 @@ impl Site {
             ),
             call: call.syntax().text_range(),
             fallback: fallback.syntax().text_range(),
+            indexed_base,
             method,
             nested: !matches!(fallback, ast::Expr::CallExpr(_)),
         })
@@ -104,7 +116,14 @@ impl Site {
     pub fn questions(&self) -> [Ask; 3] {
         [
             ask(self.call, Want::Definition),
-            ask(self.fallback, Want::EagerFallback),
+            ask(
+                self.indexed_base.unwrap_or(self.fallback),
+                if self.indexed_base.is_some() {
+                    Want::Type
+                } else {
+                    Want::EagerFallback
+                },
+            ),
             ask(self.call, Want::StandardDefaultFallback),
         ]
     }
@@ -112,7 +131,11 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let [definition, eager, default] = self.questions();
-        if !facts.holds(eager.span, eager.want)
+        let eligible = match self.indexed_base {
+            Some(_) => crate::container_type::is_map(facts.answer(eager.span, eager.want)),
+            None => facts.holds(eager.span, eager.want),
+        };
+        if !eligible
             || !matches!(
                 facts.answer(default.span, default.want),
                 Some(Answer::Holds(false))
@@ -183,7 +206,10 @@ mod tests;
 pub fn nested_edit(call: &ast::MethodCallExpr) -> Option<String> {
     let mut args = call.arg_list()?.args();
     let first = args.next()?;
-    if !matches!(first, ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_)) {
+    if !matches!(
+        first,
+        ast::Expr::BlockExpr(_) | ast::Expr::BinExpr(_) | ast::Expr::IndexExpr(_)
+    ) {
         return None;
     }
     let lazy = if let ast::Expr::BlockExpr(block) = &first
