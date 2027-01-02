@@ -76,7 +76,7 @@ pub(crate) fn const_callee(
                 return Ok(None);
             };
             function
-        }
+        },
         _ => return Ok(None),
     };
     if !function.module(sema.db).krate(sema.db).is_builtin(sema.db) {
