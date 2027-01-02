@@ -19,7 +19,6 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let standard = collected.as_adt().and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)));
     if !standard.is_some_and(|path| matches!(path.as_str(), "vec::Vec" | "collections::vec_deque::VecDeque" | "collections::linked_list::LinkedList")) { return Ok(Answer::Holds(false)); }
     let Some(block) = statement.syntax().ancestors().find_map(ast::BlockExpr::cast) else { return Ok(Answer::Holds(false)); };
-    let name = binding.name().ok_or(Reason::NoNode)?.text().to_string();
     let paths = block.syntax().descendants().filter_map(ast::PathExpr::cast).filter_map(|path| path.path().map(|written| (path, written))).filter(|(_, written)| matches!(sema.resolve_path(written), Some(PathResolution::Local(found)) if found == local)).collect::<Vec<_>>();
     if paths.len() < 2 { return Ok(Answer::Holds(false)); }
     let mut mutations = 0usize;
@@ -37,10 +36,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             } else { return Ok(Answer::Holds(false)); }
         } else { return Ok(Answer::Holds(false)); }
     }
-    let _ = name;
     let iterator = collect.receiver().ok_or(Reason::NoNode)?;
-    let Some(ast::Expr::PathExpr(path)) = Some(iterator.clone()) else { return Ok(Answer::Holds(false)); };
-    let Some(path) = path.path() else { return Ok(Answer::Holds(false)); };
+    let ast::Expr::PathExpr(path_expression) = iterator else { return Ok(Answer::Holds(false)); };
+    let Some(path) = path_expression.path() else { return Ok(Answer::Holds(false)); };
     let Some(PathResolution::Local(parameter)) = sema.resolve_path(&path) else { return Ok(Answer::Holds(false)); };
     if !parameter.is_param(sema.db) { return Ok(Answer::Holds(false)); }
     let iterator_type = parameter.ty(sema.db);

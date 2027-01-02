@@ -2,7 +2,7 @@
 use crate::SourceEdit;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, NeedlessCollect, Want};
+use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -59,12 +59,23 @@ impl Site {
             next = next.next_sibling()?;
         }
         if operations.is_empty() { return None; }
-        let final_statement = ast::ExprStmt::cast(next.clone())?;
-        let ast::Expr::MethodCallExpr(into_iter) = final_statement.expr()? else { return None; };
-        if !into_iter.name_ref().is_some_and(|name| name.text() == "into_iter") || !receiver_name(&into_iter, &name) { return None; }
+        let final_expression = if let Some(statement) = ast::ExprStmt::cast(next.clone()) {
+            statement.expr()?
+        } else {
+            ast::Expr::cast(next.clone())?
+        };
+        let mut cursor = final_expression;
+        let into_iter = loop {
+            let ast::Expr::MethodCallExpr(call) = cursor else { return None; };
+            if call.name_ref().is_some_and(|name| name.text() == "into_iter") {
+                if !receiver_name(&call, &name) { return None; }
+                break call;
+            }
+            cursor = call.receiver()?;
+        };
         Some(Self {
             range: statement.syntax().text_range(),
-            question: crate::ask(statement.syntax().text_range(), Want::NeedlessCollect(NeedlessCollect::Indirect)),
+            question: crate::ask(statement.syntax().text_range(), Want::CollectPush),
             edits,
             seed,
             operations,
@@ -78,11 +89,11 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts, clippy: bool) -> Option<(Candidate, Vec<SourceEdit>)> {
         if !matches!(facts.answer(self.question.span, self.question.want), Some(Answer::Holds(true))) { return None; }
-        let mut prefix = Vec::new();
+        let mut prefix: Vec<&str> = Vec::new();
         let mut suffix = Vec::new();
         for (method, value) in &self.operations {
             match method.as_str() {
-                "push_front" => prefix.push(value.clone()),
+                "push_front" => prefix.push(value.as_str()),
                 "push" | "push_back" => suffix.push(format!("[{value}]")),
                 "extend" => suffix.push(value.clone()),
                 _ => return None,
