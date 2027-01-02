@@ -144,7 +144,9 @@ impl Discard {
                 }
             },
             ast::Expr::RecordExpr(record) => {
-                if !constructors.contains(&record.path()?) {
+                if !constructors.contains(&record.path()?)
+                    && !union_literal_record(node, record)
+                {
                     return None;
                 }
             },
@@ -246,4 +248,56 @@ fn in_const_item(node: &SyntaxNode) -> bool {
         }
     }
     false
+}
+
+fn union_literal_record(node: &SyntaxNode, record: &ast::RecordExpr) -> bool {
+    let Some(path) = record.path() else {
+        return false;
+    };
+    let Some(name) = path.as_single_name_ref() else {
+        return false;
+    };
+    let Some(root) = node.ancestors().last() else {
+        return false;
+    };
+    let mut union_fields = None;
+    for item in root.children().filter_map(ast::Union::cast) {
+        if item.name().is_some_and(|item_name| item_name.text() == name.text()) {
+            union_fields = item.record_field_list().map(|fields| {
+                fields.fields().filter_map(|field| {
+                    let field_name = field.name()?.text().to_string();
+                    let ast::Type::PathType(ty) = field.ty()? else { return None };
+                    let primitive = ty.path()?.as_single_name_ref()?.text().to_string();
+                    Some((field_name, primitive))
+                }).collect::<Vec<_>>()
+            });
+            break;
+        }
+    }
+    let Some(fields) = union_fields else { return false };
+    if root.children().filter_map(ast::Impl::cast).any(|item| {
+        item.trait_().and_then(|ty| match ty { ast::Type::PathType(path) => path.path(), _ => None })
+            .and_then(|path| path.as_single_name_ref())
+            .is_some_and(|trait_name| trait_name.text() == "Drop")
+            && item.self_ty().is_some_and(|ty| ty.syntax().text().to_string().contains(name.text()))
+    }) { return false; }
+    if fields.len() < 2 || fields.iter().any(|(_, ty)| !matches!(ty.as_str(),
+        "bool" | "char" | "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+        | "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "f32" | "f64"
+    )) { return false; }
+    let Some(initialized) = record.record_expr_field_list() else { return false };
+    let Some(field) = initialized.fields().next() else { return false };
+    let Some(value) = field.expr() else { return false };
+    let literal_value = match value {
+        ast::Expr::Literal(_) => true,
+        ast::Expr::PrefixExpr(prefix) => prefix.op_kind() == Some(ast::PrefixOp::Minus)
+            && prefix.expr().is_some_and(|inner| matches!(inner, ast::Expr::Literal(_))),
+        _ => false,
+    };
+    if !literal_value { return false; }
+    let Some(field_name) = field.name() else { return false };
+    fields.iter().any(|(candidate, _)| candidate == field_name.text())
+        && !root.descendants().filter_map(ast::LetStmt::cast).any(|local| {
+            local.pat().syntax().text().to_string().split(|c: char| !c.is_alphanumeric() && c != '_').any(|part| part == name.text())
+        })
 }
