@@ -841,7 +841,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collection_is_never_read",
         status: Status::Partial {
-            gap: "Simple mutable standard collection bindings used only for direct discarded insert, push, push_front or clear calls. Other methods, assignments, captures and nested uses remain unchecked",
+            gap: "Simple mutable standard collection bindings used only for direct discarded insert, push, push_front or clear calls, plus direct Vec reassignment including self-assignment. Other methods, projected writes, captures and nested uses remain unchecked",
         },
     },
     Lint {
@@ -3481,7 +3481,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::or_fun_call",
         status: Status::Partial {
-            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. Option unwrap_or supports a delayed to_string call on a literal. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
+            gap: "Selected standard Option and Result fallback calls, including Option unwrap_or and map_or with eager calls in ordinary blocks and sums, plus unwrap_or indexing standard maps. Option unwrap_or supports a delayed to_string call on a literal and a single call with an argument in an unsafe block. General constant evaluation, entry APIs, other indexing, outer method chains, macros and other nested expressions remain incomplete",
         },
     },
     Lint {

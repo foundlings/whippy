@@ -27,9 +27,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let text = name.text();
     let binding_name = text.trim_start_matches("r#");
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
-    if !local.is_mut(sema.db) || !supported_type(sema, local) {
+    if !local.is_mut(sema.db) {
         return Ok(Answer::Holds(false));
     }
+    let Some(collection) = local
+        .ty(sema.db)
+        .as_adt()
+        .and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
+        .filter(|path| COLLECTIONS.contains(&path.as_str()))
+    else {
+        return Ok(Answer::Holds(false));
+    };
     let Some(block) = statement
         .syntax()
         .ancestors()
@@ -38,7 +46,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     else {
         return Ok(Answer::Holds(false));
     };
-    if inside_closure(block.syntax()) || hidden_use(&statement, &block, binding_name) {
+    if inside_closure(block.syntax()) || hidden_use(sema, &statement, &block, binding_name) {
         return Ok(Answer::Holds(false));
     }
 
@@ -62,6 +70,19 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         if nested_scope(&path, block.syntax()) {
             return Ok(Answer::Holds(false));
         }
+        if collection == "vec::Vec"
+            && let Some(assignment) = direct_assignment(&path)
+            && assignment.op_kind() == Some(ast::BinaryOp::Assignment { op: None })
+        {
+            let left = assignment.lhs().and_then(direct_path);
+            if left
+                .as_ref()
+                .is_some_and(|left| same_local(sema, left, local))
+            {
+                saw_mutation = true;
+                continue;
+            }
+        }
         let Some(call) = receiver_call(&path) else {
             return Ok(Answer::Holds(false));
         };
@@ -81,12 +102,29 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     Ok(Answer::Holds(saw_mutation))
 }
 
-fn supported_type(sema: &Sema<'_>, local: Local<'_>) -> bool {
-    local
-        .ty(sema.db)
-        .as_adt()
-        .and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
-        .is_some_and(|path| COLLECTIONS.contains(&path.as_str()))
+fn direct_assignment(path: &ast::PathExpr) -> Option<ast::BinExpr> {
+    let direct = unparenthesized(path.syntax().clone());
+    direct.parent().and_then(ast::BinExpr::cast)
+}
+
+fn direct_path(expression: ast::Expr) -> Option<ast::PathExpr> {
+    ast::PathExpr::cast(crate::vector::unparen(expression)?.syntax().clone())
+}
+
+fn unparenthesized(mut node: SyntaxNode) -> SyntaxNode {
+    while let Some(parent) = node.parent()
+        && ast::ParenExpr::can_cast(parent.kind())
+    {
+        node = parent;
+    }
+    node
+}
+
+fn same_local(sema: &Sema<'_>, path: &ast::PathExpr, local: Local<'_>) -> bool {
+    let Some(path) = path.path() else {
+        return false;
+    };
+    matches!(sema.resolve_path(&path), Some(PathResolution::Local(found)) if found == local)
 }
 
 fn inside_closure(block: &SyntaxNode) -> bool {
@@ -96,9 +134,32 @@ fn inside_closure(block: &SyntaxNode) -> bool {
         .any(|node| ast::ClosureExpr::can_cast(node.kind()))
 }
 
+// A literal-only standard vec! cannot capture a local. Keep nested token trees
+// and identifiers opaque, including invocations shadowing the standard macro.
+fn literal_vector(sema: &Sema<'_>, call: &ast::MacroCall) -> bool {
+    use ra_ap_syntax::SyntaxKind;
+    call.token_tree().is_some_and(|tree| {
+        tree.syntax().children_with_tokens().all(|token| {
+            token.kind().is_trivia()
+                || matches!(
+                    token.kind(),
+                    SyntaxKind::L_BRACK
+                        | SyntaxKind::R_BRACK
+                        | SyntaxKind::INT_NUMBER
+                        | SyntaxKind::COMMA
+                )
+        })
+    }) && crate::vector::builtin_macro(sema, call)
+}
+
 // A macro can read a binding without a path expression (format capture).
 // Its input matters until a new direct binding shadows the local.
-fn hidden_use(statement: &ast::LetStmt, block: &ast::BlockExpr, name: &str) -> bool {
+fn hidden_use(
+    sema: &Sema<'_>,
+    statement: &ast::LetStmt,
+    block: &ast::BlockExpr,
+    name: &str,
+) -> bool {
     let Some(list) = block.stmt_list() else {
         return true;
     };
@@ -122,7 +183,7 @@ fn hidden_use(statement: &ast::LetStmt, block: &ast::BlockExpr, name: &str) -> b
         }
         let scope = end.as_ref().map_or(&node, AstNode::syntax);
         if scope.descendants().any(|child| {
-            ast::MacroCall::can_cast(child.kind())
+            ast::MacroCall::cast(child.clone()).is_some_and(|call| !literal_vector(sema, &call))
                 || ast::RecordExprField::cast(child).is_some_and(|field| {
                     field.colon_token().is_none()
                         && field
@@ -202,5 +263,50 @@ fn standard_mutation(sema: &Sema<'_>, local: Local<'_>, call: &ast::MethodCallEx
         },
         "string::String" => matches!(name.as_str(), "push" | "clear"),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    use super::direct_assignment;
+
+    #[test]
+    fn direct_assignment_recognizes_both_self_assignment_sides() {
+        let source = SourceFile::parse("fn run() { values = values; }", Edition::Edition2024);
+        let paths = source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .collect::<Vec<_>>();
+        assert_eq!(paths.len(), 2);
+        assert!(paths.iter().all(|path| direct_assignment(path).is_some()));
+    }
+
+    #[test]
+    fn projected_assignment_target_is_not_direct() {
+        let source = SourceFile::parse("fn run() { values.field = 1; }", Edition::Edition2024);
+        let path = source
+            .tree()
+            .syntax()
+            .descendants()
+            .find_map(ast::PathExpr::cast);
+        assert!(path.is_some_and(|path| direct_assignment(&path).is_none()));
+    }
+
+    #[test]
+    fn compound_assignment_is_distinguished_from_plain_assignment() {
+        let source = SourceFile::parse("fn run() { values += 1; }", Edition::Edition2024);
+        let assignment = source
+            .tree()
+            .syntax()
+            .descendants()
+            .find_map(ast::PathExpr::cast)
+            .and_then(|path| direct_assignment(&path));
+        assert!(assignment.is_some_and(|assignment| {
+            assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None })
+        }));
     }
 }
