@@ -3745,7 +3745,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ptr_cast_constness",
         status: Status::Partial {
-            gap: "Explicit raw pointer casts with changed mutability, identical resolved pointees and MSRV checks. Selected standard null constructors support direct mutability edits for casts and methods. Macro expansions, inferred pointees and lifetime-bearing types remain incomplete",
+            gap: "Explicit raw pointer casts with changed mutability, identical resolved pointees and MSRV checks. Selected standard null constructors support direct mutability edits for casts and methods. Standard address macros and reference cast chains into explicitly typed primitive pointer locals support selected inferred pointee edits. Other macro expansions, inferred pointees and lifetime-bearing types remain incomplete",
         },
     },
     Lint {

@@ -1125,7 +1125,8 @@ impl File {
                         &mut candidates,
                     );
                     for site in pointers.iter().skip(previous_pointers) {
-                        if site.lint.name == whippy_resolved_rules::ptr_cast_constness::LINT.name && let Some(edit) = whippy_resolved_rules::ptr_cast_constness::null_edit(node) {
+                        if site.lint.name == whippy_resolved_rules::ptr_cast_constness::LINT.name && let Some(edit) = whippy_resolved_rules::ptr_cast_constness::null_edit(node)
+                            .or_else(|| whippy_resolved_rules::ptr_cast_constness::inferred_edit(node)) {
                             expression_edits.insert((site.lint.name,site.range),edit);
                         }
                     }
