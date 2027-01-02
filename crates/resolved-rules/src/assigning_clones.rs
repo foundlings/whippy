@@ -138,3 +138,78 @@ fn recursive_clone_implementation(node: &SyntaxNode) -> bool {
 #[cfg(test)]
 #[path = "tests/assigning_clones.rs"]
 mod tests;
+
+/// A boxed payload assignment eligible for `clone_from` after worker resolution.
+#[derive(Clone)]
+pub struct BoxedSite {
+    pub range: ra_ap_syntax::TextRange,
+    replacement: String,
+}
+
+impl BoxedSite {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let assignment = ast::BinExpr::cast(node.clone())?;
+        if !matches!(assignment.op_kind(), Some(BinaryOp::Assignment { op: None })) {
+            return None;
+        }
+        let lhs = crate::ownership_site::ungroup(assignment.lhs()?)?;
+        let ast::Expr::PrefixExpr(deref) = lhs else {
+            return None;
+        };
+        if deref.op_kind() != Some(ast::UnaryOp::Deref)
+            || !matches!(crate::ownership_site::ungroup(deref.expr()?)?, ast::Expr::PathExpr(_))
+        {
+            return None;
+        }
+        let rhs = crate::ownership_site::ungroup(assignment.rhs()?)?;
+        if !clone_call(&rhs)
+            || rhs.syntax().descendants().any(|child| ast::MacroCall::can_cast(child.kind()))
+            || in_test_function(node)
+            || recursive_clone_implementation(node)
+        {
+            return None;
+        }
+        let target = match crate::ownership_site::ungroup(deref.expr()?)? {
+            ast::Expr::PathExpr(path) => path.syntax().text().to_string(),
+            _ => return None,
+        };
+        let argument = match rhs {
+            ast::Expr::MethodCallExpr(call) => format!("&{}", call.receiver()?.syntax().text()),
+            ast::Expr::CallExpr(call) => {
+                let mut args = call.arg_list()?.args();
+                let value = args.next()?;
+                if args.next().is_some() {
+                    return None;
+                }
+                value.syntax().text().to_string()
+            },
+            _ => return None,
+        };
+        Some(Self {
+            range: code_range(assignment.syntax()),
+            replacement: format!("(*{target}).clone_from({argument})"),
+        })
+    }
+
+    #[must_use]
+    pub fn question(self) -> Ask {
+        ask(self.range, Want::BoxedClone)
+    }
+
+    #[must_use]
+    pub fn check(self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
+        if !facts.holds(self.question().span, Want::BoxedClone) {
+            return None;
+        }
+        let replacement = self.replacement;
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "assigning the result of `Clone::clone()` may be inefficient",
+            },
+            crate::SourceEdit { range: self.range, replacement },
+        ))
+    }
+}
