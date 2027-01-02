@@ -169,6 +169,8 @@
 - [x] #1551, PR #1553, Qew `047a8engh`. Suggest Option of a reference in private signatures.
 - [x] #1554, PR #1556, Qew `047a94xdx`. Prefer core for selected standard type paths.
 - [x] #1555, PR #1557, Qew `047a9542r`. Prefer alloc for selected standard type paths.
+- [x] #1558, PR #1560, Qew `047a9uhex`. Suggest clone_from through Box.
+- [x] #1559, PR #1561, Qew `047a9up2w`. Find unused mutable parameters in awaited blocks.
 
 ## Result branches and floating-point expressions
 
