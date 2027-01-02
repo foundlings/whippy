@@ -1,5 +1,10 @@
 # Plan
 
+## Const arithmetic and generic array returns
+
+- [x] #1710, Qew `047b5ji0u`. Check primitive integer arithmetic tails for const eligibility.
+- [x] #1711, Qew `047b5js6y`. Check literal indexing of generic Copy array arguments.
+
 ## Explicit map dereferences
 
 - [x] #1708, Qew `047b50sdb`. Check explicit shared and mutable map dereferences and preserve the implicit reference exclusions.

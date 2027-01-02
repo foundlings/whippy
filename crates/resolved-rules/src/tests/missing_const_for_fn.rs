@@ -211,3 +211,50 @@ fn rejects_nearby_mutable_integer_update_shapes() {
     );
     assert!(found.is_empty());
 }
+
+#[test]
+fn arithmetic_tails_require_integer_evidence() {
+    let found = sites(
+        r#"
+        fn add(n: u32) -> u32 { n + 2 }
+        fn sub(n: i8) -> i8 { n - 1 }
+        fn scale(n: usize) -> usize { n * 4 }
+        fn dynamic(n: u32) -> u32 { n + other() }
+        fn extra(n: i8) -> i8 { run(); n - 1 }
+        fn generic<T>(n: T) -> T { n + 2 }
+        fn other(n: u8) -> u8 { X + 1 }
+        fn different(n: u8) -> u16 { n + 1 }
+        #[clippy::msrv = "1.45"]
+        fn old(n: u32) -> u32 { n + 2 }
+    "#,
+    );
+    assert_eq!(found.len(), 3);
+    for site in found {
+        assert_eq!(site.questions().map(|q| q.want), Some(Want::Type));
+        assert!(!site.supported_update(None));
+        assert!(!site.supported_update(Some(&whippy_evidence::Facts::default())));
+    }
+}
+
+#[test]
+fn array_returns_need_copy_evidence_and_an_in_bounds_literal() {
+    let found = sites(
+        r#"
+        fn first<T: Copy>(a: [T; 1]) -> T { a[0] }
+        fn last<A: Copy>(a: [A; 4]) -> A { a[3] }
+        fn empty<T: Copy>(a: [T; 0]) -> T { a[0] }
+        fn past<T: Copy>(a: [T; 2]) -> T { a[2] }
+        fn dynamic<T: Copy>(a: [T; 4]) -> T { a[index()] }
+        fn other<T: Copy>(a: [T; 1]) -> T { b[0] }
+        fn generic<T: Copy, const N: usize>(a: [T; N]) -> T { a[0] }
+        fn custom<T: Copy>(a: Custom<T>) -> T { a[0] }
+        fn unbounded<T>(a: [T; 1]) -> T { a[0] }
+    "#,
+    );
+    assert_eq!(found.len(), 2);
+    for site in found {
+        assert_eq!(site.questions().map(|q| q.want), Some(Want::CopyValue));
+        assert!(!site.supported_update(None));
+        assert!(!site.supported_update(Some(&whippy_evidence::Facts::default())));
+    }
+}
