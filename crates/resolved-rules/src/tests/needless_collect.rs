@@ -29,6 +29,21 @@ fn immediate_standard_consumer_shapes_are_selected() {
 }
 
 #[test]
+fn direct_edits_cover_deref_wrapped_empty_and_contains_consumers() {
+    let found = sites(
+        "struct Bag<T>(Vec<T>); impl<T> std::ops::Deref for Bag<T> { type Target = Vec<T>; fn deref(&self) -> &Vec<T> { &self.0 } } fn f(values: &[i32]) { let _ = values.iter().collect::<Bag<_>>().is_empty(); let _ = values.iter().collect::<Bag<_>>().contains(&&7); }",
+    );
+    assert_eq!(
+        found
+            .iter()
+            .filter_map(Site::direct_edit)
+            .map(|edit| edit.replacement)
+            .collect::<Vec<_>>(),
+        ["next().is_none()", "any(|x| x == &7)"]
+    );
+}
+
+#[test]
 fn indirect_and_custom_consumers_are_not_selected() {
     let found = sites(
         "struct Custom; impl Custom { fn len(&self) -> usize { 0 } } fn f(values: &[i32]) { let items = values.iter().collect::<Vec<_>>(); let _ = items.len(); let _ = Custom.len(); }",

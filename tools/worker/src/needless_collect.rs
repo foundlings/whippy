@@ -6,10 +6,15 @@ use whippy_evidence::{Answer, NeedlessCollect, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn standard(sema: &Sema<'_>, ty: &Type<'_>, paths: &[&str]) -> bool {
-    ty.as_adt()
-        .and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
-        .is_some_and(|path| paths.contains(&path.as_str()))
+fn standard(sema: &Sema<'_>, ty: &Type<'_>, paths: &[&str], allow_deref: bool) -> bool {
+    let mut types = ty.autoderef(sema.db);
+    let first = types.next();
+    let matches = |ty: &Type<'_>| {
+        ty.as_adt()
+            .and_then(|adt| crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
+            .is_some_and(|path| paths.contains(&path.as_str()))
+    };
+    first.as_ref().is_some_and(matches) || (allow_deref && types.any(|deref| matches(&deref)))
 }
 
 fn collection_paths(kind: NeedlessCollect) -> &'static [&'static str] {
@@ -150,7 +155,12 @@ pub fn of(
         .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    if !standard(sema, &collected_type, collection_paths(kind)) {
+    if !standard(
+        sema,
+        &collected_type,
+        collection_paths(kind),
+        matches!(kind, NeedlessCollect::Empty | NeedlessCollect::Contains),
+    ) {
         return Ok(Answer::Holds(false));
     }
     let parent = collect.syntax().parent().ok_or(Reason::NoNode)?;
@@ -269,7 +279,12 @@ fn indirect(
         .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    if !standard(sema, &collected, collection_paths(NeedlessCollect::Length)) {
+    if !standard(
+        sema,
+        &collected,
+        collection_paths(NeedlessCollect::Length),
+        false,
+    ) {
         return Ok(false);
     }
     if !standard_consumer(sema, &consumer) {

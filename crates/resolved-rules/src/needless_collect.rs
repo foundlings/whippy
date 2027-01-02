@@ -17,6 +17,7 @@ pub struct Site {
     pub range: TextRange,
     collect: TextRange,
     kind: NeedlessCollect,
+    direct_edit: Option<crate::SourceEdit>,
     indirect_edits: Option<[crate::SourceEdit; 2]>,
 }
 
@@ -69,10 +70,30 @@ impl Site {
             let index = ast::IndexExpr::cast(parent)?;
             (NeedlessCollect::Index, index.syntax().text_range().end())
         };
+        let direct_edit = match kind {
+            NeedlessCollect::Empty => Some(crate::SourceEdit {
+                range: TextRange::new(call.name_ref()?.syntax().text_range().start(), end),
+                replacement: "next().is_none()".to_owned(),
+            }),
+            NeedlessCollect::Contains => {
+                let consumer = ast::MethodCallExpr::cast(parent)?;
+                let argument = consumer.arg_list()?.args().next()?;
+                let (prefix, expression) = match argument {
+                    ast::Expr::RefExpr(reference) => ("", reference.expr()?),
+                    other => ("*", other),
+                };
+                Some(crate::SourceEdit {
+                    range: TextRange::new(call.name_ref()?.syntax().text_range().start(), end),
+                    replacement: format!("any(|x| x == {prefix}{})", expression.syntax().text()),
+                })
+            },
+            _ => None,
+        };
         Some(Self {
             range: TextRange::new(call.name_ref()?.syntax().text_range().start(), end),
             collect: call.syntax().text_range(),
             kind,
+            direct_edit,
             indirect_edits: None,
         })
     }
@@ -154,6 +175,7 @@ impl Site {
             range: call.name_ref()?.syntax().text_range(),
             collect: call.syntax().text_range(),
             kind: NeedlessCollect::Indirect,
+            direct_edit: None,
             indirect_edits: Some(edits),
         })
     }
@@ -181,6 +203,11 @@ impl Site {
     #[must_use]
     pub fn indirect_edits(&self) -> Option<&[crate::SourceEdit; 2]> {
         self.indirect_edits.as_ref()
+    }
+
+    #[must_use]
+    pub fn direct_edit(&self) -> Option<crate::SourceEdit> {
+        self.direct_edit.clone()
     }
 }
 
