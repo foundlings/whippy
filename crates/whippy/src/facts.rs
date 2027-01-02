@@ -1647,9 +1647,12 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::suspicious_else_formatting::check(
                         node, parsed.text,
                     ));
-                    candidates.extend(
-                        whippy_syntax_rules::suspicious_operation_groupings::lower(node),
-                    );
+                    if let Some((candidate, edit)) = whippy_syntax_rules::suspicious_operation_groupings::repeated_receiver(node) {
+                        expression_edits.insert((candidate.lint.name, candidate.range), edit);
+                        candidates.push(candidate);
+                    } else {
+                        candidates.extend(whippy_syntax_rules::suspicious_operation_groupings::lower(node));
+                    }
                     whippy_syntax_rules::possible_missing_else::check(
                         node, parsed.text, &mut candidates,
                     );

@@ -75,6 +75,13 @@ pub(crate) fn append<'a>(
             }
         }
         let source_site = |candidate: &whippy_candidate::Candidate| {
+            if candidate.lint.name == whippy_syntax_rules::suspicious_operation_groupings::LINT.name
+                && let Some(edit) = file
+                    .expression_edits
+                    .get(&(candidate.lint.name, candidate.range))
+            {
+                return Site::PrimaryReviewEdit(candidate.message, edit);
+            }
             // rustc buffers this early format lint at crate scope.
             if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name
                 && let Some(site) = file
@@ -769,13 +776,15 @@ pub(crate) fn append<'a>(
             for site in &file.integer_casts {
                 if let Some((candidate, edit)) = site.check(facts) {
                     let message = site.message(&edit.replacement);
+                    let initializer = site.initializer_edit(&edit.replacement);
+                    let edits: Vec<_> = std::iter::once(edit).chain(initializer).collect();
                     emit(
                         root,
                         item,
                         &candidate,
                         Site::ChangesWithPrimarySpans {
                             spans: std::slice::from_ref(&candidate.range),
-                            edits: std::slice::from_ref(&edit),
+                            edits: &edits,
                             message: &message,
                         },
                         diagnostics,
