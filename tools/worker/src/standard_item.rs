@@ -255,6 +255,12 @@ pub fn of(
             Some(ModuleDef::Function(function))
                 if definition::builtin_trait_method(sema.db, function, "convert::From")
         ),
+        StandardItem::CloneMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if function.name(sema.db).as_str() == "clone"
+                    && definition::builtin_trait_method(sema.db, function, "clone::Clone")
+        ),
         StandardItem::ToOwned => matches!(
             resolved,
             Some(ModuleDef::Function(function))
