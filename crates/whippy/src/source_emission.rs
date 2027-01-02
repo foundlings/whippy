@@ -1573,6 +1573,56 @@ pub(crate) fn append<'a>(
                     .flat_map(|site| site.candidates(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.explicit_iter_loops {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
+                    && let Some((candidate, edit)) = site.check(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        item.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|version| (version.major, version.minor)),
+                    )
+                {
+                    if let Some(edit) = edit {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
+            for site in &file.booleans {
+                if item.boolean(site)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    if let Some(text) = site.inversion(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::UnspecifiedEdit(text),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
             for site in file.unit_calls.bindings() {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)
@@ -3529,7 +3579,8 @@ fn emit<'a>(
             Some(std::slice::from_ref(&candidate.range))
         },
         Site::UnspecifiedEdit(_)
-            if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name =>
+            if candidate.lint.name == whippy_resolved_rules::vec_box::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::nonminimal_bool::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
@@ -4476,11 +4527,6 @@ fn resolved_candidates(
                     .filter_map(|parameter| parameter.check(facts)),
             )
             .chain(
-                file.booleans
-                    .iter()
-                    .filter_map(|site| item.boolean(site).then(|| site.check(facts)).flatten()),
-            )
-            .chain(
                 file.trailing_arrays
                     .iter()
                     .filter(|site| {
@@ -5185,25 +5231,6 @@ fn resolved_candidates(
             .iter()
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::mut_mutex_lock::LINT))
             .filter_map(|site| site.check(facts)),
-    );
-    candidates.extend(
-        file.explicit_iter_loops
-            .iter()
-            .filter(|site| {
-                item.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
-            })
-            .filter_map(|site| {
-                site.check(
-                    facts,
-                    item.package.settings.msrv.as_deref(),
-                    item.visit
-                        .target
-                        .package
-                        .rust_version
-                        .as_ref()
-                        .map(|version| (version.major, version.minor)),
-                )
-            }),
     );
     candidates.extend(
         file.iterator_maps

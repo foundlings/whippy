@@ -145,6 +145,8 @@
 - [x] #1503, PR #1505, Qew `0479y0c0g`. Check repeated bounds across declarations.
 - [x] #1506, PR #1508, Qew `0479yuo2t`. Check discarded unit assignments.
 - [x] #1507, PR #1509, Qew `0479yuvcv`. Check intervals in logical chains.
+- [x] #1510, PR #1512, Qew `0479zuwgc`. Simplify negated boolean pairs.
+- [x] #1511, PR #1513, Qew `0479zv40s`. Check borrowed iteration on local containers.
 
 ## Result branches and floating-point expressions
 

@@ -1501,7 +1501,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::explicit_iter_loop",
         status: Status::Partial {
-            gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Custom IntoIterator projections, Box, generated receivers, alternate reborrow settings and fixes are unchecked",
+            gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Local borrowed iteration checks projected iterator equality and edits simple names. Box, generated receivers, alternate reborrow settings and general fixes remain unchecked",
         },
     },
     Lint {
@@ -3343,7 +3343,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonminimal_bool",
         status: Status::Partial {
-            gap: "Written primitive negations, integer cast comparisons, identities, selected De Morgan chains and repeated terms. Resolved standard predicates support direct invertible closures and simple assertion conditions. General minimization, expansions and overloaded operators remain incomplete",
+            gap: "Written primitive negations, integer cast comparisons, identities, selected De Morgan chains and repeated terms. Resolved standard predicates support direct invertible closures and simple assertion conditions. Negated predicate pairs on simple paths distinguish standard inversion from custom negation. General minimization, expansions and overloaded operators remain incomplete",
         },
     },
     Lint {
