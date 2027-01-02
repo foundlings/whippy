@@ -380,6 +380,7 @@ pub fn answer(
         Want::TemporaryGenericBorrow => crate::temporary_generic_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::CloneOnRefPtr => crate::clone_on_ref_ptr::of(sema, source, ask.span),
+        Want::PrintDbg => crate::print_dbg::of(sema, source, ask.span),
         Want::BoxedClone => crate::assigning_clone::boxed(sema, source, ask.span),
         Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {

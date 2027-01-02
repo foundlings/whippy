@@ -2589,6 +2589,14 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.print_dbg
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_invocation_rules::dbg_macro::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.boxed_clones
                 .iter()
                 .filter(|site| {

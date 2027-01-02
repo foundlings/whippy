@@ -895,7 +895,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::dbg_macro",
         status: Status::Partial {
-            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Nested and generated invocations, non-root test scopes and fixes are unchecked",
+            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Direct identifier calls inside standard print macros support removal of the dbg wrapper. Other nested and generated invocations, non-root test scopes and other fixes are unchecked",
         },
     },
     Lint {

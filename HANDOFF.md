@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Debug calls inside print macros
+
+PR #1563 recovers two indexed sites. `python3 scripts/scan_ui.py --verify` checks
+10,023 matches, 415 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/check-print-dbg.py` compares direct identifier arguments in
+all four standard print macros, including fixes and shadowing. Other nested
+expressions and generated calls remain incomplete.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
 ### Boxed clones and awaited mutations
 
 PRs #1560 and #1561 add six indexed matches.

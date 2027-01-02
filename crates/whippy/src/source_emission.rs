@@ -2995,6 +2995,26 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.print_dbg {
+                let exempt = item.package.settings.allow_dbg_in_tests
+                    && item.visit.target.mode == whippy_targets::Mode::Test
+                    && (!matches!(item.source.origin, whippy_modules::Origin::Root)
+                        || file.in_test_scope(site.range));
+                if !exempt
+                    && item.includes(site.range)
+                    && item.enabled(site.range, &whippy_invocation_rules::dbg_macro::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &site.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.boxed_clones {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
@@ -3779,7 +3799,8 @@ fn emit<'a>(
             Some(std::slice::from_ref(&candidate.range))
         },
         Site::SourceEdit(..)
-            if candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name
+            if candidate.lint.name == whippy_invocation_rules::dbg_macro::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::wildcard_imports::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))

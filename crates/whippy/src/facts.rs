@@ -62,6 +62,7 @@ pub struct File {
     pub get_unwrap: Vec<whippy_resolved_rules::get_unwrap::Site>,
     pub ref_option: Vec<whippy_resolved_rules::ref_option::Site>,
     pub std_reexport: Vec<whippy_resolved_rules::std_reexport::Site>,
+    pub print_dbg: Vec<whippy_invocation_rules::dbg_macro::Printed>,
     pub boxed_clones: Vec<whippy_resolved_rules::assigning_clones::BoxedSite>,
     pub implicit_hashers: Vec<whippy_resolved_rules::implicit_hasher::Site>,
     pub debug_fields: Vec<whippy_resolved_rules::missing_fields_in_debug::Site>,
@@ -454,6 +455,7 @@ impl Extract for File {
         let mut get_unwrap = Vec::new();
         let mut ref_option = Vec::new();
         let mut std_reexport = Vec::new();
+        let mut print_dbg = Vec::new();
         let mut boxed_clones = Vec::new();
         let mut implicit_hashers = Vec::new();
         let mut debug_fields = Vec::new();
@@ -1290,6 +1292,7 @@ impl Extract for File {
                             abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
                         },
                         |expr, source| {
+                            print_dbg.extend(whippy_invocation_rules::dbg_macro::Printed::lower(&expr, source));
                             collection_checks.extend(
                                 whippy_resolved_rules::comparison_to_empty::Site::printed(node, &expr, source)
                                     .map(crate::collection_checks::Site::EmptyComparison),
@@ -2265,6 +2268,7 @@ impl Extract for File {
             get_unwrap,
             ref_option,
             std_reexport,
+            print_dbg,
             boxed_clones,
             implicit_hashers,
             debug_fields,

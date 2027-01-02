@@ -12,6 +12,7 @@ mod pointer_pairs;
 mod wrapped_pointer;
 mod eager_transmute;
 mod pointers;
+mod print_dbg;
 mod printed_pointer;
 mod standard_assign_operator;
 mod unsafe_operations;
