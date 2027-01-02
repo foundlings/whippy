@@ -110,6 +110,10 @@ nice -n 15 python3 scripts/check-std-instead-of-core.py
 nice -n 15 python3 scripts/check-capacity-zero.py
 nice -n 15 python3 scripts/check-significant-drop-in-scrutinee.py
 nice -n 15 python3 scripts/check-guard-assignment.py
+nice -n 15 python3 scripts/check-float-constants.py
+nice -n 15 python3 scripts/check-float-cmp.py
+nice -n 15 python3 scripts/check-float-assertions.py
+nice -n 15 python3 scripts/check-float-arrays.py
 nice -n 15 python3 scripts/check-guard-condition.py
 nice -n 15 python3 scripts/check-guard-return.py
 nice -n 15 python3 scripts/check-msrv-macro.py

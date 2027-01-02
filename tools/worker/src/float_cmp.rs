@@ -5,6 +5,9 @@ use whippy_evidence::{Answer, FloatComparison, FloatConstValue, Reason, Span};
 use crate::{answer::node, extraction::Sema};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    if let Some(call) = node::<ast::MacroCall>(source, span) {
+        return crate::float_assertions::of(sema, &call);
+    }
     let comparison = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
     let left = comparison.lhs().ok_or(Reason::NoNode)?;
     let right = comparison.rhs().ok_or(Reason::NoNode)?;

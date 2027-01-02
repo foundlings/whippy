@@ -9,13 +9,18 @@ pub fn value(
     span: Span,
 ) -> Result<Answer, Reason> {
     let expression = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    Ok(Answer::FloatConstValue(classify(sema, expression)?))
+}
+
+pub(crate) fn classify(
+    sema: &Semantics<'_, RootDatabase>,
+    expression: ast::Expr,
+) -> Result<FloatConstValue, Reason> {
     let ast::Expr::PathExpr(path_expr) = expression else {
-        return match value_of_expression(sema, expression)? {
-            Answer::FloatConstValue(FloatConstValue::NonzeroFinite) => {
-                Ok(Answer::FloatConstValue(FloatConstValue::NotConstant))
-            },
-            other => Ok(other),
-        };
+        return Ok(match scalar_value(sema, expression)? {
+            FloatConstValue::NonzeroFinite => FloatConstValue::NotConstant,
+            value => value,
+        });
     };
     let Some(path) = path_expr.path() else {
         return Err(Reason::NoNode);
@@ -24,35 +29,89 @@ pub fn value(
         return Err(Reason::Unresolved);
     };
     let PathResolution::Def(ModuleDef::Const(constant)) = resolution else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::NotConstant));
+        return Ok(FloatConstValue::NotConstant);
     };
     let name = constant.name(sema.db).ok_or(Reason::Unresolved)?;
     if matches!(name.as_str(), "INFINITY" | "NEG_INFINITY")
         && crate::epsilon::float_owner(sema, constant).is_some()
     {
-        return Ok(Answer::FloatConstValue(FloatConstValue::Infinite));
+        return Ok(FloatConstValue::Infinite);
     }
     let Some(declaration) = sema.source(constant) else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::Other));
+        return Ok(FloatConstValue::Other);
     };
     let Some(initializer) = declaration.value.body() else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::Other));
+        return Ok(FloatConstValue::Other);
     };
-    value_of_expression(sema, initializer)
+    classify_initializer(sema, initializer)
 }
 
 pub(crate) fn value_of_expression(
     sema: &Semantics<'_, RootDatabase>,
     expression: ast::Expr,
 ) -> Result<Answer, Reason> {
+    let state = scalar_value(sema, expression)?;
+    Ok(Answer::FloatConstValue(state))
+}
+
+fn classify_initializer(
+    sema: &Semantics<'_, RootDatabase>,
+    expression: ast::Expr,
+) -> Result<FloatConstValue, Reason> {
+    let ast::Expr::ArrayExpr(array) = &expression else {
+        return scalar_value(sema, expression);
+    };
+    let Some(semantic_type) = sema.type_of_expr(&expression) else {
+        return Err(Reason::UnknownType);
+    };
+    let Some((element_type, length)) = semantic_type.original.as_array(sema.db) else {
+        return Ok(FloatConstValue::Other);
+    };
+    let state = match crate::types::convert(sema.db, &element_type, 1) {
+        Type::Float(width) if width == "f32" => FloatConstValue::NonzeroF32Array(length),
+        Type::Float(width) if width == "f64" => FloatConstValue::NonzeroF64Array(length),
+        _ => return Ok(FloatConstValue::Other),
+    };
+    let ast::ArrayExprKind::ElementList(elements) = array.kind() else {
+        return Ok(FloatConstValue::Other);
+    };
+    let mut has_nonzero_finite = false;
+    for element in elements {
+        match scalar_value(sema, element)? {
+            FloatConstValue::NonzeroFinite => has_nonzero_finite = true,
+            FloatConstValue::Zero | FloatConstValue::Infinite => {},
+            _ => return Ok(FloatConstValue::Other),
+        }
+    }
+    if has_nonzero_finite {
+        Ok(state)
+    } else {
+        Ok(FloatConstValue::Other)
+    }
+}
+
+fn scalar_value(
+    sema: &Semantics<'_, RootDatabase>,
+    expression: ast::Expr,
+) -> Result<FloatConstValue, Reason> {
+    if let ast::Expr::PathExpr(path) = &expression
+        && let Some(PathResolution::Def(ModuleDef::Const(item))) =
+            sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+        && item
+            .name(sema.db)
+            .is_some_and(|name| matches!(name.as_str(), "INFINITY" | "NEG_INFINITY"))
+        && crate::epsilon::float_owner(sema, item).is_some()
+    {
+        return Ok(FloatConstValue::Infinite);
+    }
     let Some(value) = literal_value(expression) else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::NotConstant));
+        return Ok(FloatConstValue::NotConstant);
     };
     let Some(semantic_type) = sema.type_of_expr(&value.0) else {
         return Err(Reason::UnknownType);
     };
     let Type::Float(width) = crate::types::convert(sema.db, &semantic_type.original, 1) else {
-        return Ok(Answer::FloatConstValue(FloatConstValue::Other));
+        return Ok(FloatConstValue::Other);
     };
     let state = match width.as_str() {
         "f32" => value.1.parse::<f32>().map(|number| {
@@ -77,10 +136,10 @@ pub(crate) fn value_of_expression(
                 FloatConstValue::Other
             }
         }),
-        _ => return Ok(Answer::FloatConstValue(FloatConstValue::Other)),
+        _ => return Ok(FloatConstValue::Other),
     }
     .map_err(|_invalid| Reason::InvalidLiteral)?;
-    Ok(Answer::FloatConstValue(state))
+    Ok(state)
 }
 
 fn literal_value(mut expression: ast::Expr) -> Option<(ast::Expr, String)> {
