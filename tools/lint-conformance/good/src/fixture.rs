@@ -1,7 +1,7 @@
 use std::io::Write;
 use whippy_lint_api::{Descriptor, Finding, Fix, Request, Status};
 
-pub fn describe(rule: &str) -> Descriptor {
+pub fn describe(rule: &'static str) -> Descriptor {
     Descriptor {
         major: 1,
         minor: 0,
@@ -12,20 +12,20 @@ pub fn describe(rule: &str) -> Descriptor {
     }
 }
 
-fn record_scan() -> Result<(), Status> {
-    let Some(path) = std::env::var_os("WHIPPY_FIXTURE_LOG") else {
+fn record_scan(path: &str) -> Result<(), Status> {
+    let Some(log_path) = std::env::var_os("WHIPPY_FIXTURE_LOG") else {
         return Ok(());
     };
     let mut log = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(path)
+        .open(log_path)
         .map_err(|_error| Status::Invalid)?;
-    writeln!(log, "{}", std::process::id()).map_err(|_error| Status::Invalid)
+    writeln!(log, "{} {path}", std::process::id()).map_err(|_error| Status::Invalid)
 }
 
 pub fn inspect(request: Request<'_>) -> Result<Vec<Finding>, Status> {
-    record_scan()?;
+    record_scan(request.path.as_str())?;
     if request.rule != 0 {
         return Err(Status::Invalid);
     }
