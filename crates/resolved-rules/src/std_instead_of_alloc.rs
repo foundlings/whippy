@@ -6,7 +6,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-pub const MESSAGE: &str = "type is imported from std when available in alloc";
+pub const MESSAGE: &str = "used import from `std` instead of `alloc`";
 
 pub(crate) fn canonical(module: &str, item: &str) -> Option<&'static str> {
     match (module, item) {
