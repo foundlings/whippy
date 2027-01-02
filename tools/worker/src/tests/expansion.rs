@@ -84,6 +84,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)

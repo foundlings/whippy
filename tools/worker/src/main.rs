@@ -58,6 +58,7 @@ mod consumption;
 mod needless_pass_by_ref_mut;
 mod parameter;
 mod stability;
+mod stable_macro;
 mod stable_method;
 mod stable_path;
 mod equatable_if_let;

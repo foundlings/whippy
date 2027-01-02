@@ -1,4 +1,4 @@
-use ra_ap_hir::{HasSource, ModuleDef, PathResolution};
+use ra_ap_hir::{CallableKind, HasSource, ModuleDef, PathResolution};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_evidence::Reason;
 
@@ -50,4 +50,40 @@ pub(crate) fn definition(
         ModuleDef::Module(_) | ModuleDef::BuiltinType(_) | ModuleDef::Macro(_) => return Ok(None),
     };
     source.map(Some).ok_or(Reason::Unresolved)
+}
+
+/// Resolve a direct function callee, including a local binding to a builtin
+/// function item, to the source definition of that item.
+pub(crate) fn const_callee(
+    sema: &crate::extraction::Sema<'_>,
+    path: &ast::Path,
+) -> Result<Option<SyntaxNode>, Reason> {
+    let resolution = sema.resolve_path(path).ok_or(Reason::Unresolved)?;
+    let function = match resolution {
+        PathResolution::Def(_) => return definition(sema, path),
+        PathResolution::Local(local) => {
+            let local_type = local.ty(sema.db);
+            if local_type.contains_unknown() {
+                return Err(Reason::UnknownType);
+            }
+            if !local_type.is_fn() {
+                return Ok(None);
+            }
+            let Some(callable) = local_type.as_callable(sema.db) else {
+                return Ok(None);
+            };
+            let CallableKind::Function(function) = callable.kind() else {
+                return Ok(None);
+            };
+            function
+        },
+        _ => return Ok(None),
+    };
+    if !function.module(sema.db).krate(sema.db).is_builtin(sema.db) {
+        return Ok(None);
+    }
+    function
+        .source(sema.db)
+        .map(|source| Some(source.value.syntax().clone()))
+        .ok_or(Reason::Unresolved)
 }

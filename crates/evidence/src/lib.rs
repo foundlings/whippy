@@ -1205,6 +1205,7 @@ pub struct StableSince {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    MacroStability(Vec<(Span, StableSince)>),
     StableSince(Option<StableSince>),
     UndefinedLayout(Option<UndefinedLayout>),
     AnyBorrow(Option<AnyBorrow>),
@@ -1671,6 +1672,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
@@ -1730,6 +1732,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
@@ -1789,6 +1792,7 @@ impl Facts {
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
@@ -1860,6 +1864,7 @@ impl Facts {
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
+                | Answer::MacroStability(_)
                 | Answer::StableSince(_)
                 | Answer::UndefinedLayout(_)
                 | Answer::AnyBorrow(_)
@@ -1921,6 +1926,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)
@@ -1970,7 +1976,10 @@ impl Facts {
     pub fn listed_for(&self, question: Ask) -> Option<&str> {
         match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
-            Answer::StableSince(_) | Answer::UndefinedLayout(_) | Answer::AnyBorrow(_) => None,
+            Answer::MacroStability(_)
+            | Answer::StableSince(_)
+            | Answer::UndefinedLayout(_)
+            | Answer::AnyBorrow(_) => None,
             Answer::Type(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
@@ -2040,6 +2049,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
+            | Answer::MacroStability(_)
             | Answer::StableSince(_)
             | Answer::UndefinedLayout(_)
             | Answer::AnyBorrow(_)

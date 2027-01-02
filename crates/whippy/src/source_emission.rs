@@ -3196,9 +3196,13 @@ pub(crate) fn append<'a>(
                 );
             }
             for site in &file.stability_sites {
-                if !file.in_test_scope(site.range)
-                    && item.enabled(site.range, &whippy_resolved_rules::incompatible_msrv::LINT)
-                    && let Some((candidate, message)) = site.check(facts)
+                if file.in_test_scope(site.range)
+                    || !item.enabled(site.range, &whippy_resolved_rules::incompatible_msrv::LINT)
+                {
+                    continue;
+                }
+                for (candidate, message) in
+                    site.check(facts).into_iter().chain(site.expanded(facts))
                 {
                     emit(
                         root,
