@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Native semantic requests in progress
+
+#1627, Qew `047anyk75`. The two-rule fixture requests the same receiver
+type and method definition through the existing worker. Verify query
+counts with a built-in rule, dependency edits and reversals, cancellation,
+missing evidence and macro rejection before closing.
+
 ### Private glob imports through reexports
 
 `python3 scripts/scan_ui.py --check` records 10,186 matches and 305 misses.

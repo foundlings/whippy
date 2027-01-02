@@ -58,7 +58,7 @@ pub(crate) fn append<'a>(
         }
         if native.enabled()
             && matches!(item.checked, Checked::Whole)
-            && let Err(error) = native.visit(root, item, |lint, row| {
+            && let Err(error) = native.visit(root, item, observations, |lint, row| {
                 let range = TextRange::new(row.start.into(), row.end.into());
                 if !item.includes(range) {
                     return;

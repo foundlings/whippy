@@ -28,11 +28,14 @@ def main():
         result = subprocess.run(
             [BINARY, root, "--message-format=json", "--plugin-manifest", manifest],
             env=dict(os.environ, WHIPPY_CACHE_DIR=""), timeout=180, capture_output=True, text=True)
-        assert result.returncode == 0, (result.stderr, result.stdout)
         report = json.loads(result.stdout)
+        assert result.returncode == 1 and report["outcome"] == "findings", (
+            result.returncode, result.stderr, report["diagnostics"])
+        assert report["scope"]["parsed_visits"] == 1
         rows = [row for row in report["diagnostics"] if row["code"] in RULES]
-        assert sorted(row["code"] for row in rows) == list(RULES), report
+        assert sorted(row["code"] for row in rows) == list(RULES), report["diagnostics"]
         assert len({row["message"] for row in rows}) == 1, rows
+        assert all(token in rows[0]["message"] for token in ('"i32"', '"abs"')), rows
 
 
 if __name__ == "__main__":

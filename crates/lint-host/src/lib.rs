@@ -35,7 +35,7 @@ const WORKSPACE: u64 = 32;
 const SEMANTIC: u64 = 64;
 type PlanEntry = extern "C" fn(u32, PlanAccess) -> Status;
 const HOST_CAPABILITIES: u64 =
-    3 | SYNTAX | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
+    3 | SYNTAX | SEMANTIC | UNIT | if cfg!(unix) { AUXILIARY | WORKSPACE } else { 0 };
 type SyntaxEntry = unsafe extern "C" fn(Input, SyntaxAccess) -> Batch;
 
 type DescriptorEntry = extern "C" fn(u32) -> Descriptor;
@@ -655,6 +655,7 @@ pub fn load(manifest: &Path, root: &Path) -> Result<Vec<Rule>, Error> {
             }
             if selected_rule.inventory.as_ref().is_some_and(|selection| {
                 !cfg!(unix)
+                    || metadata.4.iter().any(|input| input == "semantic")
                     || selection.roots.is_empty()
                     || (metadata.7.is_none() && !metadata.4.iter().any(|input| input == "syntax"))
             }) {

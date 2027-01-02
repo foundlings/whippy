@@ -192,6 +192,7 @@ impl<'a> Active<'a> {
                     .flat_map(whippy_resolved_rules::string_sites::Site::questions),
             );
         }
+        asks.extend(self.plans.requests());
         if asks.is_empty() {
             return None;
         }
