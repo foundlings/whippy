@@ -9,9 +9,9 @@ class DiskCensus(unittest.TestCase):
 
     def test_wrong_distribution(self):
         for normal, test in (
-            ([4, 5, 5, 5], [4, 5, 5]),
-            ([4, 5, 5], [4, 5, 10]),
-            ([4, 5, 5], [5]),
+            ([16, 9, 9, 9], [16, 9, 9]),
+            ([16, 9, 9], [15, 10, 9, 9]),
+            ([16, 9, 9], [16, 9, 9]),
         ):
             with self.subTest(normal=normal, test=test), self.assertRaises(ValueError):
                 require_disk_census({"normal": normal, "test": test})
