@@ -194,7 +194,10 @@ select `source,syntax,semantic`, and use `export_semantic_plan!` to export
 
 During planning, use `PlanAccess.syntax` to locate written expressions.
 Call `ask` with their handles and `Query::Type` or `Query::Definition`.
-Only requests survive planning. The scan receives fresh syntax handles.
+Return `PlanResult::Submit` to schedule the batch. Returning
+`PlanResult::Cancelled` discards that rule's requests and reports a gap.
+Planning runs on each scan. Only requests survive planning. The scan
+receives fresh syntax handles.
 Whippy combines identical requests within a file and compilation unit
 with built-in queries. The `semantic_v1` array in the scan's JSON facts
 contains each requested `ask` (span and want) and its typed `answer`.

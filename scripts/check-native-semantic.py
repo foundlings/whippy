@@ -36,6 +36,7 @@ def main():
         assert sorted(row["code"] for row in rows) == list(RULES), report["diagnostics"]
         assert len({row["message"] for row in rows}) == 1, rows
         assert all(token in rows[0]["message"] for token in ('"i32"', '"abs"')), rows
+        sentinels(folder, manifest)
         failures(folder, root, manifest)
         revisions(folder, manifest)
 
@@ -57,9 +58,14 @@ def revisions(folder, manifest):
     base = [BINARY, root, "--message-format=json", "--evidence"]
     args = [*base, "--plugin-manifest", manifest]
     def clean(command):
-        proc = subprocess.run(command, capture_output=True, env=env, timeout=180)
+        from edit_observations import batches
+        proc = subprocess.run(command, capture_output=True, env=dict(env, WHIPPY_METRICS="1"), timeout=180)
         assert proc.returncode in (0, 1), (proc.returncode, proc.stderr[:300], proc.stdout[:500])
-        return json.loads(proc.stdout)
+        report = json.loads(proc.stdout)
+        total = sum(len(rows) for rows in report["evidence"].values())
+        for batch in batches(proc.stderr.decode()).values():
+            assert batch["questions"] == total, (batch, total)
+        return report
     with subprocess.Popen([*args, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           env=dict(env, WHIPPY_PLUGIN_METRICS=str(metrics))) as child:
         try:
@@ -70,6 +76,7 @@ def revisions(folder, manifest):
                 report = json.loads(response(child.stdout, 180))
                 counts = json.loads(metrics.read_text().splitlines()[-1])
                 assert counts["syntax_parses"] == parses, (width, counts)
+                assert any(d["code"] == "clippy::unwrap_used" for d in report["diagnostics"])
                 reference = clean(args)
                 assert report == reference, [k for k in report if report[k] != reference.get(k)]
                 builtin = clean(base)
@@ -82,7 +89,7 @@ def revisions(folder, manifest):
                 rows = [d for d in report["diagnostics"] if d["code"] in RULES]
                 assert sorted(d["code"] for d in rows) == list(RULES), report["diagnostics"]
                 assert all(f'"u{width}"' in d["message"] for d in rows), rows
-                print(width, counts, flush=True)
+                print(width, counts, "questions per mode", sum(map(len, report["evidence"].values())), flush=True)
         finally:
             child.stdin.close()
             child.wait(timeout=180)
@@ -116,6 +123,40 @@ def failures(folder, root, manifest):
         finally:
             child.stdin.close()
             child.wait(timeout=180)
+
+
+def sentinels(folder, manifest):
+    root = folder / "sentinels"
+    macro = root / "probe"
+    macro.mkdir(parents=True)
+    (root / "Cargo.toml").write_text(
+        '[workspace]\nmembers=["probe"]\n[package]\nname="consumer"\nversion="0.1.0"\n'
+        'edition="2024"\n[lib]\npath="lib.rs"\ntest=false\n[dependencies]\nprobe={path="probe"}\n')
+    (macro / "Cargo.toml").write_text(
+        '[package]\nname="probe"\nversion="0.1.0"\nedition="2024"\n'
+        '[lib]\npath="lib.rs"\nproc-macro=true\ntest=false\n')
+    (root / "Cargo.lock").write_text(
+        'version = 4\n[[package]]\nname="consumer"\nversion="0.1.0"\ndependencies=["probe"]\n'
+        '[[package]]\nname="probe"\nversion="0.1.0"\n')
+    (root / "build.rs").write_text(
+        'fn main() -> std::io::Result<()> { std::fs::write(env!("BUILD_MARKER"), "ran") }\n')
+    (macro / "lib.rs").write_text(
+        'use proc_macro::TokenStream;\n#[proc_macro_derive(Probe)]\n'
+        'pub fn probe(_: TokenStream) -> TokenStream {\n'
+        '    std::fs::write(env!("MACRO_MARKER"), "ran").expect("write marker");\n'
+        '    TokenStream::new()\n}\n')
+    (root / "lib.rs").write_text(
+        '#[derive(probe::Probe)]\npub struct Unit;\n'
+        'pub fn read(value: i32) -> i32 { value.abs() }\n')
+    build, expansion = folder / "build-ran", folder / "macro-ran"
+    result = subprocess.run([BINARY, root, "--message-format=json", "--plugin-manifest", manifest],
+                            env=dict(os.environ, BUILD_MARKER=str(build), MACRO_MARKER=str(expansion),
+                                     WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"),
+                            capture_output=True, timeout=180)
+    assert not any(path.exists() for path in [build, expansion, root / "target"])
+    report = json.loads(result.stdout)
+    rows = [d for d in report["diagnostics"] if d["code"] in RULES]
+    assert sorted(d["code"] for d in rows) == list(RULES), (report["diagnostics"], report.get("configuration_gaps"))
 
 
 if __name__ == "__main__":
