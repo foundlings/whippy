@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub enum IndexedCollection {
     Array { length: Option<usize> },
     SliceOrVec,
+    HashMapStringUsizeParameter,
     StringLike,
     LocalWithGet,
 }
