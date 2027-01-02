@@ -81,3 +81,49 @@ fn reports_standard_calls_and_honors_test_configuration() {
         .is_some()
     );
 }
+
+#[test]
+fn written_print_arguments_preserve_ranges_and_require_evidence() {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile};
+    use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+    let input = r#"fn f() {
+        println!("{} {} {}", dbg!(a), std::dbg!(b), dbg!(a + b));
+        print!("{}", other::dbg!(a));
+        custom!("{}", dbg!(a));
+    }"#;
+    let file = SourceFile::parse(input, Edition::CURRENT).tree();
+    let mut sites = Vec::new();
+    for node in file.syntax().descendants() {
+        crate::Invocation::lower_with_arguments(
+            &node,
+            Edition::CURRENT,
+            &crate::FormatWrappers::default(),
+            |_, _| {},
+            |expr, map| sites.extend(super::Printed::lower(&expr, map)),
+        );
+    }
+    let written: Vec<_> = sites
+        .iter()
+        .map(|site| {
+            (
+                input.get(std::ops::Range::<usize>::from(site.range)),
+                site.replacement.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        written,
+        [(Some("dbg!(a)"), "a"), (Some("std::dbg!(b)"), "b")]
+    );
+    for site in sites {
+        for holds in [false, true] {
+            let facts = Facts::from_iter([Fact {
+                ask: site.ask(),
+                answer: Answer::Holds(holds),
+                provenance: Provenance::Source,
+            }]);
+            assert_eq!(site.check(&facts).is_some(), holds);
+        }
+    }
+}

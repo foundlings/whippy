@@ -675,6 +675,8 @@ pub enum Want {
     ReusedNonCopyKey,
     /// Whether a boxed assignment can reuse the destination through clone_from.
     BoxedClone,
+    /// A written dbg argument and its enclosing print macro both resolve to std.
+    PrintDbg,
     /// Defining sysroot crate and canonical path for a direct std reexport.
     StdReexport,
 }

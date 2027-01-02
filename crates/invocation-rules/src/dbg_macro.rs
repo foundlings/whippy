@@ -29,6 +29,69 @@ pub fn check(
     })
 }
 
+/// A direct formatting argument whose source range belongs to the caller.
+pub struct Printed {
+    pub range: ra_ap_syntax::TextRange,
+    pub replacement: String,
+}
+
+impl Printed {
+    #[must_use]
+    pub fn lower(
+        expr: &ra_ap_syntax::ast::Expr,
+        source: &dyn Fn(ra_ap_syntax::TextRange) -> Option<ra_ap_syntax::TextRange>,
+    ) -> Option<Self> {
+        use ra_ap_syntax::{AstNode, SyntaxKind, ast};
+        let ast::Expr::MacroExpr(expr) = expr else {
+            return None;
+        };
+        let call = expr.macro_call()?;
+        if !matches!(
+            call.path()?.syntax().text().to_string().as_str(),
+            "dbg" | "std::dbg"
+        ) {
+            return None;
+        }
+        let tree = call.token_tree()?;
+        let mut parts = tree
+            .syntax()
+            .children_with_tokens()
+            .filter(|part| !part.kind().is_trivia());
+        if parts.next()?.kind() != SyntaxKind::L_PAREN {
+            return None;
+        }
+        let value = parts.next()?.into_token()?;
+        if value.kind() != SyntaxKind::IDENT
+            || parts.next()?.kind() != SyntaxKind::R_PAREN
+            || parts.next().is_some()
+        {
+            return None;
+        }
+        Some(Self {
+            range: source(call.syntax().text_range())?,
+            replacement: value.text().to_owned(),
+        })
+    }
+
+    #[must_use]
+    pub fn ask(&self) -> whippy_evidence::Ask {
+        whippy_evidence::Ask {
+            span: crate::span(self.range),
+            want: whippy_evidence::Want::PrintDbg,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &whippy_evidence::Facts) -> Option<Candidate> {
+        let ask = self.ask();
+        facts.holds(ask.span, ask.want).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "the `dbg!` macro is intended as a debugging tool",
+        })
+    }
+}
+
 #[cfg(test)]
 #[path = "tests/dbg_macro.rs"]
 mod tests;

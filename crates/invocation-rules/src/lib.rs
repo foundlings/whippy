@@ -149,11 +149,15 @@ impl Invocation {
             visit(left, &source);
             visit(right, &source);
         }
-        if call
-            .path()
-            .and_then(|path| path.segment()?.name_ref())
+        let printer = call.path().and_then(|path| path.segment()?.name_ref());
+        let empty_string = printer
+            .as_ref()
             .is_some_and(|name| name.text() == "println")
-            && tokens.iter().any(|token| token.text() == "\"\"")
+            && tokens.iter().any(|token| token.text() == "\"\"");
+        let debug = printer.is_some_and(|name| {
+            matches!(&*name.text(), "print" | "println" | "eprint" | "eprintln")
+        }) && tokens.iter().any(|token| token.text() == "dbg");
+        if (empty_string || debug)
             && let Some(parsed) = parse()
         {
             let source = |range| format_template::translated(range, parsed.prefix, parsed.start);
