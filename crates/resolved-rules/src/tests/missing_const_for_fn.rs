@@ -88,6 +88,24 @@ fn suggests_const_for_inherent_owned_record_moves_with_msrv_checks() {
 }
 
 #[test]
+fn requires_standard_constructor_evidence_for_empty_string_and_vectors() {
+    use whippy_evidence::{StandardItem, Want};
+
+    let found = sites(
+        "fn string() -> String { String::new() } struct Batch { values: Vec<String> } impl Batch { fn empty() -> Self { Self { values: Vec::new() } } fn from_values(values: Vec<String>) -> Self { Self { values } } } struct Other { text: String, values: Vec<String> } impl Other { fn with_text(text: String) -> Self { let values = Vec::new(); Self { text, values } } fn with_extra(text: String) -> Self { let values = Vec::new(); let _ = std::process::id(); Self { text, values } } } struct Custom; impl Custom { fn new() -> Self { Self } } struct Allocated { values: Vec<String> } impl Allocated { fn capacity() -> Self { Self { values: Vec::with_capacity(0) } } }",
+    );
+    assert_eq!(found.len(), 4);
+    assert_eq!(
+        found.iter().map(Site::questions).flatten().map(|ask| ask.want).collect::<Vec<_>>(),
+        vec![
+            Want::StandardItem(StandardItem::StringNew),
+            Want::StandardItem(StandardItem::VecNew),
+            Want::StandardItem(StandardItem::VecNew),
+        ]
+    );
+}
+
+#[test]
 fn respects_configuration_and_manifest_before_emitting_const() {
     let found = sites("unsafe fn raw() -> u32 { 8 }");
     assert_eq!(found.len(), 1);
