@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Discarded unions and nested breaks
+
+PRs #1496 and #1497 add two indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,930 matches, 508 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 792 partial lints, 40 untracked and zero exact.
+
+- `python3 scripts/check-discard-union.py` checks primitive fields and effectful calls.
+- `python3 scripts/check-break-value.py` checks local and outer break targets.
+
+General destructor analysis and arbitrary control flow remain outside the verified coverage.
+
 ### Intermediate collections and borrowed temporaries
 
 PRs #1492 and #1493 add eleven indexed matches.

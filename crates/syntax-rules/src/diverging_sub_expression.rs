@@ -60,6 +60,24 @@ impl Site {
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    if let Some(outer_break) = ast::BreakExpr::cast(node.clone())
+        && let Some(ast::Expr::BlockExpr(value_block)) = outer_break.expr()
+        && value_block.label().is_some()
+        && let Some(body) = value_block.stmt_list()
+    {
+        let mut statements = body.statements();
+        if let Some(ast::Stmt::ExprStmt(statement)) = statements.next()
+            && statements.next().is_none()
+            && body.tail_expr().is_none()
+            && let Some(ast::Expr::BreakExpr(nested_break)) = statement.expr()
+        {
+            return Some(Candidate {
+                lint: &LINT,
+                range: nested_break.syntax().text_range(),
+                message: "sub-expression diverges",
+            });
+        }
+    }
     let binary = ast::BinExpr::cast(node.clone())?;
     if !matches!(binary.op_kind(), Some(ast::BinaryOp::LogicOp(_))) {
         return None;

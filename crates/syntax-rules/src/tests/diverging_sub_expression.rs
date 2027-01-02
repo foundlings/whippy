@@ -18,6 +18,38 @@ fn reports_visible_diverging_operands_only() {
 }
 
 #[test]
+fn reports_single_break_in_labelled_break_values() {
+    let parsed = SourceFile::parse(
+        "fn f(value: bool) {\n\
+            'outer: loop { 'inner: { break 'inner 'value: { break 'outer; }; } }\n\
+            'local: { break 'local 'result: { break 'result; }; }\n\
+            'plain: loop { break 'plain; }\n\
+            'other: { break 'other 'many: { let _ = 1; break 'other; }; }\n\
+        }",
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let found: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::check(&node))
+        .collect();
+    let texts = found
+        .iter()
+        .map(|candidate| {
+            parsed
+                .tree()
+                .syntax()
+                .text()
+                .slice(candidate.range)
+                .to_string()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(texts, ["break 'outer", "break 'result"]);
+}
+
+#[test]
 fn collects_only_direct_short_circuit_call_operands_for_never_evidence() {
     let parsed = SourceFile::parse(
         "fn f(b: bool) { b || stop(); b && value.stop(); b || { stop() }; b || (true == wrap(stop())); }",
