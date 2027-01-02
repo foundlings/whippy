@@ -6,14 +6,17 @@ use ra_ap_syntax::{
 /// Return the minimum Rust version for a simple record constructor that can be const.
 #[must_use]
 pub(crate) fn minimum(function: &ast::Fn) -> Option<(u32, u32)> {
-    if function.param_list()?.params().next().is_some()
+    let inputs = function.param_list()?;
+    let mut parameters = inputs.params();
+    let parameter = parameters.next();
+    if parameters.next().is_some()
         || function.ret_type()?.ty()?.syntax().text().to_string() != "Self"
         || function.param_list()?.self_param().is_some()
         || function.abi().is_some()
         || function.generic_param_list().is_some()
         || function.where_clause().is_some()
         || function.body()?.stmt_list()?.statements().next().is_some()
-        || !simple_record_body(function.body()?.stmt_list()?.tail_expr()?)
+        || !simple_record_body(function.body()?.stmt_list()?.tail_expr()?, parameter)
     {
         return None;
     }
@@ -57,7 +60,7 @@ pub(crate) fn minimum(function: &ast::Fn) -> Option<(u32, u32)> {
     Some(minimum)
 }
 
-fn simple_record_body(expression: ast::Expr) -> bool {
+fn simple_record_body(expression: ast::Expr, parameter: Option<ast::Param>) -> bool {
     let ast::Expr::RecordExpr(record) = expression else {
         return false;
     };
@@ -70,21 +73,49 @@ fn simple_record_body(expression: ast::Expr) -> bool {
     let Some(fields) = record.record_expr_field_list() else {
         return false;
     };
-    fields.spread().is_none()
-        && fields.fields().all(|field| {
-            let Some(value) = field.expr() else {
-                return false;
-            };
-            match value {
-                ast::Expr::Literal(literal) => {
-                    matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
-                },
-                ast::Expr::PathExpr(path) => path
-                    .path()
-                    .is_some_and(|path| path.syntax().text().to_string() == "None"),
-                _ => false,
+    if fields.spread().is_some() {
+        return false;
+    }
+    let parameter_name = parameter.as_ref().and_then(|parameter| {
+        if matches!(parameter.ty()?, ast::Type::RefType(_)) {
+            return None;
+        }
+        let ast::Pat::IdentPat(pattern) = parameter.pat()? else {
+            return None;
+        };
+        Some(pattern.name()?.text().to_string())
+    });
+    let mut moved_argument_fields = 0;
+    fields.fields().all(|field| {
+        let Some(value) = field.expr() else {
+            return false;
+        };
+        match value {
+            ast::Expr::Literal(literal) => {
+                matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
             }
-        })
+            ast::Expr::PathExpr(path) => {
+                let Some(path) = path.path() else {
+                    return false;
+                };
+                let text = path.syntax().text().to_string();
+                if text == "None" {
+                    return true;
+                }
+                if parameter_name.as_deref() == Some(text.as_str())
+                    && path.qualifier().is_none()
+                {
+                    moved_argument_fields += 1;
+                    return true;
+                }
+                false
+            }
+            _ => false,
+        }
+    }) && match parameter_name {
+        Some(_) => moved_argument_fields == 1,
+        None => parameter.is_none(),
+    }
 }
 
 #[cfg(test)]
