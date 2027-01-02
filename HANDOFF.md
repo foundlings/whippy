@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+### Bracketed const bounds
+
+#1722, Qew `047b8sz0b`. Run `python3 scripts/check-const-trait-pair.py`
+for duplicate and renamed traits. The replay gained only 172:36 in
+trait_duplication_in_bounds.rs. `python3 scripts/scan_ui.py --check`
+records 10,189 matches, 302 misses and zero indexed extras, wrong levels
+or failed inputs. Associated constant equalities remain open.
+
 ### Native planning cache
 
 #1582, Qew `047aewney`. The release run of
@@ -19,7 +27,7 @@ compare resolved pairs in where clauses, including renamed traits and
 distinct projections. The ordinary replay gained only 179:8 in
 trait_duplication_in_bounds.rs. `python3 scripts/scan_ui.py --check`
 records 10,188 matches, 303 misses and zero indexed extras, wrong levels
-or failed inputs. Const modifiers and associated const equalities remain open.
+or failed inputs.
 
 ### Borrowed trait objects
 

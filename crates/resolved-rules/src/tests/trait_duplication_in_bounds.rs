@@ -151,13 +151,13 @@ fn projected_where_pair_requires_resolved_equality_and_preserves_the_first_bound
             provenance: Provenance::Source,
             answer: Answer::Holds(equal),
         }]);
-        let finding = site.projected_finding(&facts);
+        let finding = site.pair_finding(&facts);
         assert_eq!(
             finding.map(|(_, edit)| edit),
             equal.then_some("Walk<Item = U::Owned>")
         );
     }
-    assert!(site.projected_finding(&Facts::default()).is_none());
+    assert!(site.pair_finding(&Facts::default()).is_none());
 }
 
 #[test]
@@ -182,5 +182,28 @@ fn different_projections_and_comments_do_not_offer_pair_replacements() {
                 "{text}"
             );
         }
+    }
+}
+
+#[test]
+fn paired_const_bounds_require_matching_modifiers_and_plain_names() {
+    for (bounds, paired) in [
+        ("[const] Alias + [const] Measure", true),
+        ("[const] Measure + Measure", false),
+        ("Measure + [const] Measure", false),
+        ("[const] Measure<T> + [const] Measure<T>", false),
+        ("[const] Measure + /* keep */ [const] Measure", false),
+        ("[const] Measure + [const] Measure + Other", false),
+    ] {
+        let input = format!("const fn f<T: {bounds}>() {{}}");
+        let parsed = SourceFile::parse(&input, Edition::Edition2024);
+        let questions = parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|n| Site::lower(&n))
+            .filter(|site| matches!(site.question().want, Want::RepeatedTraitBound(_)))
+            .count();
+        assert_eq!(questions, usize::from(paired), "{bounds}");
     }
 }
