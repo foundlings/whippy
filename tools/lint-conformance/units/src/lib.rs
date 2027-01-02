@@ -25,7 +25,11 @@ fn describe(index: u32) -> Descriptor {
 fn contract(index: u32) -> Contract {
     Contract {
         id: id(index).into(),
-        scope: if index == 0 { Scope::Crate } else { Scope::Manifest },
+        scope: if index == 0 {
+            Scope::Crate
+        } else {
+            Scope::Manifest
+        },
         baseline: Baseline::Eligible,
         schema: 2,
         required: REQUIRED,
@@ -72,9 +76,9 @@ fn validate_facts(request: &Request<'_>) -> Result<(), Status> {
                 .and_then(serde_json::Value::as_object)
                 .ok_or(Status::Invalid)?;
             if sources.is_empty()
-                || sources.iter().any(|(path, text)| {
-                    !relative_source_path(path) || !text.is_string()
-                })
+                || sources
+                    .iter()
+                    .any(|(path, text)| !relative_source_path(path) || !text.is_string())
                 || sources
                     .get(request.path.as_str())
                     .and_then(serde_json::Value::as_str)
@@ -82,12 +86,12 @@ fn validate_facts(request: &Request<'_>) -> Result<(), Status> {
             {
                 return Err(Status::Invalid);
             }
-        }
+        },
         1 => {
             if object.contains_key("sources") {
                 return Err(Status::Invalid);
             }
-        }
+        },
         _ => return Err(Status::Invalid),
     }
     Ok(())
@@ -122,7 +126,7 @@ mod tests {
 
     const FACTS: &str = r#"{"graph":{"members":["a","b"]},"sources":{"src/lib.rs":"anchor","src/child.rs":"child"}}"#;
 
-    fn request(rule: u32, path: &str, source: &str, facts: &str) -> Request<'_> {
+    fn request<'a>(rule: u32, path: &'a str, source: &'a str, facts: &'a str) -> Request<'a> {
         Request {
             rule,
             path: path.into(),
@@ -179,7 +183,10 @@ mod tests {
             (1, "Cargo.toml", "[package]", FACTS),
             (2, "Cargo.toml", "[package]", r#"{"graph":{}}"#),
         ] {
-            assert_eq!(scan(request(rule, path, source, facts)).err(), Some(Status::Invalid));
+            assert_eq!(
+                scan(request(rule, path, source, facts)).err(),
+                Some(Status::Invalid)
+            );
         }
     }
 }
