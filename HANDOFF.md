@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### String allocation edits
+
+PRs #1574 and #1575 add six indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 10,041 matches, 397 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 802 partial lints, 30 untracked and zero exact.
+
+- `python3 scripts/check-format-clone.py` compares method and trait forms for Clone and ToOwned.
+- `python3 scripts/check-literal-fallback.py` checks Option fallbacks and custom methods.
+
+Other macros, complex destinations and general fallback expressions remain incomplete.
+
 ### Local macro operations and union projections
 
 PRs #1570 and #1571 add six indexed matches.
