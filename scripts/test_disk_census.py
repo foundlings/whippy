@@ -5,7 +5,7 @@ from edit_workspace import require_disk_census
 
 class DiskCensus(unittest.TestCase):
     def test_independent_graphs(self):
-        require_disk_census({"normal": [5, 4, 5], "test": [5, 5, 5, 4]})
+        require_disk_census({"normal": [9, 16, 9], "test": [9, 9, 9, 16]})
 
     def test_wrong_distribution(self):
         for normal, test in (
