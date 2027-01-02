@@ -1,0 +1,17 @@
+[package]
+name = "whippy-fixture-semantic"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+stabby.workspace = true
+whippy-lint-api = { path = "../../../crates/lint-api" }
+serde_json = "1"
