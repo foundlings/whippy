@@ -94,7 +94,7 @@ fn lowers_async_inherent_receiver_and_sibling_parameters() {
         .descendants()
         .flat_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
-    assert_eq!(sites.len(), 4);
+    assert_eq!(sites.len(), 6);
     assert_eq!(
         sites
             .iter()
