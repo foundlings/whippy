@@ -2,17 +2,26 @@
 
 ## Current checkpoint
 
+### Diverging statements
+
+`python3 scripts/scan_ui.py --check` records 10,116 matches and 375 misses with zero extras, wrong levels or failed inputs.
+The full replay recovered four sites in manual_let_else_unfixable.rs and retained all 10,112 previous matches.
+`python3 scripts/check-early-never.py` checks calls, loop exits, suppression and a later shadow macro.
+It matches five diagnostics. Clippy has five suggestion groups and Whippy has none.
+Run `python3 scripts/check-nested-divergence.py` for prior controls.
+Continue with #1621 and the remaining indexed differences.
+
 ### Local globs, mutable updates and native contracts
 
-`python3 scripts/scan_ui.py --check` records 10,112 matches, 379 misses and zero extras, wrong levels or failed inputs.
-The full replay retained all 10,108 earlier matches and recovered three glob imports and one mutable update.
+The previous checkpoint recorded 10,112 matches, 379 misses and zero extras, wrong levels or failed inputs.
+That replay retained all 10,108 earlier matches and recovered three glob imports and one mutable update.
 `python3 scripts/check-glob-leaves.py` and `python3 scripts/check-const-updates.py` compare original controls, edits and served reversals.
 Reexports and general constant evaluation remain incomplete.
 
 `python3 scripts/check-native-contract.py` checks per-rule metadata and typed refusals.
 `python3 scripts/check-lint-abi.py` checks both host versions and empty output buffers in the new SDK.
 Wider scopes are inspection only. Declared inputs do not yet drive scheduling.
-Continue with #1631 and the remaining #1578 deliveries.
+PRs #1632 through #1635 passed a fresh main gate and public evidence checks.
 
 ### Native lint binary conformance
 

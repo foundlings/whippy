@@ -75,6 +75,21 @@ fn expression(
         return crate::macro_operand::before_local_assertion(sema, source, span)
             .ok_or(Reason::NoNode);
     };
+    // Inference can expand a later macro_rules declaration too early.
+    // Only the actual prelude panic macro guarantees a never result here.
+    if !adjusted
+        && let ast::Expr::MacroExpr(invocation) = &expr
+        && let Some(call) = invocation.macro_call()
+        && let Some(written) = crate::macro_scope::written_macro(sema, &call)
+        && written.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && matches!(
+            written.name(sema.db).as_str(),
+            "panic" | "panic_2015" | "panic_2021"
+        )
+        && sema.resolve_macro_call(&call) != Some(written)
+    {
+        return Ok(Answer::Type(Type::Never));
+    }
     let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
     let ty = if adjusted {
         info.adjusted()

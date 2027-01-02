@@ -2377,7 +2377,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_let_else",
         status: Status::Partial {
-            gap: "Identity branches including nested divergent conditions and match arms. Placeholder rewrites, arbitrary control flow and pattern resolution remain incomplete",
+            gap: "Identity branches including nested divergent conditions, match arms and selected unconditional never-typed statements before tails or loop exits. Placeholder rewrites, arbitrary control flow and pattern resolution remain incomplete",
         },
     },
     Lint {
