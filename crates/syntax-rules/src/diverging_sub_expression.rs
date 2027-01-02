@@ -72,7 +72,10 @@ impl Site {
             facts.answer(self.ask.span, self.ask.want),
             Some(Answer::Holds(true))
         ) || (self.ask.want == Want::Type
-            && matches!(facts.answer(self.ask.span, self.ask.want), Some(Answer::Type(Type::Never))));
+            && matches!(
+                facts.answer(self.ask.span, self.ask.want),
+                Some(Answer::Type(Type::Never))
+            ));
         diverges.then_some(Candidate {
             lint: &LINT,
             range: self.range,

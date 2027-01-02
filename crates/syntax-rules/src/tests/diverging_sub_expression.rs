@@ -102,7 +102,11 @@ fn reports_only_never_typed_direct_panic_macro_arguments() {
         .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
-    assert!(sites.iter().all(|site| site.question().want == whippy_evidence::Want::Type));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.question().want == whippy_evidence::Want::Type)
+    );
     let facts: Facts = sites
         .iter()
         .map(super::Site::question)

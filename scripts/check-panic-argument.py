@@ -16,6 +16,10 @@ fn b() { other(panic!("stop")); }
 fn c() { consume(todo!()); }
 fn d() { consume(1); }
 fn e() { let _later = || panic!(); }
+fn shadowed() {
+    macro_rules! panic { () => { 7u8 } }
+    consume(panic!());
+}
 fn main() {}
 """
 
@@ -32,6 +36,10 @@ def reference(folder, text):
             if row["level"] == "error" and row["spans"]:
                 raise ValueError(row["message"])
             continue
+        require("no driver suggestions", [], [
+            s for child in row["children"] for s in child["spans"]
+            if s.get("suggested_replacement") is not None
+        ])
         span, = (s for s in row["spans"] if s["is_primary"])
         while span.get("expansion"):
             span = span["expansion"]["span"]

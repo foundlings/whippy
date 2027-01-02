@@ -58,6 +58,7 @@ fn shape(
 pub struct LengthMethod {
     pub candidate: Candidate,
     pub declaration: TextRange,
+    pub name: String,
 }
 
 #[must_use]
@@ -71,15 +72,16 @@ pub fn check(
         return None;
     }
     let node = implementation.syntax();
-    let declaration = types.declaration(node, name)?;
+    let target = types.alias_target(node, name);
+    let declaration = types.unique_declaration(node, target.unwrap_or(name))?;
     if !declaration.exported {
         return None;
     }
     let receiver = only_receiver(function)?;
     let length = shape(&output(function)?, node, types, builtin_integer)?;
-    let emptiness = types
-        .implementations(node, name)
-        .iter()
+    let emptiness = std::iter::once(name)
+        .chain(target)
+        .flat_map(|implementation_name| types.implementations(node, implementation_name))
         .filter(|implementation| implementation.trait_().is_none())
         .filter_map(ast::Impl::assoc_item_list)
         .flat_map(|items| methods(&items))
@@ -120,6 +122,7 @@ pub fn check(
             message,
         },
         declaration: declaration.range,
+        name: name.to_owned(),
     })
 }
 
@@ -133,8 +136,8 @@ fn methods(items: &ast::AssocItemList) -> impl Iterator<Item = ast::Fn> + use<> 
 }
 
 #[must_use]
-pub fn check_trait(trait_item: &ast::Trait) -> Option<Candidate> {
-    if !exportable(trait_item) || trait_item.type_bound_list().is_some() {
+pub fn check_trait(trait_item: &ast::Trait, types: &WrittenTypes) -> Option<Candidate> {
+    if !exportable(trait_item) {
         return None;
     }
     let list = trait_item.assoc_item_list()?;
@@ -153,11 +156,64 @@ pub fn check_trait(trait_item: &ast::Trait) -> Option<Candidate> {
             }
         }
     }
-    length.then_some(Candidate {
+    if !length || !proves_no_inherited_empty(trait_item, types) {
+        return None;
+    }
+    Some(Candidate {
         lint: &LINT,
         range: item_span(trait_item.syntax())?,
         message: "trait has a `len` method but no `is_empty` method",
     })
+}
+
+/// Unknown bounds can supply is_empty. Keep those cases quiet.
+fn proves_no_inherited_empty<'a>(root: &'a ast::Trait, types: &'a WrittenTypes) -> bool {
+    let mut pending = vec![root];
+    let mut visited = std::collections::HashSet::new();
+    while let Some(item) = pending.pop() {
+        if !visited.insert(item.syntax().text_range()) {
+            continue;
+        }
+        for bound in item
+            .type_bound_list()
+            .into_iter()
+            .flat_map(|list| list.bounds())
+        {
+            let Some(ast::Type::PathType(path_type)) = bound.ty() else {
+                return false;
+            };
+            let Some(path) = path_type.path() else {
+                return false;
+            };
+            let Some(name) = path.as_single_name_ref() else {
+                return false;
+            };
+            if path
+                .syntax()
+                .descendants()
+                .any(|node| ast::GenericArgList::can_cast(node.kind()))
+            {
+                return false;
+            }
+            let Some(parent) = types.trait_item(item.syntax(), name.text()) else {
+                if name.text() == "Sized" && !types.shadows(item.syntax(), "Sized") {
+                    continue;
+                }
+                return false;
+            };
+            let Some(list) = parent.assoc_item_list() else {
+                return false;
+            };
+            if methods(&list).any(|function| {
+                function.name().is_some_and(|n| n.text() == "is_empty")
+                    && only_receiver(&function).is_some()
+            }) {
+                return false;
+            }
+            pending.push(parent);
+        }
+    }
+    true
 }
 
 #[cfg(test)]

@@ -3312,13 +3312,32 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        for (candidate, message) in &file.method_sites.length_traits {
+            if item.includes(candidate.range) {
+                emit(
+                    root,
+                    item,
+                    candidate,
+                    Site::PrimaryMessage(message),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for length in &file.method_sites.lengths {
             if item.includes(length.candidate.range) && item.includes(length.declaration) {
                 emit(
                     root,
                     item,
                     &length.candidate,
-                    Site::WithDeclaration(length.declaration),
+                    Site::WithDeclaration(
+                        length.declaration,
+                        &length.candidate.message.replacen(
+                            "type ",
+                            &format!("type `{}` ", length.name),
+                            1,
+                        ),
+                    ),
                     diagnostics,
                     &mut emitted,
                 );
@@ -3576,7 +3595,7 @@ enum Site<'a> {
     Condition(TextRange),
     Written(TextRange),
     Attribute(TextRange),
-    WithDeclaration(TextRange),
+    WithDeclaration(TextRange, &'a str),
 }
 
 fn emit<'a>(
@@ -3630,7 +3649,7 @@ fn emit<'a>(
         | Site::Condition(_)
         | Site::Written(_)
         | Site::Attribute(_)
-        | Site::WithDeclaration(_) => candidate.range.start(),
+        | Site::WithDeclaration(..) => candidate.range.start(),
     };
     let suggestion_groups = match &site {
         Site::SuggestionGroups(groups, maybe_incorrect) => Some((*groups, *maybe_incorrect)),
@@ -3644,7 +3663,9 @@ fn emit<'a>(
             if candidate.lint.name == whippy_resolved_rules::option_env_unwrap::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::modulo_arithmetic::LINT.name
                 || candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
-                || candidate.lint.name == whippy_syntax_rules::manual_let_else::LINT.name =>
+                || candidate.lint.name == whippy_syntax_rules::manual_let_else::LINT.name
+                || candidate.lint.name
+                    == whippy_syntax_rules::diverging_sub_expression::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
@@ -3687,6 +3708,7 @@ fn emit<'a>(
         | Site::ScopedPlaceholder(..)
         | Site::PlaceholderEdit(_)
         | Site::PlaceholderEditAt(..)
+        | Site::WithDeclaration(..)
         | Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::PlaceholderChanges(..)
         | Site::MaybeIncorrectChanges(_)
@@ -3704,8 +3726,7 @@ fn emit<'a>(
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
-        | Site::Attribute(_)
-        | Site::WithDeclaration(_) => None,
+        | Site::Attribute(_) => None,
     };
     let changes = match &site {
         Site::PlaceholderChanges(_, changes)
@@ -3755,6 +3776,7 @@ fn emit<'a>(
         | Site::UnspecifiedEdit(text)
         | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
         Site::PlaceholderChanges(message, _)
+        | Site::WithDeclaration(_, message)
         | Site::PrimaryMessage(message)
         | Site::SourceMessage(message)
         | Site::ChangesWithPrimarySpans { message, .. } => (None, Some(*message)),
@@ -3769,8 +3791,7 @@ fn emit<'a>(
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
-        | Site::Attribute(_)
-        | Site::WithDeclaration(_) => (None, None),
+        | Site::Attribute(_) => (None, None),
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_)
@@ -3811,7 +3832,7 @@ fn emit<'a>(
             None,
             None,
         ),
-        Site::WithDeclaration(declaration) => {
+        Site::WithDeclaration(declaration, _) => {
             let decision = record();
             let declaration_decision =
                 item.context
