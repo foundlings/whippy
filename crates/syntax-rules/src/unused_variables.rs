@@ -248,20 +248,18 @@ pub fn locals(node: &SyntaxNode, function_cache: &mut LocalFunctions) -> Vec<Tex
         let Some(initializer) = local.initializer() else {
             continue;
         };
-        let eligible = match initializer {
-            ast::Expr::Literal(literal) => {
-                matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
-            },
-            ast::Expr::CallExpr(call) => {
-                let Some(ast::Expr::PathExpr(path)) = call.expr() else {
-                    continue;
-                };
-                let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
-                    continue;
-                };
-                function_cache.contains(&parent, name.text()) && !shadowed.contains(name.text())
-            },
-            _ => false,
+        let eligible = if let ast::Expr::Literal(literal) = initializer {
+            matches!(literal.kind(), ast::LiteralKind::IntNumber(_))
+        } else if let ast::Expr::CallExpr(call) = initializer {
+            let Some(ast::Expr::PathExpr(path)) = call.expr() else {
+                continue;
+            };
+            let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+                continue;
+            };
+            function_cache.contains(&parent, name.text()) && !shadowed.contains(name.text())
+        } else {
+            false
         };
         if !eligible {
             continue;

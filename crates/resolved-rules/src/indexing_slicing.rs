@@ -74,7 +74,6 @@ impl Access {
             {
                 "indexing may panic"
             },
-            (IndexedCollection::HashMapStringUsizeParameter, _) => return None,
             (
                 IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,
                 IndexArgument::Element(_),
@@ -89,7 +88,7 @@ impl Access {
                     end: RangeEnd::Unbounded,
                 },
             )
-            | (IndexedCollection::StringLike, _)
+            | (IndexedCollection::HashMapStringUsizeParameter | IndexedCollection::StringLike, _)
             | (IndexedCollection::Array { .. }, IndexArgument::Element(_)) => return None,
             (
                 IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,

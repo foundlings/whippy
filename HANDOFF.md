@@ -23,7 +23,9 @@ match_single_binding2.rs at 12:8 and single_char_lifetime_names.rs at 38:4.
 
 The ordinary UI index does not measure these examples directly. Run the
 three comparisons above alongside `python3 scripts/scan_ui.py --check`.
-Strict CLI Clippy debt remains open in #1661.
+Strict CLI Clippy debt remains open in #1661. The separate strict
+`cargo clippy --locked --no-deps -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-worker --all-targets -- -D warnings`
+run still fails outside the edited rule files. See #1672, #1673 and #1674.
 
 ### Earlier borrowed matches and workspace callbacks
 
