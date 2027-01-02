@@ -54,7 +54,7 @@ mod tests;
 pub struct Site {
     pub range: TextRange,
     ask: whippy_evidence::Ask,
-    current: (u32, u32),
+    current: (u32, u32, u32),
 }
 
 impl Site {
@@ -76,13 +76,15 @@ impl Site {
             }
             path.syntax().text_range()
         };
-        let Msrv::Explicit(major, minor) = crate::written_msrv::inherited(node)? else {
+        let crate::written_msrv::Written::Version(major, minor, patch) =
+            crate::written_msrv::lookup(node)?
+        else {
             return None;
         };
         Some(Self {
             range,
             ask: crate::ask(node.text_range(), whippy_evidence::Want::Stability),
-            current: (major, minor),
+            current: (major, minor, patch),
         })
     }
 
@@ -98,8 +100,8 @@ impl Site {
         else {
             return None;
         };
-        let (major, minor) = self.current;
-        if (major, minor, 0) >= (version.major, version.minor, version.patch) {
+        let (major, minor, patch) = self.current;
+        if self.current >= (version.major, version.minor, version.patch) {
             return None;
         }
         let context = if version.const_call {
@@ -108,7 +110,7 @@ impl Site {
             ""
         };
         let message = format!(
-            "current MSRV (Minimum Supported Rust Version) is `{major}.{minor}.0` but this item is stable{context} since `{}.{}.{}`",
+            "current MSRV (Minimum Supported Rust Version) is `{major}.{minor}.{patch}` but this item is stable{context} since `{}.{}.{}`",
             version.major, version.minor, version.patch
         );
         Some((
