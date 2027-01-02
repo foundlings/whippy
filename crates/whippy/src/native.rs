@@ -36,6 +36,7 @@ enum CacheKey {
 pub(crate) struct Native {
     rules: Vec<(Rule, &'static Lint<'static>)>,
     tables: auxiliary::Tables,
+    plans: semantic::PlanCache,
     graph: whippy_discovery::cache::GraphCache,
     #[cfg(unix)]
     joins: join_cache::JoinCache,
@@ -218,6 +219,7 @@ impl Native {
 
     pub(crate) fn finish(&mut self, syntax_parses: usize) -> std::io::Result<()> {
         let callbacks = std::mem::take(&mut self.callbacks);
+        let planning = std::mem::take(&mut self.plans.callbacks);
         let tables = std::mem::take(&mut self.tables.built);
         if self.enabled()
             && let Some(path) = std::env::var_os("WHIPPY_PLUGIN_METRICS")
@@ -228,6 +230,11 @@ impl Native {
                 .open(path)?;
             let mut counts =
                 serde_json::json!({"callbacks": callbacks, "syntax_parses": syntax_parses});
+            if self.rules.iter().any(|(rule, _)| rule.needs_semantics())
+                && let Some(fields) = counts.as_object_mut()
+            {
+                fields.insert("planning_callbacks".into(), planning.into());
+            }
             if self.rules.iter().any(|(rule, _)| rule.auxiliary.is_some())
                 && let Some(fields) = counts.as_object_mut()
             {

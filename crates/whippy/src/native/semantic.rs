@@ -1,10 +1,49 @@
 //! Only the requested answers cross the plugin boundary.
 use super::{Error, Native, syntax};
 use crate::source_policy::{Active, Checked};
+use std::{collections::HashMap, rc::Rc};
+use whippy_source::SyntaxKey;
 use whippy_evidence::{Answer, Ask, Facts, Type, Want};
 
+// A plan sees only syntax and its rule index. The process pins the library
+// and its options. Never retain syntax handles or worker answers here.
+const MAX_PLANS: usize = 8192;
+const MAX_PLAN_BYTES: usize = 8 * 1024 * 1024;
+
 #[derive(Default)]
-pub(crate) struct Plans(std::collections::BTreeMap<usize, Vec<Ask>>);
+pub(super) struct PlanCache {
+    entries: HashMap<(usize, SyntaxKey), Rc<[Ask]>>,
+    bytes: usize,
+    pub(super) callbacks: usize,
+}
+
+impl PlanCache {
+    fn get_or_plan(
+        &mut self,
+        index: usize,
+        key: SyntaxKey,
+        build: impl FnOnce() -> Result<Vec<Ask>, Error>,
+    ) -> Result<Rc<[Ask]>, Error> {
+        if let Some(asks) = self.entries.get(&(index, key)) {
+            return Ok(Rc::clone(asks));
+        }
+        self.callbacks = self.callbacks.saturating_add(1);
+        let asks: Rc<[Ask]> = build()?.into();
+        let size = std::mem::size_of_val(asks.as_ref());
+        if size <= MAX_PLAN_BYTES {
+            if self.entries.len() >= MAX_PLANS || self.bytes.saturating_add(size) > MAX_PLAN_BYTES {
+                self.entries.clear();
+                self.bytes = 0;
+            }
+            self.entries.insert((index, key), Rc::clone(&asks));
+            self.bytes += size;
+        }
+        Ok(asks)
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Plans(std::collections::BTreeMap<usize, Rc<[Ask]>>);
 
 impl Plans {
     pub(super) fn contains(&self, index: usize) -> bool {
@@ -12,7 +51,7 @@ impl Plans {
     }
 
     pub(crate) fn requests(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.0.values().flatten().copied()
+        self.0.values().flat_map(|asks| asks.iter().copied())
     }
 
     pub(super) fn encode(&self, index: usize, facts: Option<&Facts>) -> Result<String, Error> {
@@ -22,7 +61,7 @@ impl Plans {
             answer: &'a Answer,
         }
         let mut rows = Vec::new();
-        for &ask in self.0.get(&index).ok_or(Error::MissingEvidence)? {
+        for &ask in self.0.get(&index).ok_or(Error::MissingEvidence)?.iter() {
             let answer = facts
                 .and_then(|f| f.answer(ask.span, ask.want))
                 .ok_or(Error::MissingEvidence)?;
@@ -39,7 +78,7 @@ impl Plans {
 }
 
 impl Native {
-    pub(crate) fn prepare_semantics(&self, item: &mut Active<'_>) -> Result<(), Error> {
+    pub(crate) fn prepare_semantics(&mut self, item: &mut Active<'_>) -> Result<(), Error> {
         if !matches!(item.checked, Checked::Whole)
             || item.source.activation != whippy_modules::Activation::Active
         {
@@ -48,7 +87,9 @@ impl Native {
         for (index, (rule, _)) in self.rules.iter().enumerate() {
             if rule.needs_semantics() {
                 let snapshot = item.source.facts.snapshot.as_ref().ok_or(Error::Snapshot)?;
-                let requests = syntax::plan(&snapshot.tree, |access| rule.plan(access))?;
+                let requests = self.plans.get_or_plan(index, item.source.key, || {
+                    syntax::plan(&snapshot.tree, |access| rule.plan(access)).map_err(Error::Library)
+                })?;
                 item.plans.0.insert(index, requests);
             }
         }
