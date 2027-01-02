@@ -120,3 +120,27 @@ fn local_scan_is_scoped_to_each_function_and_integer_initializers()
     );
     Ok(())
 }
+
+#[test]
+fn local_scan_collects_unused_bindings_from_local_free_function_calls()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::locals;
+    use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+    let source = "fn byte() -> u8 { 7 } fn f() { let unused = byte(); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let function = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .find(|function| function.name().is_some_and(|name| name.text() == "f"))
+        .ok_or("function syntax")?;
+    let found = locals(function.syntax());
+    assert_eq!(found.len(), 1);
+    let range = *found.first().ok_or("local range")?;
+    assert_eq!(
+        source.get(usize::from(range.start())..usize::from(range.end())),
+        Some("unused")
+    );
+    Ok(())
+}
